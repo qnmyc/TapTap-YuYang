@@ -1,0 +1,362 @@
+# ============================================================================
+# 规范化剧情 TXT —— 第三章·巷战（两只低阶鬼 PvE）+ 戴帽男子交付 U 盘
+# 来源：docs/story_原始文案_UTF8.txt「第三幕 三、巷战 / 四、戴帽男子」
+#   + docs/行疆1_第三四章_读表数据_UTF8.txt「第三章·小区楼下小巷 / 巷口街角」
+#   （人工整理；原始文件不改动）。
+# 覆盖：小巷引跟踪者（阴阳眼发现两只低阶爬壁鬼）→ 战前 checkpoint →
+#   巷战（BATTLE 占位 battle_stub）→ 占位结算选择（胜利并继续 / 失败并回退检查点）→
+#   胜利：灰烬金蛇纹章残留 + 低阶爬壁鬼残片（give_item）→ 走出巷子（巷口街角）→
+#   戴帽男子正式接触 → 交付「12-25」U 盘（give_item bjo_usb）→ 解封术真凶 / 拉拢 /
+#   提醒小心周愿安（关键对话）→ 拉拢线索 → 戴帽男子消失 → 跨文件 goto 返回段。
+# 巷战为占位（规格「先留接口」）：battle_stub + 结算选择，不实现正式回合制。
+#   失败回退经 auto_reload 读检查点（安全锚点=巷战前）；无存档兜底重遇敌。
+# 第三幕为纯 STORY 线性流程（巷口街角作小巷事件的镜头区域，set_scene 切换配色）。
+# 文本类型：仅 zhao_ye / other_character / narration 三种（统一规格）。
+# source_index 采用 al-NN。
+# ============================================================================
+chapter: ch03
+data_name: Ch03AlleyStoryData
+entry: ch03_alley_enter
+source_file: docs/story_原始文案_UTF8.txt
+extern: ch03_night_enter
+
+# ---- A. 小巷引跟踪者（阴阳眼发现两只低阶鬼） ----
+
+--- node
+id: ch03_alley_enter
+type: narration
+source_index: al-01
+text: |
+  小巷很窄，两边是老旧的居民楼，路灯坏了一盏，光线昏暗。地上有积水，倒映着昏黄的灯光。赵叶走了大约二十米，停下来。
+next: ch03_alley_enter_scene
+--- end
+
+--- node
+id: ch03_alley_enter_scene
+type: command
+command: set_scene
+params: scene=ch03_residential_alley
+source_index: al-02
+notes: 小区楼下小巷场景标记（赵叶引跟踪者出来的地方，巷战 PvE）。
+next: ch03_alley_sense
+--- end
+
+--- node
+id: ch03_alley_sense
+type: narration
+source_index: al-03
+text: |
+  他没有回头，但他的阴阳眼已经看到了——身后的阴影里，有两团灰白色的阴气在蠕动。两只爬壁鬼从墙壁上爬下来，四肢反折，脖子拧成一个诡异的角度，朝上的脸正对着赵叶。和市一中车棚里的那些一样——被禁术「定魂」固定的傀儡。
+next: ch03_alley_think
+--- end
+
+--- node
+id: ch03_alley_think
+type: zhao_ye
+delivery: thought
+speaker: zhao_ye
+source_index: al-04
+text: |
+  两只。低阶。有人在控制他们。
+next: ch03_alley_battle_cp
+--- end
+
+# ---- B. 巷战（BATTLE 占位） ----
+
+--- node
+id: ch03_alley_battle_cp
+type: command
+command: checkpoint
+source_index: al-05
+notes: 巷战前检查点（auto 槽）：失败回退的安全锚点。规格「失败条件：玩家HP≤0→自动返回上次存档点（安全屋）」。[接口：SAVE_CHECKPOINT.set_checkpoint]
+next: ch03_alley_battle_stub
+--- end
+
+--- node
+id: ch03_alley_battle_stub
+type: command
+command: battle_stub
+params: battle_id=ch03_alley_fight, result=win
+source_index: al-06
+notes: 巷战（爬壁鬼A HP30/ATK10、爬壁鬼B HP30/ATK10，赵叶 solo）。BATTLE 占位：正式回合制/技能（符阵·墙门/所属标记/近身符击/血符·灭杀/阴阳眼）未实现（规格「先留接口」）。胜利奖励：灵力恢复10、爬壁鬼残片×2。
+next: ch03_alley_battle_settle
+--- end
+
+--- node
+id: ch03_alley_battle_settle
+type: choice
+source_index: al-07
+choices: |
+  opt_alley_win  | 胜利并继续         | ch03_alley_win
+  opt_alley_lose | 失败并回退检查点   | ch03_alley_lose
+notes: 战斗占位结算界面（规格：只留入口/成功出口/失败出口/奖励定义）。失败回退经 auto_reload 读检查点。
+--- end
+
+--- node
+id: ch03_alley_lose
+type: command
+command: auto_reload
+source_index: al-08
+notes: 失败回退：读 auto 检查点存档，回到巷战前的安全完成点（复用现有 SaveSystem 死亡回退语义）。
+next: ch03_alley_lose_fallback
+--- end
+
+--- node
+id: ch03_alley_lose_fallback
+type: command
+command: goto
+params: node=ch03_alley_sense
+source_index: al-08
+notes: 兜底：若无 auto 存档（auto_reload 未触发重载），回到巷战遭遇前重新准备（第三幕小巷无 EXPLORATION 待命，不走 end→EXPLORATION）。
+--- end
+
+# ---- C. 胜利结算 → 低阶残片 → 走出巷子 ----
+
+--- node
+id: ch03_alley_win
+type: narration
+source_index: al-09
+text: |
+  两只爬壁鬼化为灰白色的灰烬，被巷子里的风吹散。赵叶甩了甩手腕，刚才近身符击的时候被其中一只的爪子擦了一下，胳膊上多了一道浅浅的白痕。
+next: ch03_alley_win_think
+--- end
+
+--- node
+id: ch03_alley_win_think
+type: zhao_ye
+delivery: thought
+speaker: zhao_ye
+source_index: al-10
+text: |
+  两只低阶的，用来试探我的实力。宝聚永在评估我——他们想知道我还有多少战斗力，值不值得拉拢。
+next: ch03_alley_win_snake
+--- end
+
+--- node
+id: ch03_alley_win_snake
+type: narration
+source_index: al-11
+text: |
+  他蹲下来，用阴阳眼查看地面——两只爬壁鬼消失的地方，有淡淡的金蛇纹章残留，和市一中锚点石刻上的纹路一样。赵叶把两片仍在微微蠕动的低阶残片封进符纸，收了起来。
+next: ch03_alley_win_item
+--- end
+
+--- node
+id: ch03_alley_win_item
+type: command
+command: give_item
+params: item_id=low_wall_climber_fragment, count=2
+source_index: al-12
+notes: 【获得物品：爬壁鬼残片×2（低阶）】（可用于安全屋审讯，信息价值低；max_stack=2）。
+next: ch03_alley_win_out
+--- end
+
+--- node
+id: ch03_alley_win_out
+type: narration
+source_index: al-13
+text: |
+  赵叶站起来，拍了拍裤子上的灰，继续往巷子外面走。他知道，真正的接触还在后面。
+next: ch03_corner_enter
+--- end
+
+# ---- D. 巷口街角：戴帽男子正式接触 ----
+
+--- node
+id: ch03_corner_enter
+type: command
+command: set_scene
+params: scene=ch03_street_corner
+source_index: al-14
+notes: 巷口街角（戴帽男子等候的位置；作小巷事件的镜头区域，无独立探索）。
+next: ch03_corner_enter_02
+--- end
+
+--- node
+id: ch03_corner_enter_02
+type: narration
+source_index: al-15
+text: |
+  走出巷子，拐过一个街角，赵叶停住了。戴帽男子靠在对面的墙上，帽檐压得很低，手里夹着一根没点的烟。他像是在这儿等了很久了。赵叶没有动，手已经伸进了口袋，指尖触到了一张黄符。
+next: ch03_corner_hat1
+--- end
+
+--- node
+id: ch03_corner_hat1
+type: other_character
+speaker: hat_man
+source_index: al-16
+text: |
+  别紧张。我不是来打架的。两只低阶的，只是打个招呼。
+next: ch03_corner_zy1
+--- end
+
+--- node
+id: ch03_corner_zy1
+type: zhao_ye
+delivery: spoken
+source_index: al-17
+text: |
+  你们在测试我。
+next: ch03_corner_hat2
+--- end
+
+--- node
+id: ch03_corner_hat2
+type: other_character
+speaker: hat_man
+source_index: al-18
+text: |
+  也可以这么说。我们需要知道你还有多少价值。毕竟……三年前你用了解封术之后，就从行疆旅社消失了。我们不确定你是废了，还是在藏拙。
+next: ch03_corner_zy_think
+--- end
+
+--- node
+id: ch03_corner_zy_think
+type: zhao_ye
+delivery: thought
+speaker: zhao_ye
+source_index: al-19
+text: |
+  他知道解封术是我用的……
+next: ch03_corner_hat_usb
+--- end
+
+--- node
+id: ch03_corner_hat_usb
+type: narration
+source_index: al-20
+text: |
+  戴帽男子把烟放进嘴里，还是没点。他从口袋里掏出一个东西，扔给赵叶。赵叶伸手接住——是一个旧的 U 盘，金属外壳，上面贴着一张小标签，写着「12-25」。
+next: ch03_corner_hat_usb_line
+--- end
+
+--- node
+id: ch03_corner_hat_usb_line
+type: other_character
+speaker: hat_man
+source_index: al-21
+notes: 关键对话（规格「第三章·巷口街角」）：交付 U 盘时。
+text: |
+  灵灵三年前最后去过的地方，都在里面。她在查解封术的事，也在查我们。你想知道真相，就自己去看。
+next: ch03_corner_hat_usb_item
+--- end
+
+--- node
+id: ch03_corner_hat_usb_item
+type: command
+command: give_item
+params: item_id=bjo_usb
+source_index: al-22
+notes: 【获得关键物品：宝聚永监视记录U盘】（StoryRegistry.items 定义；内含 WL-1225 四份文件，返回安全屋读取）。
+next: ch03_corner_zy2
+--- end
+
+--- node
+id: ch03_corner_zy2
+type: zhao_ye
+delivery: spoken
+source_index: al-23
+text: |
+  你们杀了她。
+next: ch03_corner_hat3
+--- end
+
+--- node
+id: ch03_corner_hat3
+type: other_character
+speaker: hat_man
+source_index: al-24
+text: |
+  是因果杀了她。她阻碍了因果的运转，她的死是因果的一部分。
+next: ch03_corner_hat4
+--- end
+
+--- node
+id: ch03_corner_hat4
+type: narration
+source_index: al-25
+notes: 戴帽男子语气很平，像在陈述一个事实，没有任何情绪波动。赵叶攥紧了 U 盘，指节发白。
+text: |
+  他的语气很平，像在陈述一个事实，没有任何情绪波动。赵叶攥紧了 U 盘，指节发白。
+next: ch03_corner_hat5
+--- end
+
+--- node
+id: ch03_corner_hat5
+type: other_character
+speaker: hat_man
+source_index: al-26
+notes: 关键对话（规格「第三章·巷口街角」）：表明拉拢意图。
+text: |
+  赵叶，我们比行疆旅社更了解你。你做过什么，我们都知道。你想做什么，我们也知道。你想取代山神，对吗？你想建立新秩序。我们可以帮你。
+next: ch03_corner_hat_recruit_clue
+--- end
+
+--- node
+id: ch03_corner_hat_recruit_clue
+type: command
+command: give_clue
+params: clue_id=hat_recruit, title=戴帽男子的拉拢, action=add
+source_index: al-27
+notes: 【获得线索·戴帽男子的拉拢】：戴帽男子知道赵叶是解封术真正使用者、想取代山神，代表宝聚永提出拉拢。
+next: ch03_corner_hat6
+--- end
+
+--- node
+id: ch03_corner_hat6
+type: other_character
+speaker: hat_man
+source_index: al-28
+text: |
+  你不用现在回答。你先看看 U 盘里的东西。想通了，来大雁山找我们。
+next: ch03_corner_hat7
+--- end
+
+--- node
+id: ch03_corner_hat7
+type: narration
+source_index: al-29
+notes: 戴帽男子转身要走，走了两步又停下来，背对着赵叶。
+text: |
+  他转身要走，走了两步又停下来，背对着赵叶。
+next: ch03_corner_hat8
+--- end
+
+--- node
+id: ch03_corner_hat8
+type: other_character
+speaker: hat_man
+source_index: al-30
+notes: 关键对话（规格「第三章·巷口街角」）：离开前提醒。
+text: |
+  对了，那个女孩——周愿安。她比你想的聪明。你最好小心点。
+next: ch03_corner_hat_leave
+--- end
+
+--- node
+id: ch03_corner_hat_leave
+type: narration
+source_index: al-31
+text: |
+  然后他走进了巷子深处的阴影里，消失了。赵叶站在原地，手里攥着 U 盘，很久没有动。
+next: ch03_corner_zy_back
+--- end
+
+--- node
+id: ch03_corner_zy_back
+type: narration
+source_index: al-32
+text: |
+  他把 U 盘放进口袋，转身往回走。
+next: ch03_goto_night
+--- end
+
+--- node
+id: ch03_goto_night
+type: command
+command: goto
+params: node=ch03_night_enter
+source_index: al-33
+notes: 跨文件跳转至返回段（ch03_night.txt entry=ch03_night_enter，extern 声明）。
+--- end

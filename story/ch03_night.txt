@@ -1,0 +1,592 @@
+# ============================================================================
+# 规范化剧情 TXT —— 第三章·返回安全屋（周愿安坦白）+ 读取 U 盘 + 深夜收束
+# 来源：docs/story_原始文案_UTF8.txt「第三幕 五、棋子 / 六、U盘 / 七、深夜」
+#   + docs/行疆1_第三四章_读表数据_UTF8.txt「第三章·安全屋（返回）/（深夜）」
+#   （人工整理；原始文件不改动）。
+# 覆盖：返回发现门虚掩（周愿安翻笔记本）→ 周愿安坦白身份与摊牌（关键对话）→
+#   坦白线索 → 赵叶掏 U 盘「一起看」→ 读取 U 盘四份文件（document 覆盖层 ×4，
+#   每份对应一条线索）→ 符纹分析核心线索 → 周愿安问「你要去吗」→ 赵叶同意去
+#   大雁山（关键对话）→ 深夜打坐 + 匿名短信「大雁山有我们的人」→ 主线任务更新
+#   （前往大雁山）→ 第三幕完成 banner + checkpoint → end→EXPLORATION 停在深夜
+#   待命（ch03_night_idle，第四幕入口预留）。
+# 读 U 盘走 STORY 全屏（含 document 覆盖层，EXPLORATION 内嵌对话不支持覆盖层）。
+#   第三幕收束为 end→EXPLORATION 停在深夜待命（与第一/二幕一致，不回主菜单）。
+# 文本类型：仅 zhao_ye / other_character / narration 三种（统一规格）。
+# source_index 采用 ni-NN。
+# ============================================================================
+chapter: ch03
+data_name: Ch03NightStoryData
+entry: ch03_night_enter
+source_file: docs/story_原始文案_UTF8.txt
+extern: ch03_night_idle, ch04_morning_enter
+
+# ---- A. 返回安全屋，发现门虚掩（周愿安坦白身份） ----
+
+--- node
+id: ch03_night_enter
+type: narration
+source_index: ni-01
+text: |
+  赵叶回到出租屋，推开门——门虚掩着。他明明锁了门。赵叶的手立刻摸向口袋里的黄符，侧身闪进门，快速扫视屋内。
+next: ch03_night_enter_scene
+--- end
+
+--- node
+id: ch03_night_enter_scene
+type: command
+command: set_scene
+params: scene=ch03_safehouse_return
+source_index: ni-02
+notes: 安全屋（返回/深夜）场景标记。复用出租屋资源，与 ch03_safehouse 不同剧情入口/交互状态。待命节点 ch03_night_idle 由 current_scene 解析。
+next: ch03_night_notebook
+--- end
+
+--- node
+id: ch03_night_notebook
+type: narration
+source_index: ni-03
+text: |
+  周愿安坐在沙发上，面前的矮桌上摊着赵叶的笔记本——他记录退队后日常的那本。
+next: ch03_night_zy1
+--- end
+
+--- node
+id: ch03_night_zy1
+type: zhao_ye
+delivery: spoken
+source_index: ni-04
+text: |
+  你翻我东西。
+next: ch03_night_ya1
+--- end
+
+--- node
+id: ch03_night_ya1
+type: other_character
+speaker: zhou_yuanan
+source_index: ni-05
+text: |
+  我在找我妈的东西。你这里没有。
+next: ch03_night_zy_look
+--- end
+
+--- node
+id: ch03_night_zy_look
+type: narration
+source_index: ni-06
+text: |
+  赵叶走过去，一把拿起笔记本，翻到最后一页——那行被划掉的字「行疆旅社……黄静淑……解封术……」还在。他看着周愿安。
+next: ch03_night_zy2
+--- end
+
+--- node
+id: ch03_night_zy2
+type: zhao_ye
+delivery: spoken
+source_index: ni-07
+text: |
+  你看到了什么。
+next: ch03_night_ya_confess1
+--- end
+
+--- node
+id: ch03_night_ya_confess1
+type: narration
+source_index: ni-08
+text: |
+  周愿安站起来，走到窗边，背对着他。
+next: ch03_night_ya_confess1_line
+--- end
+
+--- node
+id: ch03_night_ya_confess1_line
+type: other_character
+speaker: zhou_yuanan
+source_index: ni-09
+notes: 关键对话（规格「第三章·安全屋（返回）」）：坦白身份。
+text: |
+  他们都说我妈是心脏病死的，我爸也是。我不信。
+next: ch03_night_ya_confess2
+--- end
+
+--- node
+id: ch03_night_ya_confess2
+type: narration
+source_index: ni-10
+text: |
+  她转过身，看着赵叶。
+next: ch03_night_ya_confess2_line
+--- end
+
+--- node
+id: ch03_night_ya_confess2_line
+type: other_character
+speaker: zhou_yuanan
+source_index: ni-11
+notes: 关键对话（规格「第三章·安全屋（返回）」）：摊牌。
+text: |
+  我知道宝聚永在给我打生活费，我知道他们在监视我，我也知道你——赵叶，跟我妈的死有关系。
+next: ch03_night_ya_confess3
+--- end
+
+--- node
+id: ch03_night_ya_confess3
+type: other_character
+speaker: zhou_yuanan
+source_index: ni-12
+notes: 关键对话（规格「第三章·安全屋（返回）」）：表明复仇方式。
+text: |
+  我打不过你。我也不打算杀宝聚永的人。我只是想让你知道真相——我妈为什么死，你在其中扮演了什么角色。然后，你自己决定怎么做。
+next: ch03_night_zy3
+--- end
+
+--- node
+id: ch03_night_zy3
+type: zhao_ye
+delivery: spoken
+source_index: ni-13
+text: |
+  你在利用我。
+next: ch03_night_ya4
+--- end
+
+--- node
+id: ch03_night_ya4
+type: other_character
+speaker: zhou_yuanan
+source_index: ni-14
+text: |
+  是。你也可以选择不被利用。但你会吗？
+next: ch03_night_zy_silent
+--- end
+
+--- node
+id: ch03_night_zy_silent
+type: narration
+source_index: ni-15
+text: |
+  赵叶沉默了。他看着这个十七岁的女孩，她的眼神里没有恐惧，只有一种冷静的、近乎冷酷的决心。但他没有办法拒绝。因为他确实想知道灵灵的死到底是怎么回事，因为他对灵灵有愧疚。
+next: ch03_night_zy4
+--- end
+
+--- node
+id: ch03_night_zy4
+type: zhao_ye
+delivery: spoken
+source_index: ni-16
+text: |
+  你早就知道我会来。
+next: ch03_night_ya5
+--- end
+
+--- node
+id: ch03_night_ya5
+type: other_character
+speaker: zhou_yuanan
+source_index: ni-17
+notes: 关键对话（规格「第三章·安全屋（返回）」）：透露她等了半年。
+text: |
+  我妈说过，如果有一天你来找我，就说明我爸也出事了。我等了半年。你终于来了。
+next: ch03_night_confess_clue
+--- end
+
+--- node
+id: ch03_night_confess_clue
+type: command
+command: give_clue
+params: clue_id=yuanan_confess, title=周愿安的坦白, action=add
+source_index: ni-18
+notes: 【获得线索·周愿安的坦白】：母亲王灵灵留下过信，如果赵叶来找她就说明周大伟也出事了；她等了半年，早知道赵叶与母死有关。
+next: ch03_night_zy_think
+--- end
+
+--- node
+id: ch03_night_zy_think
+type: zhao_ye
+delivery: thought
+speaker: zhao_ye
+source_index: ni-19
+text: |
+  半年……周大伟半年前死的。她等了半年。她一直在等我出现。
+next: ch03_night_usb_out
+--- end
+
+# ---- B. 掏出 U 盘 → 一起看 ----
+
+--- node
+id: ch03_night_usb_out
+type: narration
+source_index: ni-20
+text: |
+  赵叶从口袋里掏出那个 U 盘，放在矮桌上。
+next: ch03_night_zy5
+--- end
+
+--- node
+id: ch03_night_zy5
+type: zhao_ye
+delivery: spoken
+source_index: ni-21
+text: |
+  宝聚永的人给我的。灵灵三年前最后去过的地方，都在里面。
+next: ch03_night_ya6
+--- end
+
+--- node
+id: ch03_night_ya6
+type: other_character
+speaker: zhou_yuanan
+source_index: ni-22
+text: |
+  你不打开看看？
+next: ch03_night_zy6
+--- end
+
+--- node
+id: ch03_night_zy6
+type: zhao_ye
+delivery: spoken
+source_index: ni-23
+text: |
+  一起看。
+next: ch03_night_usb_open
+--- end
+
+--- node
+id: ch03_night_usb_open
+type: narration
+source_index: ni-24
+notes: U 盘里只有一个文件夹「WL-1225」（王灵灵，12月25日），内含截图和文本文件——宝聚永监视灵灵时记录的活动轨迹。
+text: |
+  赵叶找出一台旧笔记本电脑，插上 U 盘。U 盘里只有一个文件夹，名字是「WL-1225」——王灵灵，12月25日。打开文件夹，里面是一些截图和文本文件，像是宝聚永监视灵灵时记录的活动轨迹。
+next: ch03_usb_doc1
+--- end
+
+# ---- C. 读取 U 盘四份文件（document 覆盖层 ×4 + 对应线索） ----
+
+--- node
+id: ch03_usb_doc1
+type: command
+command: document
+params: doc_id=usb_lib_borrow, title=市图书馆_借阅记录.txt, body=王灵灵，三年前十一月频繁出入市图书馆，借阅《行疆旅社内部符法图鉴》（限制书籍）。借阅记录上有张风霆的名字——是他帮她调的书。
+source_index: ni-25
+notes: U盘文件1（PHONE_DOCUMENT.open_document，document 覆盖层）。
+next: ch03_usb_doc1_clue
+--- end
+
+--- node
+id: ch03_usb_doc1_clue
+type: command
+command: give_clue
+params: clue_id=lib_borrow, title=灵灵的图书馆借阅记录, action=add
+source_index: ni-26
+notes: 【获得线索】：灵灵三年前11月频繁出入市图书馆借阅符法书籍，借阅记录上有张风霆的名字（他帮她调的书）。第四幕推理连线A的伏笔。
+next: ch03_usb_doc2
+--- end
+
+--- node
+id: ch03_usb_doc2
+type: command
+command: document
+params: doc_id=usb_dayan_record, title=大雁山_出入记录.jpg, body=一张景区门票存根的照片，日期是三年前十二月二十五日。门票背面用圆珠笔写着一行字：「山涧左转，第三块石头下面」。
+source_index: ni-27
+notes: U盘文件2。门票背面提示=第五章寻找灵灵日记的关键位置提示。
+next: ch03_usb_doc2_clue
+--- end
+
+--- node
+id: ch03_usb_doc2_clue
+type: command
+command: give_clue
+params: clue_id=dayan_ticket, title=大雁山门票存根, action=add
+source_index: ni-28
+notes: 【获得线索】：三年前12月25日大雁山门票存根，背面「山涧左转，第三块石头下面」（后续寻日记关键提示）。
+next: ch03_usb_doc3
+--- end
+
+--- node
+id: ch03_usb_doc3
+type: command
+command: document
+params: doc_id=usb_last_trace, title=最后行踪.txt, body=三年前十二月二十五日，灵灵进入大雁山后山，未再出来。宝聚永的监视记录到此为止。
+source_index: ni-29
+notes: U盘文件3。
+next: ch03_usb_doc3_clue
+--- end
+
+--- node
+id: ch03_usb_doc3_clue
+type: command
+command: give_clue
+params: clue_id=last_trace, title=灵灵的最后行踪, action=add
+source_index: ni-30
+notes: 【获得线索】：三年前12月25日灵灵进入大雁山后山未再出来，宝聚永监视记录到此为止。
+next: ch03_usb_doc4
+--- end
+
+--- node
+id: ch03_usb_doc4
+type: command
+command: document
+params: doc_id=usb_fuwen, title=符纹分析_截图.png, body=一张手写的符纹分析笔记的照片，字迹是灵灵的。上面写着：「起手式偏左三寸，收笔带钩，转折处有顿笔——不是师父的画法，是叶儿的。」
+source_index: ni-31
+notes: U盘文件4（核心线索）：证明赵叶是解封术真凶。
+next: ch03_usb_doc4_clue
+--- end
+
+--- node
+id: ch03_usb_doc4_clue
+type: command
+command: give_clue
+params: clue_id=fuwen_analysis, title=灵灵的符纹分析, action=add
+source_index: ni-32
+notes: 【获得核心线索】：灵灵的手写符纹分析——「不是师父的画法，是叶儿的」，证明赵叶是解封术真凶。
+next: ch03_usb_fuwen_react
+--- end
+
+--- node
+id: ch03_usb_fuwen_react
+type: narration
+source_index: ni-33
+text: |
+  赵叶看到最后一张截图的时候，手指停住了。屏幕上，灵灵的字迹工整而清晰，每一个字都像一把刀。「是叶儿的。」他的手在抖，不是因为冷。
+next: ch03_usb_fuwen_think
+--- end
+
+--- node
+id: ch03_usb_fuwen_think
+type: zhao_ye
+delivery: thought
+speaker: zhao_ye
+source_index: ni-34
+text: |
+  灵灵姐，你查到了。
+next: ch03_usb_ya_look
+--- end
+
+--- node
+id: ch03_usb_ya_look
+type: narration
+source_index: ni-35
+text: |
+  周愿安在旁边看着屏幕，没有说话。但她的眼神很复杂——有恨，有痛，还有一丝赵叶看不透的东西。过了很久，周愿安开口了，声音很轻。
+next: ch03_usb_ya_ask
+--- end
+
+--- node
+id: ch03_usb_ya_ask
+type: other_character
+speaker: zhou_yuanan
+source_index: ni-36
+text: |
+  我妈最后去的地方是大雁山。我爸半年前也被人看到在大雁山附近出现过。你要去吗？
+next: ch03_usb_zy1
+--- end
+
+--- node
+id: ch03_usb_zy1
+type: zhao_ye
+delivery: spoken
+source_index: ni-37
+text: |
+  你早就知道这些。
+next: ch03_usb_ya2
+--- end
+
+--- node
+id: ch03_usb_ya2
+type: other_character
+speaker: zhou_yuanan
+source_index: ni-38
+text: |
+  我知道我妈去过大雁山。但我不知道她在那儿发生了什么。宝聚永给我的 U 盘里没有这些——他们只给了我他们想让我知道的。但你不一样。宝聚永想拉拢你，所以他们会给你更多信息。我需要你去大雁山，找到我妈留下的东西。
+next: ch03_usb_zy2
+--- end
+
+--- node
+id: ch03_usb_zy2
+type: zhao_ye
+delivery: spoken
+source_index: ni-39
+text: |
+  如果我不去呢？
+next: ch03_usb_ya3
+--- end
+
+--- node
+id: ch03_usb_ya3
+type: other_character
+speaker: zhou_yuanan
+source_index: ni-40
+text: |
+  那我就自己去。我可能会死在那儿。但至少我试过了。
+next: ch03_usb_zy_agree
+--- end
+
+--- node
+id: ch03_usb_zy_agree
+type: zhao_ye
+delivery: spoken
+source_index: ni-41
+notes: 关键对话（规格「第三章·安全屋（返回）」）：赵叶同意去大雁山。
+text: |
+  ……我去。但你得跟我一起。我不能把你一个人留在这儿，宝聚永随时可能来。
+next: ch03_usb_ya_deal
+--- end
+
+--- node
+id: ch03_usb_ya_deal
+type: narration
+source_index: ni-42
+text: |
+  周愿安的嘴角微微弯了一下，幅度很小，转瞬即逝。
+next: ch03_usb_ya_deal_line
+--- end
+
+--- node
+id: ch03_usb_ya_deal_line
+type: other_character
+speaker: zhou_yuanan
+source_index: ni-43
+text: |
+  成交。
+next: ch03_night_deep
+--- end
+
+# ---- D. 深夜收束（打坐 + 匿名短信 + 主线任务 + 第三幕完成） ----
+
+--- node
+id: ch03_night_deep
+type: narration
+source_index: ni-44
+text: |
+  夜深了。赵叶在沙发上打坐恢复灵力，周愿安睡在里屋的床上——赵叶把自己的床让给了她，自己睡沙发。屋子里很安静，只有窗外偶尔传来的风声。
+next: ch03_night_meditate
+--- end
+
+--- node
+id: ch03_night_meditate
+type: command
+command: safehouse
+params: action=meditate
+source_index: ni-45
+notes: 深夜打坐恢复灵力（SAFEHOUSE.meditate，instant_full → SP 回满）。
+next: ch03_night_phone
+--- end
+
+--- node
+id: ch03_night_phone
+type: command
+command: phone
+params: text=大雁山有我们的人。你去了，就别想走。——宝聚永, anonymous=true
+source_index: ni-46
+notes: 深夜结尾匿名短信（PHONE_DOCUMENT.add_message，show_phone anonymous）。规格「第三章·安全屋（深夜）」结尾。
+next: ch03_night_zy_think2
+--- end
+
+--- node
+id: ch03_night_zy_think2
+type: narration
+source_index: ni-47
+text: |
+  赵叶删掉短信，把手机扣在沙发垫底下。他看着天花板上那道细长的裂缝，思绪慢慢沉了下去。窗外，远处的天边，一道暗红色的光一闪而过——魇祟的气息。
+next: ch03_night_zy_think2_line
+--- end
+
+--- node
+id: ch03_night_zy_think2_line
+type: zhao_ye
+delivery: thought
+speaker: zhao_ye
+source_index: ni-48
+text: |
+  是我欠你们的。
+next: ch03_night_quest_clue
+--- end
+
+--- node
+id: ch03_night_quest_clue
+type: command
+command: give_clue
+params: clue_id=dayan_quest, title=前往大雁山, action=add
+source_index: ni-49
+notes: 【主线任务更新·前往大雁山】：寻找灵灵留下的线索，同行人员赵叶、周愿安（张风霆可能加入）。任务系统未实现，先以线索 + toast 呈现（规格「先留接口」）。
+next: ch03_night_quest_toast
+--- end
+
+--- node
+id: ch03_night_quest_toast
+type: toast
+source_index: ni-50
+notes: 【第三幕·完 + 主线任务更新】合并呈现。
+text: |
+  第三幕·完 —— 试探与监视记录。当前任务：前往大雁山，寻找灵灵留下的线索。同行人员：赵叶、周愿安。
+next: ch03_act3_complete_flag
+--- end
+
+--- node
+id: ch03_act3_complete_flag
+type: command
+command: set_flag
+params: key=ch03_act3_complete, value=true
+source_index: ni-51
+notes: 第三幕完成标记（第四幕入口前置）。
+next: ch03_act3_complete_cp
+--- end
+
+--- node
+id: ch03_act3_complete_cp
+type: command
+command: checkpoint
+source_index: ni-51
+notes: 「第三幕完成」检查点（auto 槽）：第四幕失败回退的安全锚点。
+next: ch03_act3_banner
+--- end
+
+--- node
+id: ch03_act3_banner
+type: banner
+source_index: ni-51
+text: |
+  第三幕·完 —— 试探与监视记录
+next: ch03_act3_end
+--- end
+
+--- node
+id: ch03_act3_end
+type: command
+command: end
+params: mode=state, state=EXPLORATION
+source_index: ni-52
+notes: 不回主菜单（与第一/二幕一致）：停在安全屋深夜 EXPLORATION 待命（ch03_night_idle）。第四幕（张风霆来访/图书馆）从这里进入。
+--- end
+
+# ---- 安全屋深夜待命节点（EXPLORATION 内嵌对话；第四幕入口预留） ----
+
+--- node
+id: ch03_night_idle
+type: choice
+source_index: ni-53
+choices: |
+  opt_start_ch04  | 睡去（第四幕·次日上午）      | ch03_night_to_ch04
+  opt_look_night3 | 看看桌上的东西               | ch03_night_look
+notes: 第三幕完成后的常驻待命。opt_start_ch04 进入第四幕主线（张风霆次日上午来访）。
+--- end
+
+--- node
+id: ch03_night_to_ch04
+type: command
+command: enter_state
+params: state=STORY, node=ch04_morning_enter, terminal=true
+source_index: ni-53
+notes: 旧格式 enterState terminal 语义：结束安全屋深夜待命内嵌对话并切换 STORY，播放第四幕开场（ch04_morning_enter 在 ch04_morning.txt）。
+--- end
+
+--- node
+id: ch03_night_look
+type: narration
+source_index: ni-54
+text: |
+  矮桌上，那个金属外壳的 U 盘静静躺着，标签「12-25」在月光下泛着冷光。灵灵的符纹分析、大雁山的门票、最后的行踪——每一条，都指向同一个地方。
+next: ch03_night_idle
+--- end

@@ -1,0 +1,388 @@
+# ============================================================================
+# 规范化剧情 TXT —— 第四章·返回安全屋（整理线索/决定出发）+ 深夜收束
+# 来源：docs/story_原始文案_UTF8.txt「第四幕 五、决定 / 六、深夜」
+#   + docs/行疆1_第三四章_读表数据_UTF8.txt「第四章·安全屋（整理线索）/（深夜）」
+#   （人工整理；原始文件不改动）。
+# 覆盖：返回安全屋三人整理线索 → 赵叶串起全部信息（关键对话）→ 明天出发大雁山 +
+#   张风霆同行 → 周愿安收拾背包「这一次，我在」（关键对话）→ 张风霆准备装备 →
+#   赵叶再看符纹分析截图（内心）→ 深夜（张风霆打地铺/周愿安里屋/赵叶窗边）→
+#   周愿安内心独白 → 天边暗红色光（魇祟气息，大雁山方向）→ 主线任务更新
+#   （前往大雁山据点）→ 第四幕完成 banner + checkpoint + flag →
+#   end→EXPLORATION 停在深夜待命（ch04_night_idle，第五幕入口预留）。
+# 收束语义与第一/二/三幕一致：不回主菜单，停在待命节点。
+# 文本类型：仅 zhao_ye / other_character / narration 三种（统一规格）。
+# source_index 采用 ev-NN。
+# ============================================================================
+chapter: ch04
+data_name: Ch04EveningStoryData
+entry: ch04_evening_enter
+source_file: docs/story_原始文案_UTF8.txt
+extern: ch04_night_idle
+
+# ---- A. 返回安全屋：整理线索 ----
+
+--- node
+id: ch04_evening_enter
+type: narration
+source_index: ev-01
+text: |
+  回到安全屋，三人整理线索。矮桌上摊着从图书馆带回来的复印件、U 盘里的监视记录、知情人的临终线索。
+next: ch04_evening_scene
+--- end
+
+--- node
+id: ch04_evening_scene
+type: command
+command: set_scene
+params: scene=ch04_safehouse_evening
+source_index: ev-02
+notes: 安全屋（整理线索/深夜）场景标记。复用出租屋资源，不同剧情入口/交互状态。待命节点 ch04_night_idle 由 current_scene 解析。
+next: ch04_evening_zy1
+--- end
+
+--- node
+id: ch04_evening_zy1
+type: zhao_ye
+delivery: spoken
+source_index: ev-03
+notes: 赵叶把所有信息串起来（规格「第四章·安全屋：决定出发大雁山」）。
+text: |
+  灵灵三年前在查解封术事件，她发现用解封术的人不是师父。她雇了私家侦探李建国查宝聚永，李建国查到了宝聚永在大雁山的据点，被灭口。灵灵自己去了大雁山，也死在那儿。
+next: ch04_evening_zy2
+--- end
+
+--- node
+id: ch04_evening_zy2
+type: narration
+source_index: ev-04
+text: |
+  他顿了顿。
+next: ch04_evening_zy3
+--- end
+
+--- node
+id: ch04_evening_zy3
+type: zhao_ye
+delivery: spoken
+source_index: ev-05
+text: |
+  宝聚永在大雁山有一个据点，瀑布后面有石门。他们在那儿做仪式，和魇祟有关。
+next: ch04_evening_zft1
+--- end
+
+--- node
+id: ch04_evening_zft1
+type: other_character
+speaker: zhang_fengting
+source_index: ev-06
+text: |
+  组织的档案里提到过大雁山的魇祟崇拜，但一直没找到具体据点。如果真的在瀑布后面……
+next: ch04_evening_zy4
+--- end
+
+--- node
+id: ch04_evening_zy4
+type: zhao_ye
+delivery: spoken
+source_index: ev-07
+text: |
+  明天出发。
+next: ch04_evening_zft2
+--- end
+
+--- node
+id: ch04_evening_zft2
+type: other_character
+speaker: zhang_fengting
+source_index: ev-08
+text: |
+  我跟你们去。
+next: ch04_evening_zy5
+--- end
+
+--- node
+id: ch04_evening_zy5
+type: narration
+source_index: ev-09
+text: |
+  赵叶看了他一眼。
+next: ch04_evening_zy6
+--- end
+
+--- node
+id: ch04_evening_zy6
+type: zhao_ye
+delivery: spoken
+source_index: ev-10
+text: |
+  组织知道吗？
+next: ch04_evening_zft3
+--- end
+
+--- node
+id: ch04_evening_zft3
+type: other_character
+speaker: zhang_fengting
+source_index: ev-11
+text: |
+  组织让我盯着你，我跟着你去大雁山，合理。
+next: ch04_evening_zft3b
+--- end
+
+--- node
+id: ch04_evening_zft3b
+type: narration
+source_index: ev-12
+text: |
+  赵叶没有拒绝。周愿安在一旁收拾背包，动作很利落。她把灵灵的旧护身符和赵叶给她的新符放在一起，又把那张合影放进贴身口袋。
+next: ch04_evening_zy7
+--- end
+
+--- node
+id: ch04_evening_zy7
+type: zhao_ye
+delivery: spoken
+source_index: ev-13
+text: |
+  你确定要去？
+next: ch04_evening_ya1
+--- end
+
+--- node
+id: ch04_evening_ya1
+type: narration
+source_index: ev-14
+text: |
+  周愿安头也不抬。
+next: ch04_evening_ya2
+--- end
+
+--- node
+id: ch04_evening_ya2
+type: other_character
+speaker: zhou_yuanan
+source_index: ev-15
+text: |
+  我妈死在那儿。
+next: ch04_evening_zy8
+--- end
+
+--- node
+id: ch04_evening_zy8
+type: zhao_ye
+delivery: spoken
+source_index: ev-16
+text: |
+  你可能也会死。
+next: ch04_evening_ya3
+--- end
+
+--- node
+id: ch04_evening_ya3
+type: narration
+source_index: ev-17
+text: |
+  周愿安抬起头，看着他。
+next: ch04_evening_ya4
+--- end
+
+--- node
+id: ch04_evening_ya4
+type: other_character
+speaker: zhou_yuanan
+source_index: ev-18
+notes: 关键对话（规格「第四章·安全屋（整理线索）」）：周愿安表明去大雁山的决心。
+text: |
+  我妈死的时候，我不在。这一次，我在。
+next: ch04_evening_zy_silent
+--- end
+
+--- node
+id: ch04_evening_zy_silent
+type: narration
+source_index: ev-19
+text: |
+  赵叶没有再劝。张风霆去准备装备了——符纸、灵力武器、防护符咒，从行疆旅社的仓库里拿的。他说「算公出，组织报销」，但赵叶知道他是在冒险。
+next: ch04_evening_usb
+--- end
+
+--- node
+id: ch04_evening_usb
+type: narration
+source_index: ev-20
+text: |
+  周愿安在里屋收拾东西，赵叶坐在沙发上，拿出那个 U 盘，又看了一遍灵灵的符纹分析截图。「起手偏左，收笔带钩。不是师父。」
+next: ch04_evening_usb_think
+--- end
+
+--- node
+id: ch04_evening_usb_think
+type: zhao_ye
+delivery: thought
+speaker: zhao_ye
+source_index: ev-21
+text: |
+  灵灵姐，你查到了真相，但没有揭发我。为什么？是因为你还把我当师弟，还是因为你觉得我还有救？
+next: ch04_night_enter
+--- end
+
+# ---- B. 深夜收束 ----
+
+--- node
+id: ch04_night_enter
+type: narration
+source_index: ev-22
+text: |
+  他把 U 盘收好，闭上眼睛。深夜，安全屋。张风霆在客厅的地板上打地铺，已经睡着了，鼾声不大但很有节奏。周愿安在里屋，门关着，不知道睡没睡。
+next: ch04_night_window
+--- end
+
+--- node
+id: ch04_night_window
+type: narration
+source_index: ev-23
+text: |
+  赵叶坐在窗边，手里攥着一张黄符，没有画——他在想事情。今天张风霆问他的那句话，一直在他脑子里转：「解封术的事，到底是不是黄静淑干的？」他没有回答。但他知道，张风霆已经开始怀疑了。
+next: ch04_night_think
+--- end
+
+--- node
+id: ch04_night_think
+type: zhao_ye
+delivery: thought
+speaker: zhao_ye
+source_index: ev-24
+text: |
+  灵灵查到了，张风霆也开始怀疑了。等到了大雁山，找到灵灵的日记……一切都会暴露。
+next: ch04_night_door
+--- end
+
+--- node
+id: ch04_night_door
+type: narration
+source_index: ev-25
+text: |
+  他看着窗外的月亮，很圆，很亮。他把黄符放进口袋，站起来，走到里屋门口。门虚掩着，里面没有灯光。周愿安躺在床上，背对着门，被子盖到肩膀。赵叶站了一会儿，轻轻把门带上。
+next: ch04_night_ya_eyes
+--- end
+
+--- node
+id: ch04_night_ya_eyes
+type: narration
+source_index: ev-26
+text: |
+  他没有看到，门关上的瞬间，周愿安睁开了眼睛。她看着天花板，手放在贴身的口袋上——那里放着灵灵和赵叶的合影。
+next: ch04_night_ya_think
+--- end
+
+--- node
+id: ch04_night_ya_think
+type: other_character
+speaker: zhou_yuanan
+delivery: thought
+source_index: ev-27
+text: |
+  妈，明天我就去你死的地方。我会揭发真相，我会让他还债。
+next: ch04_night_ya_sleep
+--- end
+
+--- node
+id: ch04_night_ya_sleep
+type: narration
+source_index: ev-28
+notes: 演出指示（画面渐暗）作旁白呈现；天边暗红色光=魇祟气息（读表数据「第四章·安全屋（深夜）」结尾）。
+text: |
+  她翻了个身，闭上眼睛。窗外，远处的天边，一道暗红色的光一闪而过——魇祟的气息，从大雁山的方向传来。
+next: ch04_night_quest_clue
+--- end
+
+# ---- C. 主线任务更新 + 第四幕完成收束 ----
+
+--- node
+id: ch04_night_quest_clue
+type: command
+command: give_clue
+params: clue_id=dayan_stronghold, title=前往大雁山据点, action=add
+source_index: ev-29
+notes: 【主线任务更新·前往大雁山据点】：寻找灵灵留下的日记和宝聚永的据点；同行赵叶、周愿安、张风霆。任务系统未实现，先以线索 + toast 呈现（规格「先留接口」）。
+next: ch04_night_quest_toast
+--- end
+
+--- node
+id: ch04_night_quest_toast
+type: toast
+source_index: ev-30
+notes: 【第四幕·完 + 主线任务更新】合并呈现（同第三幕收束惯例）。
+text: |
+  第四幕·完 —— 图书馆与知情人。当前任务：前往大雁山，寻找灵灵留下的日记和宝聚永的据点。同行人员：赵叶、周愿安、张风霆。
+next: ch04_act4_complete_flag
+--- end
+
+--- node
+id: ch04_act4_complete_flag
+type: command
+command: set_flag
+params: key=ch04_act4_complete, value=true
+source_index: ev-31
+notes: 第四幕完成标记（第五幕入口前置）。
+next: ch04_act4_complete_cp
+--- end
+
+--- node
+id: ch04_act4_complete_cp
+type: command
+command: checkpoint
+source_index: ev-31
+notes: 「第四幕完成」检查点（auto 槽）：第五幕失败回退的安全锚点。
+next: ch04_act4_banner
+--- end
+
+--- node
+id: ch04_act4_banner
+type: banner
+source_index: ev-31
+text: |
+  第四幕·完 —— 图书馆与知情人
+next: ch04_act4_end
+--- end
+
+--- node
+id: ch04_act4_end
+type: command
+command: end
+params: mode=state, state=EXPLORATION
+source_index: ev-32
+notes: 不回主菜单（与第一/二/三幕一致）：停在安全屋深夜 EXPLORATION 待命（ch04_night_idle）。第五幕（出发大雁山）从这里进入。
+--- end
+
+# ---- 安全屋深夜待命节点（EXPLORATION 内嵌对话；第五幕入口预留） ----
+
+--- node
+id: ch04_night_idle
+type: choice
+source_index: ev-33
+choices: |
+  opt_rest_night4 | 先安顿下来（第五幕暂未开放） | ch04_night_rest
+  opt_look_night4 | 看看窗外的夜色               | ch04_night_look
+notes: 第四幕完成后的常驻待命。第五幕接入后 opt_rest_night4 改为进入 ch05 主线（出发大雁山）。
+--- end
+
+--- node
+id: ch04_night_rest
+type: zhao_ye
+delivery: thought
+speaker: zhao_ye
+source_index: ev-33
+text: |
+  大雁山……灵灵姐死在那儿，李建国的执念也留在那儿。今晚先养足精神，明天，三个人一起出发。
+next: ch04_night_idle
+--- end
+
+--- node
+id: ch04_night_look
+type: narration
+source_index: ev-34
+text: |
+  窗外的月亮很圆，很亮。远处天边那道暗红色的光消失的方向，就是大雁山。灵灵的日记、宝聚永的据点、石门后的仪式——明天，全都会揭晓。
+next: ch04_night_idle
+--- end

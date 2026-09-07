@@ -1,0 +1,34 @@
+{
+  "$schema": "../schemas/project.schema.json",
+  "project_id": "m_2gb3",
+  "author": {
+    "id": "407306380"
+  },
+  "entry": "main.lua",
+  "version": "1.0.2",
+  "taptap_publish": {
+    "title": "迷雾档案",
+    "description": "<game description>",
+    "category": "adventure",
+    "screen_orientation": "landscape",
+    "collection_type": "sce",
+    "trial_note": "<developer's note>",
+    "app_platforms": "1,2",
+    "developer_id": 446474,
+    "app_id": 918641,
+    "miniapp_id": "tapmccmzlhilpi9sfh"
+  },
+  "assets": {
+    "icon": "./game_material/ICON_2026-08-26T08-34-15_01.png",
+    "screenshots": [],
+    "promotional_image": "",
+    "icon_url": "https://tapcode-sce.spark.xd.com/assets/game_material/迷雾档案/ICON_2026-08-26T08-34-15_01.png"
+  },
+  "metadata": {
+    "updated_at": "2026-08-26T08:45:44.271Z"
+  },
+  "test_qrcode": {
+    "url": "https://tapcode-sce.spark.xd.com/qrcode/m_2gb3_1787733944120.png",
+    "generated_at": "2026-08-26T08:45:44.271Z"
+  }
+}

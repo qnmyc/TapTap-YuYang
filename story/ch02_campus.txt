@@ -1,0 +1,620 @@
+# ============================================================================
+# 规范化剧情 TXT —— 第二章·市一中校园自由探索
+# 来源：docs/story_原始文案_UTF8.txt「第二幕 【自由探索——市一中校园】区域一~四」
+#   （人工整理；原始文件不改动）。
+# 覆盖：校园待命节点（前往旧仓库主线 / 再看看）+ 10 个调查物（first/repeat）：
+#   教学楼后过道（旧通知栏/报废扫帚/滴水水管）、旧仓库外围（废旧课桌椅/外墙涂鸦）、
+#   自行车棚（雨披电动车/自动贩卖机/车棚地面痕迹）、操场一角（上锁铁门/藤蔓下地面）。
+#   调查节点由 EXPLORATION 点击调查物品触发（登记在 StoryRegistry.investigate_items），
+#   不在文件内用 next 串联；验证器把 investigate_items 视为外部入口。
+# 阴阳眼线索（扫帚锚点/水管阴液/涂鸦锚点位置/地面脚印）按 ch01 相同方法作线性呈现
+#   （阴阳眼开关是玩家 HUD 行为，不在数据里强制门控）。
+# 文本类型：仅 zhao_ye / other_character / narration 三种（统一规格）。
+# source_index 采用 sch-NN。
+# ============================================================================
+chapter: ch02
+data_name: Ch02CampusStoryData
+entry: ch02_campus_idle
+source_file: docs/story_原始文案_UTF8.txt
+extern: ch02_wh_approach, ch02_wh_idle
+
+# ---- 校园待命节点（EXPLORATION 内嵌对话；调查物由点击触发，不在此选项里） ----
+
+--- node
+id: ch02_campus_idle
+type: choice
+source_index: sch-00
+choices: |
+  opt_to_wh    | 走向旧仓库的门（进入旧仓库） | ch02_enter_wh_story
+  opt_campus_look | 再在校园里转转            | ch02_campus_stay
+notes: 校园调查物（通知栏/扫帚/水管/课桌椅/涂鸦/电动车/贩卖机/脚印/铁门/藤蔓）由点击直接触发。主线（旧仓库战斗）经 opt_to_wh 进入。
+--- end
+
+--- node
+id: ch02_campus_stay
+type: zhao_ye
+delivery: thought
+speaker: zhao_ye
+source_index: sch-00
+text: |
+  旧仓库方向的阴气还在往外渗。先把校园里能查的都查一遍，再过去。
+next: ch02_campus_idle
+--- end
+
+# 从待命走向旧仓库（进入 STORY 全屏，切场景到旧仓库内部）
+--- node
+id: ch02_enter_wh_story
+type: command
+command: enter_state
+params: state=STORY, node=ch02_wh_approach, terminal=true
+source_index: sch-00
+notes: 旧格式 enterState terminal 语义：结束校园探索内嵌对话并切换 STORY，进入旧仓库内部（ch02_wh_approach 在 ch02_warehouse.txt）。
+--- end
+
+# ---- 区域一·教学楼后过道 ----
+
+# 旧通知栏
+--- node
+id: ch02_sch_notice_first
+type: narration
+source_index: sch-01
+text: |
+  墙上的旧通知栏：玻璃框里贴着一张褪色的通知，日期是三年前，内容是关于「校园安全隐患排查」的安排，落款是当时的李校长。赵叶扫了一眼，正要移开目光——「涉川市第三建筑工程队 周大伟」。
+next: ch02_sch_notice_clue
+--- end
+
+--- node
+id: ch02_sch_notice_clue
+type: command
+command: give_clue
+params: clue_id=zhou_school, title=周大伟与市一中, action=add
+source_index: sch-02
+notes: 【获得线索·周大伟与市一中】：周大伟四年前参与过市一中施工，对这所学校很熟悉。
+next: ch02_sch_notice_think
+--- end
+
+--- node
+id: ch02_sch_notice_think
+type: zhao_ye
+delivery: thought
+speaker: zhao_ye
+source_index: sch-03
+text: |
+  周大伟在这所学校干过活。所以他选择把愿安送到这里来上学……不是因为学区，是因为他熟悉这里的每一个角落。这里当时对周愿安来说是安全的，但……现在不是了。
+next: ch02_sch_notice_repeat
+--- end
+
+--- node
+id: ch02_sch_notice_repeat
+type: command
+command: end
+params: mode=state, state=EXPLORATION
+source_index: sch-01
+--- end
+
+# 报废扫帚（阴阳眼）→ 魇祟锚点石刻
+--- node
+id: ch02_sch_broom_first
+type: narration
+source_index: sch-04
+text: |
+  堆在墙角的报废扫帚：几把竹扫帚靠在一起，扫帚头已经散开了，竹枝发黑发霉。赵叶把它们挪开——墙根露出一个小小的供奉台，是有人用水泥在墙根凹处糊的一个巴掌大的台子。
+next: ch02_sch_broom_02
+--- end
+
+--- node
+id: ch02_sch_broom_02
+type: narration
+source_index: sch-05
+text: |
+  台子上放着一尊古怪的石刻——一个面目模糊的人形，身上缠绕着凸起的纹路，像蛇，又像藤蔓。石刻面前有一只小酒杯，里面盛着早已干涸的暗红色液体——不是酒。
+next: ch02_sch_broom_03
+--- end
+
+--- node
+id: ch02_sch_broom_03
+type: zhao_ye
+delivery: thought
+speaker: zhao_ye
+source_index: sch-06
+text: |
+  这东西……并不是大雁山的蚩煞……是魇祟。
+next: ch02_sch_broom_lore
+--- end
+
+--- node
+id: ch02_sch_broom_lore
+type: command
+command: unlock_lore
+params: lore_id=chisha, title=大雁山蚩煞
+source_index: sch-07
+notes: 【世界观解锁·大雁山蚩煞】：蚩煞为行疆旅社维持的民间神祀；宝聚永以金蛇纹身为标识，想抬高魇祟与蚩煞匹敌。
+next: ch02_sch_broom_04
+--- end
+
+--- node
+id: ch02_sch_broom_04
+type: narration
+source_index: sch-08
+text: |
+  赵叶的手指抚过石刻底部。凹凸不平的触感中，有一处刻痕格外深——一条盘绕的蛇，咬着自己的尾巴。蛇身上有五个微微凸起的节点，从蛇头到蛇尾依次排列。第一个节点最大，最后一个最小。
+next: ch02_sch_broom_05
+--- end
+
+--- node
+id: ch02_sch_broom_05
+type: zhao_ye
+delivery: thought
+speaker: zhao_ye
+source_index: sch-09
+text: |
+  不是普通的供奉台。这是一个「锚点」。他们把这个石像埋在学校里，用血喂养，让它把这一整片区域都变成标记范围。蛇身上的五个节点……应该对应五处锚点。从大到小，是最早到最晚布设的顺序。
+next: ch02_sch_broom_clue
+--- end
+
+--- node
+id: ch02_sch_broom_clue
+type: command
+command: give_clue
+params: clue_id=anchor, title=锚点, action=add
+source_index: sch-10
+notes: 【主线线索更新·锚点】：魇祟像是宝聚永布下的锚点之一，会吸引游魂、锁定被标记者；校园里不止一处，必须全部摧毁。
+next: ch02_sch_broom_warn
+--- end
+
+--- node
+id: ch02_sch_broom_warn
+type: toast
+source_index: sch-11
+notes: 【警告】带走运作中的锚点会引来警觉并使自己被鬼物锁定（原文明确「不做选择，确定」，故不设选项）。
+text: |
+  警告：这尊像是一个仍在运作的「锚点」。带走它可能引起宝聚永的警觉，并让你成为鬼物锁定的目标。
+next: ch02_sch_broom_06
+--- end
+
+--- node
+id: ch02_sch_broom_06
+type: narration
+source_index: sch-12
+notes: 灵力-10（带走石刻的代价）。决策5 已接数值层：由下方 give_item 的 sp_cost=10 扣除（SP 唯一资源）。
+text: |
+  赵叶随便找了一块破布，将石刻层层包裹，放进口袋。触到石刻的瞬间，指尖一阵刺麻——像被无数根极细的针同时扎了一下。屏幕边缘泛起一圈极淡的灰白色光晕，持续三秒后消退。
+next: ch02_sch_broom_item
+--- end
+
+--- node
+id: ch02_sch_broom_item
+type: command
+command: give_item
+params: item_id=anchor_stone_carving, sp_cost=10
+source_index: sch-13
+notes: 【获得物品：魇祟锚点石刻】（关键物品，StoryRegistry.items 定义；携带者会被鬼物优先锁定）。决策5：取走消耗灵力10（sp_cost=10）——SP 不足则不发放+提示「灵力不足」，非阻塞继续，不写额外失败剧情。
+next: ch02_sch_broom_quest
+--- end
+
+--- node
+id: ch02_sch_broom_quest
+type: toast
+source_index: sch-14
+notes: 【新支线任务：清除锚点（0/5）】。任务系统未实现，先以 toast + 线索呈现（规格「先留接口」）。
+text: |
+  新支线任务·清除锚点：市一中校园内被宝聚永布下多处魇祟锚点，需依靠阴阳眼寻找并摧毁全部锚点（0/5）。
+next: ch02_sch_broom_repeat
+--- end
+
+--- node
+id: ch02_sch_broom_repeat
+type: narration
+source_index: sch-04
+text: |
+  墙根的供奉台已经空了，只剩一圈水泥凹痕和干涸的暗红色印记。锚点石刻正贴着他的口袋，隐隐发凉。
+next: ch02_sch_broom_repeat_end
+--- end
+
+--- node
+id: ch02_sch_broom_repeat_end
+type: command
+command: end
+params: mode=state, state=EXPLORATION
+source_index: sch-04
+--- end
+
+# 滴水的水管（阴阳眼）→ 阴液痕迹
+--- node
+id: ch02_sch_pipe_first
+type: narration
+source_index: sch-15
+text: |
+  滴水的水管：一根老旧的铁质排水管从教学楼顶延伸下来，接口处不断渗出水珠。
+next: ch02_sch_pipe_02
+--- end
+
+--- node
+id: ch02_sch_pipe_02
+type: zhao_ye
+delivery: thought
+speaker: zhao_ye
+source_index: sch-16
+text: |
+  这栋楼少说有三十年了。排水管还是铁铸的，早就该换了。
+next: ch02_sch_pipe_03
+--- end
+
+--- node
+id: ch02_sch_pipe_03
+type: narration
+source_index: sch-17
+notes: 阴阳眼视野：渗出的是灰白色阴液（与爬壁鬼皮肤下渗出的东西一样）。
+text: |
+  在阴阳眼的视野里，水管接口处渗出来的不再是水——那是一种黏稠的、灰白色的液体，和爬壁鬼皮肤下渗出的东西一模一样。液体顺着水管往下淌，淌到墙根，渗进泥土里。
+next: ch02_sch_pipe_04
+--- end
+
+--- node
+id: ch02_sch_pipe_04
+type: zhao_ye
+delivery: thought
+speaker: zhao_ye
+source_index: sch-18
+text: |
+  阴液。鬼物被驱赶到这里不是今天才开始的。这些痕迹……至少积攒了几个月。
+next: ch02_sch_pipe_clue
+--- end
+
+--- node
+id: ch02_sch_pipe_clue
+type: command
+command: give_clue
+params: clue_id=yin_liquid, title=阴液痕迹, action=add
+source_index: sch-19
+notes: 【获得线索·阴液痕迹】：鬼物盘踞已久，周愿安不是第一次被盯上——她一直在被测试。
+next: ch02_sch_pipe_repeat
+--- end
+
+--- node
+id: ch02_sch_pipe_repeat
+type: command
+command: end
+params: mode=state, state=EXPLORATION
+source_index: sch-15
+--- end
+
+# ---- 区域二·旧仓库外围 ----
+
+# 废旧课桌椅 → 周愿安旧试卷
+--- node
+id: ch02_sch_desks_first
+type: narration
+source_index: sch-20
+text: |
+  废旧课桌椅：课桌的抽屉里塞着一些陈旧的垃圾——糖纸、断掉的铅笔、一张揉成团的试卷。展开试卷，是一张三年前的数学月考卷，姓名栏写着「周愿安」，分数是满分。卷子的空白处，用铅笔写着一行极小的字：「爸爸今天来接我放学。他说工地的事忙完了。」
+next: ch02_sch_desks_02
+--- end
+
+--- node
+id: ch02_sch_desks_02
+type: zhao_ye
+delivery: thought
+speaker: zhao_ye
+source_index: sch-21
+text: |
+  三年前。周愿安上高一。那时候周大伟还活着。
+next: ch02_sch_desks_item
+--- end
+
+--- node
+id: ch02_sch_desks_item
+type: command
+command: give_item
+params: item_id=yuanan_old_exam_paper
+source_index: sch-22
+notes: 【获得物品：周愿安的旧试卷】（关键物品；可在后续与周愿安对话中提起）。
+next: ch02_sch_desks_repeat
+--- end
+
+--- node
+id: ch02_sch_desks_repeat
+type: command
+command: end
+params: mode=state, state=EXPLORATION
+source_index: sch-20
+--- end
+
+# 仓库外墙上的涂鸦（阴阳眼）→ 其余锚点位置
+--- node
+id: ch02_sch_graffiti_first
+type: narration
+source_index: sch-23
+text: |
+  仓库外墙上的涂鸦：红砖墙上被人用粉笔画了一些歪歪扭扭的图案。乍一看像是小孩子的涂鸦，但赵叶蹲下来仔细看了看——那些线条看似凌乱，实际上在反复画着同一个形状：一条盘绕的蛇，和石刻上的纹路一模一样。
+next: ch02_sch_graffiti_02
+--- end
+
+--- node
+id: ch02_sch_graffiti_02
+type: zhao_ye
+delivery: thought
+speaker: zhao_ye
+source_index: sch-24
+text: |
+  头藏在盘绕的身体里。宝聚永的标记，魇祟的简化符号。
+next: ch02_sch_graffiti_03
+--- end
+
+--- node
+id: ch02_sch_graffiti_03
+type: narration
+source_index: sch-25
+notes: 阴阳眼视野：校园多个角落浮现灰白色光晕（传达室屋顶/操场旗杆/花坛/旧仓库后墙根），蛇头都指向旧仓库车棚；越完整=越旧越强。
+text: |
+  在阴阳眼的视野中，校园的多个角落都浮现出淡淡的灰白色光晕——传达室屋顶、操场旗杆底座、花坛边缘、旧仓库后墙根。每一处光晕的中心，都盘旋着一条蛇形虚影，吞吐着信子。蛇的头全部指向同一个方向：旧仓库车棚。
+next: ch02_sch_graffiti_04
+--- end
+
+--- node
+id: ch02_sch_graffiti_04
+type: zhao_ye
+delivery: thought
+speaker: zhao_ye
+source_index: sch-26
+text: |
+  越完整的蛇形，说明锚点存在的时间越长。灵力浸润得越久，虚影就越清晰。最新布设的锚点——传达室屋顶那个——灵力最弱，应该最容易摧毁。
+next: ch02_sch_graffiti_clue
+--- end
+
+--- node
+id: ch02_sch_graffiti_clue
+type: command
+command: give_clue
+params: clue_id=anchor_positions, title=其余锚点位置, action=add
+source_index: sch-27
+notes: 【支线任务更新·清除锚点】：发现其余四处锚点位置及新旧强弱（从新到弱到旧到强：传达室屋顶/操场旗杆/花坛/旧仓库后墙根/教学楼后过道）。
+next: ch02_sch_graffiti_toast
+--- end
+
+--- node
+id: ch02_sch_graffiti_toast
+type: toast
+source_index: sch-27
+text: |
+  支线任务更新·清除锚点：已发现其余四处锚点。灵力越弱越容易击破，无摧毁顺序要求。
+next: ch02_sch_graffiti_repeat
+--- end
+
+--- node
+id: ch02_sch_graffiti_repeat
+type: command
+command: end
+params: mode=state, state=EXPLORATION
+source_index: sch-23
+--- end
+
+# ---- 区域三·自行车棚 ----
+
+# 雨披电动车 → 周大伟的工单
+--- node
+id: ch02_sch_bike_first
+type: narration
+source_index: sch-28
+text: |
+  一辆覆盖着雨披的电动车：雨披下面盖着一辆老旧的电动车，车筐里放着一只安全帽。安全帽上印着模糊的字样：「涉川市第三建筑工程队」。
+next: ch02_sch_bike_02
+--- end
+
+--- node
+id: ch02_sch_bike_02
+type: zhao_ye
+delivery: thought
+speaker: zhao_ye
+source_index: sch-29
+text: |
+  第三建筑工程队。周大伟生前所在的单位。
+next: ch02_sch_bike_03
+--- end
+
+--- node
+id: ch02_sch_bike_03
+type: narration
+source_index: sch-30
+text: |
+  掀开座位下的储物箱，里面有一副发黄的线手套和一张折叠的工单。工单日期是四年前，施工地点一栏写着「市一中教学楼加固工程」。
+next: ch02_sch_bike_item
+--- end
+
+# 读表数据增量：周大伟的工单物品化进背包（读表第五节列为物品；线索仍由 give_clue 产出）
+--- node
+id: ch02_sch_bike_item
+type: command
+command: give_item
+params: item_id=zhou_dawei_workorder
+source_index: sch-30
+notes: 读表第五节「周大伟的工单」物品化（关键物品，StoryRegistry.items 定义；story_flags 同步 clue_zhou_workorder）。非阻塞，不产生剧情行。
+next: ch02_sch_bike_clue
+--- end
+
+--- node
+id: ch02_sch_bike_clue
+type: command
+command: give_clue
+params: clue_id=zhou_workorder, title=周大伟的工单, action=add
+source_index: sch-31
+notes: 【获得线索·周大伟的工单】：周大伟参与过教学楼加固工程，对建筑结构（含旧仓库车棚房梁夹层）了如指掌。
+next: ch02_sch_bike_repeat
+--- end
+
+--- node
+id: ch02_sch_bike_repeat
+type: command
+command: end
+params: mode=state, state=EXPLORATION
+source_index: sch-28
+--- end
+
+# 车棚角落的自动贩卖机（SHOP 占位）
+--- node
+id: ch02_sch_vending_first
+type: narration
+source_index: sch-32
+notes: 贩卖机购买（矿泉水/罐装咖啡/薄荷糖 + 限购）属 SHOP 接口，未实现（规格「先留接口」）。本轮仅旁白 + 教程 toast，不发放消耗品、不做购买交互。
+text: |
+  车棚角落的自动贩卖机：一台老旧的饮料贩卖机，电源灯还亮着，发出低沉的嗡嗡声。玻璃后面陈列着几瓶矿泉水和罐装咖啡。投币口锈住了，暂时买不了东西。
+next: ch02_sch_vending_toast
+--- end
+
+--- node
+id: ch02_sch_vending_toast
+type: toast
+source_index: sch-33
+notes: 【道具教程】占位（SHOP 未实现）。
+text: |
+  道具教程：部分消耗品可在探索中购买或拾取，灵力不够时不妨试试它们的效果。（商店功能开发中）
+next: ch02_sch_vending_repeat
+--- end
+
+--- node
+id: ch02_sch_vending_repeat
+type: command
+command: end
+params: mode=state, state=EXPLORATION
+source_index: sch-32
+--- end
+
+# 车棚地面的痕迹（阴阳眼）→ 灰白脚印
+--- node
+id: ch02_sch_footprint_first
+type: narration
+source_index: sch-34
+text: |
+  车棚地面的痕迹：在阴阳眼下，地面上浮现出一串灰白色的脚印。脚印从校门口的方向延伸过来，经过自行车棚，最终走向旧仓库车棚。脚印的尺寸很大，步幅均匀——成年男性。
+next: ch02_sch_footprint_02
+--- end
+
+--- node
+id: ch02_sch_footprint_02
+type: zhao_ye
+delivery: thought
+speaker: zhao_ye
+source_index: sch-35
+text: |
+  戴帽子的男人。他今天走过这条路。从校门口走到车棚附近，然后停下了。他没有直接参与——驱策鬼物不需要亲自到场。他只是来确认猎物在不在。
+next: ch02_sch_footprint_clue
+--- end
+
+--- node
+id: ch02_sch_footprint_clue
+type: command
+command: give_clue
+params: clue_id=gray_footprints, title=灰白脚印, action=add
+source_index: sch-36
+notes: 【获得线索·灰白脚印】：戴帽男子今日放学后进入校园确认周愿安位置后离开，驱策鬼物可能是远程的。
+next: ch02_sch_footprint_repeat
+--- end
+
+--- node
+id: ch02_sch_footprint_repeat
+type: command
+command: end
+params: mode=state, state=EXPLORATION
+source_index: sch-34
+--- end
+
+# ---- 区域四·操场一角 ----
+
+# 铁门 → 上锁的铁门
+--- node
+id: ch02_sch_gate_first
+type: narration
+source_index: sch-37
+text: |
+  铁门：一小片塑胶跑道边缘，紧挨着围墙。围墙上爬满了藤蔓，藤蔓间露出一扇锈迹斑斑的小铁门，通往校外的一条小巷。铁门被一把崭新的挂锁锁住了，锁身上没有锈迹，与周围生锈的环境格格不入。
+next: ch02_sch_gate_02
+--- end
+
+--- node
+id: ch02_sch_gate_02
+type: zhao_ye
+delivery: thought
+speaker: zhao_ye
+source_index: sch-38
+text: |
+  这把锁是新换的。有人最近用过这扇门。需要钥匙或开锁工具，目前打不开。
+next: ch02_sch_gate_clue
+--- end
+
+--- node
+id: ch02_sch_gate_clue
+type: command
+command: give_clue
+params: clue_id=locked_gate, title=上锁的铁门, action=add
+source_index: sch-39
+notes: 【线索·上锁的铁门】：戴帽男子很可能通过此门进出校园避开传达室；指向后续章节（找到钥匙→校外小巷→宝聚永据点）。
+next: ch02_sch_gate_repeat
+--- end
+
+--- node
+id: ch02_sch_gate_repeat
+type: command
+command: end
+params: mode=state, state=EXPLORATION
+source_index: sch-37
+--- end
+
+# 藤蔓下的地面 → 传达室孙爷爷
+--- node
+id: ch02_sch_vine_first
+type: narration
+source_index: sch-40
+text: |
+  藤蔓下的地面：拨开藤蔓，地面上有一小片被踩实的泥土。泥土里埋着一只空的铁盒——不是周大伟那只，是另一只，更小，像装糖果的盒子。打开铁盒，里面是一张折叠的字条，字迹工整：「愿安：你爸爸让我把这个放在这儿。他说如果你遇到奇怪的事，就打开盒子。里面有你妈妈留下的东西。——传达室孙爷爷」。
+next: ch02_sch_vine_item
+--- end
+
+# 读表数据增量：老孙的字条物品化进背包（读表第五节「老孙的字条」；🔴 与「老孙的名片」old_sun_card 是两个不同物品，绝不可合并）
+--- node
+id: ch02_sch_vine_item
+type: command
+command: give_item
+params: item_id=old_sun_note
+source_index: sch-40
+notes: 读表第五节「老孙的字条」物品化（关键物品；story_flags 同步 clue_sun_note）。字条在盒子里，盒子是空的。与传达室支线对话后获得的「老孙的名片」（old_sun_card）严格区分。非阻塞，不产生剧情行。
+next: ch02_sch_vine_02
+--- end
+
+--- node
+id: ch02_sch_vine_02
+type: zhao_ye
+delivery: thought
+speaker: zhao_ye
+source_index: sch-41
+text: |
+  传达室的老孙。他知道些什么。
+next: ch02_sch_vine_clue
+--- end
+
+--- node
+id: ch02_sch_vine_clue
+type: command
+command: give_clue
+params: clue_id=sun_note, title=传达室孙爷爷, action=add
+source_index: sch-42
+notes: 【获得线索·传达室孙爷爷】：传达室保安老孙曾受周大伟之托转交遗物；战斗结束后可去传达室找他（可选支线前置 flag）。
+next: ch02_sch_vine_flag
+--- end
+
+--- node
+id: ch02_sch_vine_flag
+type: command
+command: set_flag
+params: key=ch02_sun_clue_found, value=true
+source_index: sch-42
+notes: 标记已获「传达室孙爷爷」线索；老孙支线的额外对话选项以此为前置（check_flag）。
+next: ch02_sch_vine_repeat
+--- end
+
+--- node
+id: ch02_sch_vine_repeat
+type: command
+command: end
+params: mode=state, state=EXPLORATION
+source_index: sch-40
+--- end

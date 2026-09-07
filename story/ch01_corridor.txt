@@ -1,0 +1,1649 @@
+# ============================================================================
+# 规范化剧情 TXT —— 第一章·楼道主线（原始序号 14–128，第一幕完整收束）
+# 来源：docs/对话(1).txt 序号 14–128（人工整理；原始文件不改动）
+# 覆盖：楼道调查 → 邮箱两信 → 获线索 → 异象 → 阴阳眼教程 → 游魂缠身 →
+#       黄符选择（死亡=自动读档回检查点）→ 周大伟对话 → 沉默/拒绝分支 →
+#       房梁寻物（三铁皮选择循环）→ 车棚自由探索（调查物品）→ 阴阳眼线索
+#       （血字/蛇影/纸角）→ 五问题自由话题（topic_menu）→ 安全屋四选一 →
+#       匿名短信+张风霆短信 → 第一幕结束。
+# 调查物品 first/repeat 由 EXPLORATION 点击触发（StoryRegistry.investigate_items）。
+# ============================================================================
+chapter: ch01
+data_name: Ch01CorridorStoryData
+entry: ch01_corr_enter
+source_file: docs/对话(1).txt
+extern: ch01_room_idle, ch01_corr_idle, ch01_shed_idle, ch01_nextday_01
+
+# ---- 序号14-15：下楼进入楼道探索 ----
+
+--- node
+id: ch01_corr_enter
+type: narration
+source_index: 14
+text: |
+  赵叶推开出租屋的门，走进昏暗的楼道。外面隐约传来几声犬吠，在夜色中格外刺耳。
+next: ch01_corr_enter_scene
+--- end
+
+--- node
+id: ch01_corr_enter_scene
+type: command
+command: set_scene
+params: scene=ch01_apartment_corridor
+source_index: 15
+next: ch01_corr_enter_end
+--- end
+
+--- node
+id: ch01_corr_enter_end
+type: command
+command: end
+params: mode=state, state=EXPLORATION
+source_index: 15
+notes: 【自由探索——楼道】（点击调查）。待命节点 ch01_corr_idle 由场景标记解析。
+--- end
+
+# ---- 楼道待命节点（EXPLORATION 内嵌对话） ----
+# 主线（异象/游魂/黄符/周大伟…）在 STORY 全屏播放：EXPLORATION 内嵌对话
+# 不支持 modal/phone 覆盖层，含教程/短信的线性段必须走 STORY。
+
+--- node
+id: ch01_corr_idle
+type: choice
+source_index: 15
+choices: |
+  opt_to_shed   | 朝废车棚方向查看 | ch01_enter_shed_story
+  opt_stay_corr | 在楼道里再看看   | ch01_corr_stay
+--- end
+
+--- node
+id: ch01_corr_stay
+type: zhao_ye
+delivery: thought
+speaker: zhao_ye
+text: |
+  楼道里灯忽明忽暗，不是久留的地方。邮箱……似乎塞着什么东西。
+next: ch01_corr_idle
+--- end
+
+# 从待命直接走向车棚（进入 STORY 主线接近段）
+--- node
+id: ch01_enter_shed_story
+type: command
+command: enter_state
+params: state=STORY, node=ch01_shed_approach_direct, terminal=true
+notes: 旧格式 enterState terminal 语义：结束探索内嵌对话并切换 STORY 播放主线。
+--- end
+
+--- node
+id: ch01_shed_approach_direct
+type: zhao_ye
+delivery: thought
+speaker: zhao_ye
+text: |
+  车棚那边……好像有什么东西在等我。
+next: ch01_shed_sealed
+--- end
+
+# ---- 序号16-17：调查-灯光闪烁 ----
+
+--- node
+id: ch01_corr_light_first
+type: narration
+source_index: 16
+text: |
+  灯光闪烁：头顶的白炽灯管忽明忽暗，发出细微的电流声。
+next: ch01_corr_light_02
+--- end
+
+--- node
+id: ch01_corr_light_02
+type: zhao_ye
+delivery: thought
+speaker: zhao_ye
+source_index: 17
+text: |
+  老房子通电时好时坏，经常这样。房东很早就说了要换线路，到现在也没换。
+next: ch01_corr_light_repeat
+--- end
+
+--- node
+id: ch01_corr_light_repeat
+type: command
+command: end
+params: mode=state, state=EXPLORATION
+source_index: 16
+--- end
+
+# ---- 序号18-19：调查-隔壁大爷家门口 ----
+
+--- node
+id: ch01_corr_door_first
+type: narration
+source_index: 18
+text: |
+  隔壁大爷家门口：门上倒贴着一个「福」字。红纸已经褪色发白，边缘卷曲。
+next: ch01_corr_door_02
+--- end
+
+--- node
+id: ch01_corr_door_02
+type: zhao_ye
+delivery: thought
+speaker: zhao_ye
+source_index: 19
+text: |
+  上个月也这样贴过。大爷在的时候还挺热闹，他孙子经常在旁边玩。就是人神神叨叨的，整天讲些所谓的「鬼故事」。讲的时候还老往我家门的方向看。
+next: ch01_corr_door_repeat
+--- end
+
+--- node
+id: ch01_corr_door_repeat
+type: command
+command: end
+params: mode=state, state=EXPLORATION
+source_index: 18
+--- end
+
+# ---- 序号20-21：调查-门上小广告 ----
+
+--- node
+id: ch01_corr_ad_first
+type: narration
+source_index: 20
+text: |
+  门上的小广告：开锁、疏通下水道、空调维修……小广告贴了一层又一层，被雨水泡过，字迹洇成模糊的一团。
+next: ch01_corr_ad_02
+--- end
+
+--- node
+id: ch01_corr_ad_02
+type: zhao_ye
+delivery: thought
+speaker: zhao_ye
+source_index: 21
+text: |
+  上个月才清理过，现在又贴满了。
+next: ch01_corr_ad_repeat
+--- end
+
+--- node
+id: ch01_corr_ad_repeat
+type: command
+command: end
+params: mode=state, state=EXPLORATION
+source_index: 20
+--- end
+
+# ---- 序号22-29：调查-邮箱 → 两封信 → 获得主线线索 ----
+
+--- node
+id: ch01_corr_mailbox_first
+type: narration
+source_index: 22
+text: |
+  邮箱：一楼楼梯间墙上嵌着一排锈迹斑斑的铁皮邮箱。赵叶的邮箱是306，锁早就坏了，半开着。
+next: ch01_corr_mailbox_02
+--- end
+
+--- node
+id: ch01_corr_mailbox_02
+type: zhao_ye
+delivery: thought
+speaker: zhao_ye
+source_index: 23
+text: |
+  里面似乎塞着什么东西……
+next: ch01_corr_letter_01
+--- end
+
+--- node
+id: ch01_corr_letter_01
+type: narration
+source_index: 24
+text: |
+  打开邮箱，发现两封信。展开信纸，抬头是行疆旅社的公章——一只展翅的鸿雁剪影。信一：致赵叶：经本社查证核实，你举报社员滥用黄静淑「解封术」一事属实。黄静淑在不当操作中，致使社内十余名老成员伤亡，情节严重。鉴于你举报有功，且历年社内综合考评均位列第一，经本社研究决定，特擢升你为第三队队长。望再接再厉。——行疆旅社事务处
+next: ch01_corr_letter_01_item
+--- end
+
+# 读表数据增量：信一=行疆旅社擢升信（物品化进背包；台词仍以上方原文为准）
+--- node
+id: ch01_corr_letter_01_item
+type: command
+command: give_item
+params: item_id=xingjiang_promotion_letter
+source_index: 24
+notes: 读表第五节「行疆旅社擢升信」物品化（关键物品，StoryRegistry.items 定义）。非阻塞，不产生剧情行。
+next: ch01_corr_letter_01_clue
+--- end
+
+# 决策6：擢升信「关键物品 + 线索」双轨（读表二列为线索「行疆旅社的擢升信」）
+--- node
+id: ch01_corr_letter_01_clue
+type: command
+command: give_clue
+params: clue_id=promotion_letter, title=行疆旅社的擢升信, action=add
+source_index: 24
+notes: 决策6：擢升信双轨——物品已入包（可在背包详情重读 description 正文），同时登记主线线索。非阻塞占位 toast+flag clue_promotion_letter。
+next: ch01_corr_letter_02
+--- end
+
+--- node
+id: ch01_corr_letter_02
+type: zhao_ye
+delivery: thought
+speaker: zhao_ye
+source_index: 25
+text: |
+  举报黄老师之后我就退队了……这些应该也是当天发的。
+next: ch01_corr_letter_03
+--- end
+
+--- node
+id: ch01_corr_letter_03
+type: narration
+source_index: 26
+text: |
+  第二封信没有公章，只有一张对折的纸条。纸质粗糙，像是从笔记本上撕下来的。字迹潦草，墨迹洇开：信二：遇周家父女，务必相助，小心…（后面模糊不清）
+next: ch01_corr_letter_04
+--- end
+
+--- node
+id: ch01_corr_letter_04
+type: zhao_ye
+delivery: thought
+speaker: zhao_ye
+source_index: 27
+text: |
+  「遇周家父女，务必相助，小心」——小心什么？后面看不清了。
+next: ch01_corr_letter_05
+--- end
+
+--- node
+id: ch01_corr_letter_05
+type: zhao_ye
+delivery: thought
+speaker: zhao_ye
+source_index: 28
+text: |
+  不是正式信函。是有人私下塞进我邮箱的。行疆旅社的人到底想干什么？我都已经退队了。
+next: ch01_corr_letter_05_item
+--- end
+
+# 读表数据增量：信二=匿名纸条（周家父女）物品化进背包；线索仍由下方 give_clue 产出
+--- node
+id: ch01_corr_letter_05_item
+type: command
+command: give_item
+params: item_id=anonymous_note_zhou
+source_index: 28
+notes: 读表第五节「匿名纸条（周家父女）」物品化（关键物品；story_flags 同步 clue_zhou_family）。非阻塞，不产生剧情行。
+next: ch01_corr_clue_zhou
+--- end
+
+--- node
+id: ch01_corr_clue_zhou
+type: command
+command: give_clue
+params: clue_id=zhou_family, title=周家父女, action=add
+source_index: 29
+next: ch01_enter_anomaly_story
+--- end
+
+# 主线异象段入口：含阴阳眼教程（modal）→ STORY 全屏播放
+--- node
+id: ch01_enter_anomaly_story
+type: command
+command: enter_state
+params: state=STORY, node=ch01_corr_anomaly, terminal=true
+notes: 异象→教程→游魂缠身→黄符选择 全程 STORY。
+--- end
+
+# ---- 序号30-32：异象 → 阴阳眼教程 ----
+
+--- node
+id: ch01_corr_anomaly
+type: narration
+source_index: 30
+text: |
+  读完信，门口正对的一辆废弃车棚里传来窸窸窣窣的响声。赵叶抬起头。那团黑影彻底熄灭——灯不知道什么时候坏了。
+next: ch01_corr_anomaly_02
+--- end
+
+--- node
+id: ch01_corr_anomaly_02
+type: zhao_ye
+delivery: thought
+speaker: zhao_ye
+source_index: 31
+text: |
+  看不清……太黑了。门口好像有什么东西堵住了。
+next: ch01_corr_tutorial_yy
+--- end
+
+--- node
+id: ch01_corr_tutorial_yy
+type: tutorial
+source_index: 32
+notes: 阴阳眼教程。实际开关走 HudView 阴阳眼按钮；文案「技能轮盘」与现有 UI 不符记 notes（问题清单 #5）。
+text: |
+  【教程·阴阳眼】你天生具备阴阳眼能力。开启阴阳眼后，可以看到鬼物的真实形态、残留的阴气痕迹。消耗：灵力每秒。可在 HUD 的阴阳眼按钮手动开关。
+next: ch01_corr_surround_01
+--- end
+
+# ---- 序号33-38：被游魂缠身 ----
+
+--- node
+id: ch01_corr_surround_01
+type: narration
+source_index: 33
+notes: 原文含（屏幕边缘泛起青光…）演出指示，改写为玩家可读旁白。
+text: |
+  赵叶本能地开启阴阳眼，屏幕边缘泛起一层微弱的青光。往前跑！血肉向内聚拢，四处摸索。赵叶只感觉自己被完全包围——柔软的、温热的，还带着微微的跳动。那些东西从四面八方挤压过来，没有固定的形状，像无数条被剥了皮的蛇纠缠在一起。
+next: ch01_corr_surround_02
+--- end
+
+--- node
+id: ch01_corr_surround_02
+type: zhao_ye
+delivery: thought
+speaker: zhao_ye
+source_index: 34
+text: |
+  好恶心……
+next: ch01_corr_soul_speak
+--- end
+
+--- node
+id: ch01_corr_soul_speak
+type: other_character
+speaker: ghost_soul
+source_index: 35
+text: |
+  去…………车棚…………我。
+next: ch01_corr_surround_03
+--- end
+
+--- node
+id: ch01_corr_surround_03
+type: zhao_ye
+delivery: thought
+speaker: zhao_ye
+source_index: 36
+text: |
+  ……不放开我，我怎么过去？
+next: ch01_corr_surround_04
+--- end
+
+--- node
+id: ch01_corr_surround_04
+type: narration
+source_index: 37
+text: |
+  那些东西贴着他的耳朵，呼出的气冰冷刺骨，声音却仿佛从很远的地方飘来。轻微挣扎。那血肉不但没有离开，反而聚拢得更紧。一团冰凉的东西贴上他的喉咙——
+next: ch01_corr_surround_05
+--- end
+
+--- node
+id: ch01_corr_surround_05
+type: zhao_ye
+delivery: thought
+speaker: zhao_ye
+source_index: 38
+text: |
+  得想办法摆脱这恶心的东西……
+next: ch01_pre_talisman_cp
+--- end
+
+# 死亡回退安全点：进入黄符选择前自动存档（auto_reload 回到此处）
+--- node
+id: ch01_pre_talisman_cp
+type: command
+command: checkpoint
+source_index: 39
+next: ch01_talisman_choice
+--- end
+
+# ---- 序号39/42：黄符选择 ----
+
+--- node
+id: ch01_talisman_choice
+type: choice
+source_index: 39-42
+notes: 原始两行「选项分支」合并为一个选择组。死亡分支走 auto_reload 回检查点（问题清单 #3 本轮实现方式）。
+choices: |
+  opt_use_talisman | 使用黄符   | ch01_talisman_win
+  opt_no_talisman  | 不使用黄符 | ch01_talisman_death
+--- end
+
+--- node
+id: ch01_talisman_win
+type: narration
+source_index: 40
+text: |
+  血肉一样的东西猛然炸开，擦着胸口四散飞溅。灰白色的碎片落在地上，像被火烧过的纸灰，被风一吹就散了。
+next: ch01_talisman_win_flag
+--- end
+
+# 黄符 = 赵叶已有的剧情能力/演出道具（用户决定 #2）：本轮不入背包、不扣 SP，
+# 仅设置剧情 flag；原文消耗数值缺失（「灵力-。」），正式道具规则未定前不猜数值。
+--- node
+id: ch01_talisman_win_flag
+type: command
+command: set_flag
+params: key=ch01_talisman_used, value=true
+source_index: 40
+next: ch01_talisman_win_02
+--- end
+
+--- node
+id: ch01_talisman_win_02
+type: toast
+source_index: 41
+text: |
+  系统提示：击杀低阶游魂·执念残片。
+next: ch01_shed_aftermath
+--- end
+
+--- node
+id: ch01_talisman_death
+type: narration
+source_index: 43
+notes: 死亡结局。原文「自动读档，返回选择节点」实现为 auto_reload：读 auto 检查点回到进入选择前的安全完成点。
+text: |
+  赵叶犹豫了一瞬。就这一瞬——那团血肉猛地收紧。喉咙被勒住了。呼吸困难。视线开始发黑。红色大字浮现：你被亡魂的执念勒死。亡魂没有恶意，只是太急切了。
+next: ch01_talisman_death_reload
+--- end
+
+--- node
+id: ch01_talisman_death_reload
+type: command
+command: auto_reload
+source_index: 43
+notes: 死亡回退：读 auto 检查点（失败恢复语义复用现有 SaveSystem）。
+--- end
+
+# ---- 序号44-51：击杀后异象 → 废车棚 ----
+
+--- node
+id: ch01_shed_aftermath
+type: narration
+source_index: 44
+text: |
+  血肉炸开后，灯突然又亮了。隔壁大爷的家门不知何时开了一条缝。原本倒贴的「福」字已经看不清了，歪歪扭扭还在继续蠕动，最后变成了一个「死」字。门缝里，半张脸贴了上来，又像液体一样顺流消失。
+next: ch01_shed_aftermath_02
+--- end
+
+--- node
+id: ch01_shed_aftermath_02
+type: zhao_ye
+delivery: thought
+speaker: zhao_ye
+source_index: 45
+text: |
+  不是邻居大爷……是谁…
+next: ch01_shed_aftermath_03
+--- end
+
+--- node
+id: ch01_shed_aftermath_03
+type: zhao_ye
+delivery: thought
+speaker: zhao_ye
+source_index: 46
+text: |
+  总之，先离开这儿再说。
+next: ch01_shed_close_yy
+--- end
+
+--- node
+id: ch01_shed_close_yy
+type: narration
+source_index: 47
+text: |
+  他关闭阴阳眼。屏幕边缘的青光消退。灵力条的自动扣除停止。
+next: ch01_shed_sealed
+--- end
+
+--- node
+id: ch01_shed_sealed
+type: narration
+source_index: 48
+notes: 【自由探索——所有出路】：除车棚外全部封死。场景切换到车棚区域。
+text: |
+  赵叶向左右两边的车里钻去，却被无形的东西堵住。除了通往车棚的那一条通道，其余方向都像坠上了一堵不存在的墙。
+next: ch01_shed_sealed_scene
+--- end
+
+--- node
+id: ch01_shed_sealed_scene
+type: command
+command: set_scene
+params: scene=ch01_abandoned_carport
+source_index: 48
+next: ch01_shed_sealed_02
+--- end
+
+--- node
+id: ch01_shed_sealed_02
+type: zhao_ye
+delivery: thought
+speaker: zhao_ye
+source_index: 49
+text: |
+  哪儿都出不去……除了车棚。
+next: ch01_shed_shadow_look
+--- end
+
+--- node
+id: ch01_shed_shadow_look
+type: narration
+source_index: 50
+text: |
+  他转头看向那团蜷缩在废车棚里的黑影。
+next: ch01_shed_shadow_look_02
+--- end
+
+--- node
+id: ch01_shed_shadow_look_02
+type: zhao_ye
+delivery: thought
+speaker: zhao_ye
+source_index: 51
+text: |
+  看来是专门冲我来的。
+next: ch01_shed_approach
+--- end
+
+# ---- 序号52-67：接近车棚 → 周大伟对话 ----
+
+--- node
+id: ch01_shed_approach
+type: narration
+source_index: 52
+notes: 原文（再次开启阴阳眼）实现为 set_yinyang on（下一节点），此处先铺画面。
+text: |
+  赵叶硬着头皮朝废车棚走去。废车棚的阴影里，那团黑影逐渐清晰——是一个掉了半张脸的阴魂。穿着旧工作服，上面印着模糊的字样：「涉川市第三建筑工程队」。胸口的布料被什么东西撕裂了，露出下面灰白色的、不再起伏的皮肤。
+next: ch01_shed_approach_yy
+--- end
+
+--- node
+id: ch01_shed_approach_yy
+type: command
+command: set_yinyang
+params: mode=on
+source_index: 52
+next: ch01_shed_approach_02
+--- end
+
+--- node
+id: ch01_shed_approach_02
+type: zhao_ye
+delivery: thought
+speaker: zhao_ye
+source_index: 53
+text: |
+  这半张脸……感觉跟门缝里那张对上了。
+next: ch01_zhou_d1
+--- end
+
+--- node
+id: ch01_zhou_d1
+type: other_character
+speaker: zhou_dawei
+source_index: 54
+text: |
+  你能看见我的。是我在找你，别装看不见。
+next: ch01_zhou_d2
+--- end
+
+--- node
+id: ch01_zhou_d2
+type: narration
+source_index: 55
+text: |
+  赵叶无视对方，径直走进车棚，却被黑气拦住。黑气没有攻击性，只是像一堵墙一样挡在他面前。
+next: ch01_zhou_d3
+--- end
+
+--- node
+id: ch01_zhou_d3
+type: zhao_ye
+delivery: spoken
+speaker: zhao_ye
+source_index: 56
+text: |
+  你我本无冤无仇，不用在这儿为难我吧。想投胎转世，我送你一程不就行了？
+next: ch01_zhou_d4
+--- end
+
+--- node
+id: ch01_zhou_d4
+type: other_character
+speaker: zhou_dawei
+source_index: 57
+text: |
+  我老婆……王灵灵，让我找到你。她说，如果我们两个人都死了，麻烦你照顾我们的女儿……
+next: ch01_zhou_d5
+--- end
+
+--- node
+id: ch01_zhou_d5
+type: zhao_ye
+delivery: thought
+speaker: zhao_ye
+source_index: 58
+text: |
+  灵灵姐？……怎么会……
+next: ch01_zhou_d6
+--- end
+
+--- node
+id: ch01_zhou_d6
+type: zhao_ye
+delivery: spoken
+speaker: zhao_ye
+source_index: 59
+text: |
+  你说灵灵姐是你老婆？我从没听她提起过结了婚，更没听说过有女儿。你到底是谁？
+next: ch01_zhou_d7
+--- end
+
+--- node
+id: ch01_zhou_d7
+type: other_character
+speaker: zhou_dawei
+source_index: 60
+text: |
+  我不知道……她为什么没告诉你。她，三年前因为心脏病走了。我姓周，叫周大伟，也是心脏病走的，女儿今年高三，叫周愿安，马上就要高考了……求求你，帮帮我们。
+next: ch01_zhou_d8
+--- end
+
+--- node
+id: ch01_zhou_d8
+type: other_character
+speaker: zhou_dawei
+source_index: 61
+text: |
+  我只求你一件事——照顾愿安。她成绩很好，不能因为我们……耽误了她。
+next: ch01_zhou_d9
+--- end
+
+--- node
+id: ch01_zhou_d9
+type: zhao_ye
+delivery: spoken
+speaker: zhao_ye
+source_index: 62
+text: |
+  等等，周先生……你先等等。我自己都快养不活了，还照顾一个高三的孩子？再说，我凭什么相信你？
+next: ch01_zhou_d10
+--- end
+
+--- node
+id: ch01_zhou_d10
+type: other_character
+speaker: zhou_dawei
+source_index: 63
+text: |
+  灵灵说你心善，一定会帮忙的。她走之前给你写了信……
+next: ch01_zhou_d11
+--- end
+
+--- node
+id: ch01_zhou_d11
+type: zhao_ye
+delivery: thought
+speaker: zhao_ye
+source_index: 64
+text: |
+  ……信？不会是先前那封行疆的纸条写着「遇周家父女，务必相助」……师姐那么聪明，不会早就算到这一步了吧？
+next: ch01_zhou_d12
+--- end
+
+--- node
+id: ch01_zhou_d12
+type: zhao_ye
+delivery: spoken
+speaker: zhao_ye
+source_index: 65
+text: |
+  你……不是在威胁我吧？
+next: ch01_zhou_d13
+--- end
+
+--- node
+id: ch01_zhou_d13
+type: other_character
+speaker: zhou_dawei
+source_index: 66
+text: |
+  威胁？不……我是在求你。灵灵到死都在念叨你，说你是她最放不下的师弟……她说你是最能帮助我们一家的，求求你小兄弟，我给你跪下。
+next: ch01_zhou_d14
+--- end
+
+--- node
+id: ch01_zhou_d14
+type: zhao_ye
+delivery: thought
+speaker: zhao_ye
+source_index: 67
+text: |
+  灵灵姐……你也有事瞒着我……
+next: ch01_promise_choice
+--- end
+
+# ---- 序号68-72：沉默/拒绝分支 → 汇合 ----
+
+--- node
+id: ch01_promise_choice
+type: choice
+source_index: 68
+notes: 原始两行【选择】合并为一个选择组；两分支汇合到 ch01_shed_released。
+choices: |
+  opt_silent | 沉默（不拒绝） | ch01_promise_silent
+  opt_refuse | 拒绝           | ch01_promise_refuse
+--- end
+
+--- node
+id: ch01_promise_silent
+type: narration
+source_index: 69
+text: |
+  赵叶没有说话，但也没有拒绝。周大伟看懂了他的眼神，缓缓松开了缠绕的血肉。
+next: ch01_shed_released
+--- end
+
+--- node
+id: ch01_promise_refuse
+type: narration
+source_index: 70
+notes: 原文含 **赵叶：** Markdown 残留，清理为旁白+对白两条。
+text: |
+  赵叶最终还是摇了摇头。周大伟浑浊的眼神里流露出一丝绝望，但依旧不死心地求道：「求你了兄弟，我……我真的不知道谁还能……」哽咽的声音淹没了没说出口的话……
+next: ch01_promise_refuse_02
+--- end
+
+--- node
+id: ch01_promise_refuse_02
+type: zhao_ye
+delivery: spoken
+speaker: zhao_ye
+source_index: 70
+text: |
+  我会帮你，但是我不欠你们的。
+next: ch01_shed_released
+--- end
+
+--- node
+id: ch01_shed_released
+type: narration
+source_index: 71-72
+text: |
+  周大伟的眼中瞬间燃起光：「谢谢，谢谢你兄弟——不，恩人！」赵叶身上缠绕的血肉也缓缓松开。
+next: ch01_shed_box_info
+--- end
+
+# ---- 序号73-79：铁盒位置 → 房梁寻物 → 梯子断裂 ----
+
+--- node
+id: ch01_shed_box_info
+type: other_character
+speaker: zhou_dawei
+source_index: 73
+text: |
+  信……和我给女儿攒的钱，放一起了。我怕楼房不安全，就藏到了这个废弃车棚里。在屋顶夹层下面，你登梯子应该能上去。那边梯子爬上去，掀开第三块铁皮，有个铁盒子。
+next: ch01_ladder_search
+--- end
+
+--- node
+id: ch01_ladder_search
+type: narration
+source_index: 74
+notes: 【房梁寻物】三块可点铁皮实现为选择循环（点1/2 干扰后返回，点3 正确）。
+text: |
+  赵叶踩着吱呀作响的梯子爬上去。头顶是覆满灰尘的铁皮屋顶。屏幕出现三块可点击的铁皮区域。
+next: ch01_ladder_choice
+--- end
+
+--- node
+id: ch01_ladder_choice
+type: choice
+source_index: 74
+choices: |
+  opt_p1 | 掀开第一块铁皮 | ch01_ladder_p1
+  opt_p2 | 掀开第二块铁皮 | ch01_ladder_p2
+  opt_p3 | 掀开第三块铁皮 | ch01_ladder_p3
+--- end
+
+--- node
+id: ch01_ladder_p1
+type: narration
+source_index: 75
+text: |
+  一窝灰老鼠吱吱尖叫着四散奔逃，带起一股腐臭的暖风。赵叶手一缩，差点松了梯子。
+next: ch01_ladder_choice
+--- end
+
+--- node
+id: ch01_ladder_p2
+type: narration
+source_index: 76
+text: |
+  几只油亮的蟑螂从缝隙里涌出来，擦着他的手腕爬过。他强忍着恶心，没有撒手。
+next: ch01_ladder_choice
+--- end
+
+--- node
+id: ch01_ladder_p3
+type: narration
+source_index: 77
+text: |
+  他深吸一口气，猛地掀开。铁皮下面，是一个压扁的印痕，形状方方正正，恰好是一个铁盒的大小。但盒子里空空如也，什么都没有。
+next: ch01_ladder_p3_02
+--- end
+
+--- node
+id: ch01_ladder_p3_02
+type: zhao_ye
+delivery: thought
+speaker: zhao_ye
+source_index: 78
+text: |
+  被别人拿走了？
+next: ch01_ladder_break
+--- end
+
+--- node
+id: ch01_ladder_break
+type: narration
+source_index: 79
+text: |
+  他盯着那个空印痕看了几秒，没再耽误，转身往下爬。刚踩实地面，身后的梯子发出一声垂死的呻吟，紧接着「咔嚓」一声脆响，从中间断成了两截，砸在地上扬起一片灰尘。
+next: ch01_shed_idle_enter
+--- end
+
+# ---- 序号80：车棚自由探索（待命节点由场景标记解析） ----
+
+--- node
+id: ch01_shed_idle_enter
+type: command
+command: end
+params: mode=state, state=EXPLORATION
+source_index: 80
+notes: 【自由探索——车棚内】。待命节点 ch01_shed_idle 由 current_scene=ch01_abandoned_carport 解析。
+--- end
+
+--- node
+id: ch01_shed_idle
+type: choice
+source_index: 80
+choices: |
+  opt_shed_clues | 定下心查看车棚线索 | ch01_shed_yy_clues
+  opt_ask_zhou   | 向周大伟提问         | ch01_zhou_menu_intro
+  opt_stay_shed  | 先看看四周           | ch01_shed_stay
+--- end
+
+--- node
+id: ch01_shed_stay
+type: zhao_ye
+delivery: thought
+speaker: zhao_ye
+text: |
+  车棚里全是老周的旧物。梯子断得蹊跷……得用阴阳眼看看。
+next: ch01_shed_idle
+--- end
+
+--- node
+id: ch01_shed_yy_clues
+type: command
+command: set_yinyang
+params: mode=on
+source_index: 91
+next: ch01_shed_yy_clues_02
+--- end
+
+--- node
+id: ch01_shed_yy_clues_02
+type: narration
+source_index: 91
+notes: 【开启阴阳眼——新的线索】。血字/蛇影/纸角作为场景调查物品由点击触发。
+text: |
+  阴阳眼开启，灵力开始缓慢消耗。斑驳的墙面、断梯、铁盒的缝隙——黑暗里似乎还藏着别的东西。
+next: ch01_shed_idle_enter
+--- end
+
+# ---- 序号81-90：车棚调查物品（first/repeat） ----
+
+--- node
+id: ch01_shed_bike_first
+type: narration
+source_index: 81
+text: |
+  自行车：一辆老式二八大杠，锈迹斑斑，车座上的皮套裂开了花，被胶带缠了又缠。车把上挂着一只已经硬化的工作手套。
+next: ch01_shed_bike_02
+--- end
+
+--- node
+id: ch01_shed_bike_02
+type: zhao_ye
+delivery: thought
+speaker: zhao_ye
+source_index: 82
+text: |
+  看来老周之前没少骑它。手套硬成这样，车也很久没人动了。
+next: ch01_shed_bike_repeat
+--- end
+
+--- node
+id: ch01_shed_bike_repeat
+type: command
+command: end
+params: mode=state, state=EXPLORATION
+source_index: 81
+--- end
+
+--- node
+id: ch01_shed_tools_first
+type: narration
+source_index: 83-84
+text: |
+  架子上摆满修理工具：扳手和螺丝刀锈在一起，锤子柄上长了一层白毛。乱七八糟堆在一起。眼下估计没有我想要的东西。
+next: ch01_shed_tools_repeat
+--- end
+
+--- node
+id: ch01_shed_tools_repeat
+type: zhao_ye
+delivery: thought
+speaker: zhao_ye
+source_index: 85
+text: |
+  不想碰，谁知道黑暗里会不会有老鼠窜过去。
+next: ch01_shed_tools_end
+--- end
+
+--- node
+id: ch01_shed_tools_end
+type: command
+command: end
+params: mode=state, state=EXPLORATION
+source_index: 85
+--- end
+
+--- node
+id: ch01_shed_box_first
+type: narration
+source_index: 86-87
+text: |
+  墙角发霉的纸箱子：纸箱底部洇着深色的水渍，表面长了一层白毛。反正我不想碰……
+next: ch01_shed_box_repeat
+--- end
+
+--- node
+id: ch01_shed_box_repeat
+type: narration
+source_index: 88
+notes: 原文「若玩家选择再次点击、仔细观察」= 重复调查文本。
+text: |
+  等一下。纸箱旁边的灰尘上，有几个清晰的脚印。鞋底的纹路很新，没有被灰尘覆盖——看样子刚踩上去不久。
+next: ch01_shed_box_repeat_02
+--- end
+
+--- node
+id: ch01_shed_box_repeat_02
+type: zhao_ye
+delivery: thought
+speaker: zhao_ye
+source_index: 88
+text: |
+  有人来过。最近。
+next: ch01_shed_box_end
+--- end
+
+--- node
+id: ch01_shed_box_end
+type: command
+command: end
+params: mode=state, state=EXPLORATION
+source_index: 88
+--- end
+
+--- node
+id: ch01_shed_ladder_first
+type: narration
+source_index: 89
+text: |
+  梯子：刚才登上去就感觉不对劲，晃晃悠悠的。还好不是当时折的。
+next: ch01_shed_ladder_repeat
+--- end
+
+--- node
+id: ch01_shed_ladder_repeat
+type: narration
+source_index: 89
+text: |
+  断口处有明显的锯痕，茬口平整，不是自然断裂。是被人故意破坏的。
+next: ch01_shed_ladder_repeat_02
+--- end
+
+--- node
+id: ch01_shed_ladder_repeat_02
+type: zhao_ye
+delivery: thought
+speaker: zhao_ye
+source_index: 89
+text: |
+  有人锯过梯子的横杆。算好了承重——我爬上去的时候没断，下来的时候才断。如果我在上面多待一会儿……对方是想让我摔下来，还是想把我困在房梁上？
+next: ch01_shed_ladder_end
+--- end
+
+--- node
+id: ch01_shed_ladder_end
+type: command
+command: end
+params: mode=state, state=EXPLORATION
+source_index: 89
+--- end
+
+--- node
+id: ch01_shed_cig_first
+type: narration
+source_index: 90
+text: |
+  地上的烟头：赵叶蹲下身，捡起来看了看。烟嘴上印着三道细金线。
+next: ch01_shed_cig_02
+--- end
+
+--- node
+id: ch01_shed_cig_02
+type: zhao_ye
+delivery: thought
+speaker: zhao_ye
+source_index: 90
+text: |
+  中华。价格不便宜。而且抽到一半就扔了。老周是工地上的工人，应该不抽这个。
+next: ch01_shed_cig_repeat
+--- end
+
+--- node
+id: ch01_shed_cig_repeat
+type: command
+command: end
+params: mode=state, state=EXPLORATION
+source_index: 90
+--- end
+
+# ---- 序号92-95：阴阳眼线索调查物品 ----
+
+--- node
+id: ch01_shed_blood_first
+type: narration
+source_index: 92
+text: |
+  血字：斑驳的墙面上，一行暗红色的血字正缓缓往下流淌，像是刚写上去不久——「我一直在看着你。跟我们合作吧。」
+next: ch01_shed_blood_02
+--- end
+
+--- node
+id: ch01_shed_blood_02
+type: zhao_ye
+delivery: thought
+speaker: zhao_ye
+source_index: 92
+text: |
+  什么意思？「跟我们合作」——谁？
+next: ch01_shed_blood_repeat
+--- end
+
+--- node
+id: ch01_shed_blood_repeat
+type: command
+command: end
+params: mode=state, state=EXPLORATION
+source_index: 92
+--- end
+
+--- node
+id: ch01_shed_shadow_first
+type: narration
+source_index: 93
+text: |
+  虚影：那架断掉的梯子旁边，盘旋着一条淡淡的蛇形虚影，吞吐着信子，紧紧缠绕在木头上。赵叶的瞳孔微微一缩。
+next: ch01_shed_shadow_02
+--- end
+
+--- node
+id: ch01_shed_shadow_02
+type: zhao_ye
+delivery: thought
+speaker: zhao_ye
+source_index: 93
+text: |
+  宝聚永。
+next: ch01_shed_shadow_03
+--- end
+
+--- node
+id: ch01_shed_shadow_03
+type: command
+command: unlock_lore
+params: lore_id=baojuyong, title=宝聚永
+source_index: 94
+next: ch01_shed_shadow_repeat
+--- end
+
+--- node
+id: ch01_shed_shadow_repeat
+type: command
+command: end
+params: mode=state, state=EXPLORATION
+source_index: 94
+--- end
+
+--- node
+id: ch01_shed_scrap_first
+type: narration
+source_index: 95
+text: |
+  残片：铁盒原本位置的缝隙里，夹着一片烧焦的纸角，边缘蜷曲发黑。纸角上隐约残留着半个模糊的字迹——在阴阳眼的视野里，烧焦的纤维慢慢浮现出轮廓。残片上只剩下一个字。「死」。
+next: ch01_shed_scrap_02
+--- end
+
+--- node
+id: ch01_shed_scrap_02
+type: zhao_ye
+delivery: thought
+speaker: zhao_ye
+source_index: 95
+text: |
+  信被人烧了。她的字，他认得。
+next: ch01_shed_scrap_03
+--- end
+
+--- node
+id: ch01_shed_scrap_03
+type: command
+command: give_clue
+params: clue_id=burnt_letter, title=烧焦的纸角（死）, action=add
+source_index: 95
+next: ch01_shed_scrap_item
+--- end
+
+# 烧焦纸角 = 关键物品 + 线索双轨（用户决定 #3）：入背包（不可消耗/丢弃，
+# 定义在 StoryRegistry.items），获得时同时已解锁对应线索（上一节点 give_clue）。
+--- node
+id: ch01_shed_scrap_item
+type: command
+command: give_item
+params: item_id=burned_letter_fragment
+source_index: 95
+next: ch01_shed_scrap_repeat
+--- end
+
+--- node
+id: ch01_shed_scrap_repeat
+type: command
+command: end
+params: mode=state, state=EXPLORATION
+source_index: 95
+--- end
+
+# ---- 序号96-117：五问题自由话题（topic_menu） ----
+
+--- node
+id: ch01_zhou_menu_intro
+type: narration
+source_index: 96-97
+text: |
+  赵叶的声音压得很低，带着一种刻意压平的冷静：「周先生。我问你几件事。」周大伟的虚影微微晃动了一下，像是点了点头。
+next: ch01_zhou_menu
+--- end
+
+--- node
+id: ch01_zhou_menu
+type: topic_menu
+source_index: 98
+menu_mode: free
+choices: |
+  q1 | 周愿安……她知道你死了吗？ | ch01_zhou_q1
+  q2 | 铁盒子是空的，东西被人拿走了 | ch01_zhou_q2
+  q3 | 周先生，你抽烟吗？ | ch01_zhou_q3
+  q4 | 谁帮你收的尸体？谁帮的你？ | ch01_zhou_q4
+  q5 | 你真正的死因是什么？ | ch01_zhou_q5
+next: ch01_after_questions
+notes: 五个问题自由顺序；全部问完或选择「结束提问」后进入收束。
+--- end
+
+--- node
+id: ch01_zhou_q1
+type: zhao_ye
+delivery: spoken
+speaker: zhao_ye
+source_index: 99
+text: |
+  周愿安……她知道你死了吗？
+next: ch01_zhou_q1_02
+--- end
+
+--- node
+id: ch01_zhou_q1_02
+type: other_character
+speaker: zhou_dawei
+source_index: 100
+text: |
+  ……不知道。我跟她说，厂里派我去外省的分厂盯一批活，要去很久。她那天在校门口等我，我把生活费足足一年的塞给她，说爸走了啊，她头都没抬，就「嗯」了一声。我都没敢回头看她。我死以后……没人告诉她，也不会有人告诉她……我的死是必然的……怎么让她再受一次？
+next: ch01_zhou_q1_03
+--- end
+
+--- node
+id: ch01_zhou_q1_03
+type: command
+command: set_flag
+params: key=asked_q1, value=true
+next: ch01_zhou_menu
+--- end
+
+--- node
+id: ch01_zhou_q2
+type: zhao_ye
+delivery: spoken
+speaker: zhao_ye
+source_index: 101
+text: |
+  铁盒子我找到了，但是空的。东西被人拿走了。
+next: ch01_zhou_q2_02
+--- end
+
+--- node
+id: ch01_zhou_q2_02
+type: other_character
+speaker: zhou_dawei
+source_index: 102
+text: |
+  空的？怎么会……信和钱我都放里面的，用橡皮筋捆好的，压在铁盒最底下——没人知道那个地方！我连愿安都没告诉！
+next: ch01_zhou_q2_03
+--- end
+
+--- node
+id: ch01_zhou_q2_03
+type: zhao_ye
+delivery: spoken
+speaker: zhao_ye
+source_index: 103
+text: |
+  信的内容你还记得吗？
+next: ch01_zhou_q2_04
+--- end
+
+--- node
+id: ch01_zhou_q2_04
+type: other_character
+speaker: zhou_dawei
+source_index: 104
+text: |
+  ……记得……一部分。灵灵写的。她说如果有一天她不在了，让我一定找到你，只有你，才能救我们的女儿。
+next: ch01_zhou_q2_05
+--- end
+
+--- node
+id: ch01_zhou_q2_05
+type: zhao_ye
+delivery: thought
+speaker: zhao_ye
+source_index: 105
+text: |
+  只有我能救？灵灵姐，你到底瞒了我什么。
+next: ch01_zhou_q2_06
+--- end
+
+--- node
+id: ch01_zhou_q2_06
+type: command
+command: set_flag
+params: key=asked_q2, value=true
+next: ch01_zhou_menu
+--- end
+
+--- node
+id: ch01_zhou_q3
+type: zhao_ye
+delivery: spoken
+speaker: zhao_ye
+source_index: 106
+text: |
+  周先生，你抽烟吗？
+next: ch01_zhou_q3_02
+--- end
+
+--- node
+id: ch01_zhou_q3_02
+type: other_character
+speaker: zhou_dawei
+source_index: 107
+text: |
+  ……不抽。家里人不喜欢，对身体不好。我就戒了。
+next: ch01_zhou_q3_03
+--- end
+
+--- node
+id: ch01_zhou_q3_03
+type: zhao_ye
+delivery: thought
+speaker: zhao_ye
+source_index: 108
+text: |
+  宝聚永。
+next: ch01_zhou_q3_04
+--- end
+
+--- node
+id: ch01_zhou_q3_04
+type: command
+command: set_flag
+params: key=asked_q3, value=true
+next: ch01_zhou_menu
+--- end
+
+--- node
+id: ch01_zhou_q4
+type: zhao_ye
+delivery: spoken
+speaker: zhao_ye
+source_index: 109
+text: |
+  那你现在是什么？你不是普通的游魂。普通的游魂离不开肉身太远。你不仅能离开，还能找到我，还能把纸条塞到我手里。谁帮的你？
+next: ch01_zhou_q4_02
+--- end
+
+--- node
+id: ch01_zhou_q4_02
+type: other_character
+speaker: zhou_dawei
+source_index: 110
+text: |
+  不能说。我不能说。说了你就走不了了。你也得卷进来——
+next: ch01_zhou_q4_03
+--- end
+
+--- node
+id: ch01_zhou_q4_03
+type: zhao_ye
+delivery: spoken
+speaker: zhao_ye
+source_index: 111
+text: |
+  我已经卷进来了。梯子被锯了，铁盒被拿了，有人在墙上留了血字告诉我「一直看着我」。你觉得我现在还出得去吗？
+next: ch01_zhou_q4_04
+--- end
+
+--- node
+id: ch01_zhou_q4_04
+type: other_character
+speaker: zhou_dawei
+source_index: 112
+text: |
+  赵叶。别再往下问了。你帮我照顾愿安，其他的不要管。
+next: ch01_zhou_q4_05
+--- end
+
+--- node
+id: ch01_zhou_q4_05
+type: zhao_ye
+delivery: spoken
+speaker: zhao_ye
+source_index: 113
+text: |
+  那你自己呢？你就打算这么飘着？肉身烂在外面没人收，女儿不知道你死了，铁盒被人拿走你连是谁都不知道——你就打算这么算了？
+next: ch01_zhou_q4_06
+--- end
+
+--- node
+id: ch01_zhou_q4_06
+type: command
+command: set_flag
+params: key=asked_q4, value=true
+next: ch01_zhou_menu
+--- end
+
+--- node
+id: ch01_zhou_q5
+type: zhao_ye
+delivery: spoken
+speaker: zhao_ye
+source_index: 114
+text: |
+  你真正的死因是什么。
+next: ch01_zhou_q5_02
+--- end
+
+--- node
+id: ch01_zhou_q5_02
+type: other_character
+speaker: zhou_dawei
+source_index: 115
+text: |
+  我不是……心脏病……
+next: ch01_zhou_q5_03
+--- end
+
+--- node
+id: ch01_zhou_q5_03
+type: command
+command: give_clue
+params: clue_id=zhou_death, title=周大伟的死因, action=update
+source_index: 116
+next: ch01_zhou_q5_04
+--- end
+
+--- node
+id: ch01_zhou_q5_04
+type: zhao_ye
+delivery: thought
+speaker: zhao_ye
+source_index: 117
+text: |
+  不是心脏病。那是什么。谁杀了他。为什么灵灵姐的信会被人烧掉，只剩一个角。为什么铁盒里的钱和信都不见了，周愿安处境现在安全吗。还有那条蛇的虚影——宝聚永。
+next: ch01_zhou_q5_05
+--- end
+
+--- node
+id: ch01_zhou_q5_05
+type: command
+command: set_flag
+params: key=asked_q5, value=true
+next: ch01_zhou_menu
+--- end
+
+# ---- 序号118-128：收束 → 安全屋 → 第一幕结束 ----
+
+--- node
+id: ch01_after_questions
+type: command
+command: enter_state
+params: state=STORY, node=ch01_after_questions_01, terminal=true
+notes: 收束段含匿名短信（phone 覆盖层）→ STORY 全屏播放。
+--- end
+
+--- node
+id: ch01_after_questions_01
+type: narration
+source_index: 118
+text: |
+  车棚里重新安静下来。头顶的铁皮被风吹得哐当作响，月光从破洞里漏进来，照在那架断成两截的梯子上。走出车棚的那一刻，手机忽然震了一下。一条新消息。没有号码显示。「问完了吗？」
+next: ch01_after_questions_02
+--- end
+
+--- node
+id: ch01_after_questions_02
+type: command
+command: phone
+params: text=问完了吗？, anonymous=true
+source_index: 118
+next: ch01_after_questions_03
+--- end
+
+--- node
+id: ch01_after_questions_03
+type: narration
+source_index: 119
+notes: （屏幕扭曲/暗角）演出指示改写为玩家可读旁白。
+text: |
+  赵叶的脊背一阵发凉。他猛地抬起头，阴阳眼全力张开——楼道的窗户、对面的屋顶、废车棚的入口、身后的黑暗，什么都没有。但那种被注视的感觉，从始至终，没有消失过。
+next: ch01_back_home
+--- end
+
+--- node
+id: ch01_back_home
+type: command
+command: set_scene
+params: scene=ch01_safehouse
+source_index: 120
+notes: 回家即进入安全屋模式（统一规格：ch01_safehouse 与出租屋共用场景资源，不触发敌袭）。
+next: ch01_back_home_02
+--- end
+
+--- node
+id: ch01_back_home_02
+type: narration
+source_index: 120
+text: |
+  夜风从破了的楼道窗户灌进来。赵叶慢慢吐出一口气，把手机塞回口袋，转身朝出租屋走去。楼道里的灯又灭了。他摸着黑爬上三楼，掏出钥匙开了门。出租屋里还是离开时的样子。他把门反锁，又拉过一把椅子抵住门把手。
+next: ch01_safehouse_unlock
+--- end
+
+--- node
+id: ch01_safehouse_unlock
+type: tutorial
+source_index: 121
+notes: 安全屋解锁说明（模态）。四个行动走下一步选择；打坐/存档的实际效果由 FormalStoryCommands + checkpoint 占位。
+text: |
+  【安全屋解锁】这里是你的安全屋——出租屋。在此处可以：打坐恢复（灵力完全恢复）、使用道具恢复灵力、存档、审讯收服的鬼物残片。安全屋内的操作不会触发敌袭。
+next: ch01_safehouse_choice
+--- end
+
+--- node
+id: ch01_safehouse_choice
+type: choice
+source_index: 122
+choices: |
+  opt_meditate | 打坐恢复 | ch01_safe_meditate
+  opt_item     | 使用道具 | ch01_safe_item
+  opt_save     | 存档     | ch01_safe_save
+  opt_rest     | 直接休息 | ch01_safe_rest
+--- end
+
+--- node
+id: ch01_safe_meditate
+type: command
+command: safehouse
+params: action=meditate
+source_index: 123
+next: ch01_safe_meditate_02
+--- end
+
+--- node
+id: ch01_safe_meditate_02
+type: narration
+source_index: 123
+text: |
+  赵叶闭上眼睛，呼吸逐渐平稳。屏幕上的画面微微晃动，像在水面上漂浮。右上角的蓝色条开始缓慢上涨。暗角逐渐消退，色彩饱和度慢慢恢复。片刻后，灵力恢复圆满。赵叶睁开眼睛。窗外依然是那片惨淡的月光。
+next: ch01_after_safe
+--- end
+
+--- node
+id: ch01_safe_item
+type: command
+command: safehouse
+params: action=use_item
+source_index: 122
+next: ch01_after_safe
+--- end
+
+--- node
+id: ch01_safe_save
+type: command
+command: safehouse
+params: action=save
+source_index: 122
+notes: 打开现有存读档界面（SAVE_LOAD mode=SAVE 覆盖层，关闭 PopState 回剧情）。存档不消耗夜间行动 → 回到安全屋菜单。
+next: ch01_safe_save_02
+--- end
+
+--- node
+id: ch01_safe_save_02
+type: command
+command: checkpoint
+source_index: 122
+notes: 存档动作同时落一个剧情检查点（auto 槽），然后回到四选一菜单（可再打坐/休息）。
+next: ch01_safehouse_choice
+--- end
+
+--- node
+id: ch01_safe_rest
+type: command
+command: safehouse
+params: action=rest
+source_index: 122
+next: ch01_after_safe
+--- end
+
+--- node
+id: ch01_after_safe
+type: narration
+source_index: 124
+text: |
+  锁得住门，锁不住那条没有号码的短信。赵叶在沙发上坐下来，把手机掏出来放在矮桌上，盯着它。屏幕亮着。那四个字还停留在消息界面里。「问完了吗？」
+next: ch01_after_safe_02
+--- end
+
+--- node
+id: ch01_after_safe_02
+type: zhao_ye
+delivery: thought
+speaker: zhao_ye
+source_index: 125
+text: |
+  不管你是谁，今晚别来烦我了。
+next: ch01_zhang_msg
+--- end
+
+--- node
+id: ch01_zhang_msg
+type: command
+command: phone
+params: text=在吗，我想找时间跟你聊聊。, sender=张风霆, anonymous=false
+source_index: 126
+next: ch01_zhang_msg_02
+--- end
+
+--- node
+id: ch01_zhang_msg_02
+type: narration
+source_index: 127
+notes: 张风霆背景介绍（长旁白）。通讯录具名发件人，正式手机模块接入后建联系人登记（问题清单 #13）。
+text: |
+  赵叶盯着这条消息看了很久，然后吸了一口气，直接关了手机，把它塞进沙发垫子底下。张风霆。行疆旅社第三队的前任队长。他退队之前，队长的位置就是张风霆的。这人话多，爱笑，做起事来却比谁都狠。赵叶亲眼见过他一边笑一边把厉鬼的脑袋砍下来，连眼睛都没眨一下。
+next: ch01_act1_end_01
+--- end
+
+--- node
+id: ch01_act1_end_01
+type: zhao_ye
+delivery: thought
+speaker: zhao_ye
+source_index: 128
+text: |
+  灵灵姐，你到底给我留了什么。
+next: ch01_act1_end_02
+--- end
+
+--- node
+id: ch01_act1_end_02
+type: narration
+source_index: 129
+notes: 夜间段收束（睡着）。次日段按统一规格仍属第一幕（用户决定 #7），跨文件跳转到 ch01_nextday.txt。
+text: |
+  不知道什么时候，他睡着了。没有梦。
+next: ch01_nextday_01
+--- end

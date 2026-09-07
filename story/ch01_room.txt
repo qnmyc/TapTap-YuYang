@@ -1,0 +1,133 @@
+# ============================================================================
+# 规范化剧情 TXT —— 第一章·出租屋调查（原始序号 9–13）+ 待命节点
+# 来源：docs/对话(1).txt 序号 9–13（人工整理；原始文件不改动）
+# 调查节点由 EXPLORATION 点击调查物品触发（first/repeat 登记在 StoryRegistry），
+# 不在文件内用 next 串联；验证器把 Registry.investigate_items 视为外部入口。
+# 跨文件跳转（下楼→楼道主线）用 extern 声明。
+# ============================================================================
+chapter: ch01
+data_name: Ch01RoomStoryData
+entry: ch01_room_idle
+source_file: docs/对话(1).txt
+extern: ch01_corr_enter
+
+# ---- 待命节点：进入出租屋探索后的常驻对话盒（点击对话框出抉择） ----
+
+--- node
+id: ch01_room_idle
+type: choice
+source_index: 8
+choices: |
+  opt_leave_room | 推门下楼看看 | ch01_corr_enter
+  opt_stay_room  | 先留在屋里   | ch01_room_stay
+notes: 场景内调查物品（沙发/笔记本/蜡烛）由点击直接触发，不在此选项里。
+--- end
+
+--- node
+id: ch01_room_stay
+type: zhao_ye
+delivery: thought
+speaker: zhao_ye
+text: |
+  屋里就这三样东西，再看看也无妨。
+next: ch01_room_idle
+--- end
+
+# ---- 序号9：调查-沙发 ----
+
+--- node
+id: ch01_room_sofa_first
+type: narration
+source_index: 9
+text: |
+  沙发：迷迷糊糊就睡过去了，可能是最近太累了。这沙发……睡得腰疼。
+next: ch01_room_sofa_repeat
+--- end
+
+--- node
+id: ch01_room_sofa_repeat
+type: command
+command: end
+params: mode=state, state=EXPLORATION
+source_index: 9
+notes: 调查子剧情终态：回到当前探索状态（EXPLORATION）。重复调查直接复用本节点。
+--- end
+
+# ---- 序号10–11：调查-笔记本（旁白→内心→线索占位） ----
+
+--- node
+id: ch01_room_notebook_first
+type: narration
+source_index: 10
+text: |
+  笔记本：最近几页几乎全是空白，只有零散几行字——「11月3日：超度一只游魂。灵力消耗正常。11月7日：无事。11月12日：隔壁大爷又在讲鬼故事。他说的那个『爬墙的东西』，听着不像编的。11月15日：今天什么都没有。」
+next: ch01_room_notebook_02
+--- end
+
+--- node
+id: ch01_room_notebook_02
+type: narration
+source_index: 10
+text: |
+  翻到最后一页，有一行被划掉的字，用力到纸都破了。勉强能辨认出几个字：「行疆旅社……黄静淑……解封术……」
+next: ch01_room_notebook_03
+--- end
+
+--- node
+id: ch01_room_notebook_03
+type: zhao_ye
+delivery: thought
+speaker: zhao_ye
+source_index: 11
+text: |
+  举报黄老师之后我就退队了。笔记本上没什么重要的东西。最近的事……不值得记。
+next: ch01_room_notebook_clue
+--- end
+
+--- node
+id: ch01_room_notebook_clue
+type: command
+command: give_clue
+params: clue_id=notebook_words, title=笔记本划掉的字, action=add
+source_index: 10
+next: ch01_room_notebook_repeat
+--- end
+
+--- node
+id: ch01_room_notebook_repeat
+type: command
+command: end
+params: mode=state, state=EXPLORATION
+source_index: 10
+notes: 重复调查直接结束；首次调查已在前一节点发放线索，避免重复提示。
+--- end
+
+# ---- 序号12–13：调查-蜡烛 ----
+
+--- node
+id: ch01_room_candle_first
+type: narration
+source_index: 12
+text: |
+  蜡烛：一截烧了一半的白蜡烛，烛泪凝在桌面上一小滩。
+next: ch01_room_candle_02
+--- end
+
+--- node
+id: ch01_room_candle_02
+type: zhao_ye
+delivery: thought
+speaker: zhao_ye
+source_index: 13
+text: |
+  为了省电，准备把之前剩的蜡烛先用光。房东王大妈催租的时候，至少不能让她看见我连电费都交不起。
+next: ch01_room_candle_repeat
+--- end
+
+--- node
+id: ch01_room_candle_repeat
+type: command
+command: end
+params: mode=state, state=EXPLORATION
+source_index: 12
+--- end

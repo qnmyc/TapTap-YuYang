@@ -1,0 +1,294 @@
+# ============================================================================
+# 规范化剧情 TXT —— 第四章·安全屋次日上午（张风霆来访）→ 前往图书馆
+# 来源：docs/story_原始文案_UTF8.txt「第四幕 一、出发 / 二、图书馆（进入段）」
+#   + docs/行疆1_第三四章_读表数据_UTF8.txt「第四章·安全屋（次日上午）」
+#   （人工整理；原始文件不改动）。
+# 覆盖：敲门声醒来 → 张风霆送早餐 → 借阅记录打印件（关键对话 + document 覆盖层
+#   + give_item）→ 表明合作态度（关键对话）→ 决定去图书馆 → 车程 → 市图书馆
+#   出示工作证进入旧报刊阅览室 → set_scene 阅览室 + 自由探索说明（tutorial modal）
+#   → end→EXPLORATION 停在阅览室待命（ch04_lib_idle，调查物在 ch04_library.txt）。
+# 文本类型：仅 zhao_ye / other_character / narration 三种（统一规格）。
+# source_index 采用 mo-NN。
+# ============================================================================
+chapter: ch04
+data_name: Ch04MorningStoryData
+entry: ch04_morning_enter
+source_file: docs/story_原始文案_UTF8.txt
+
+# ---- A. 安全屋次日上午：张风霆来访 ----
+
+--- node
+id: ch04_morning_enter
+type: narration
+source_index: mo-01
+text: |
+  画面亮起。安全屋。时间：第三幕次日上午。赵叶是被敲门声吵醒的。他从沙发上坐起来，脑袋还有点沉——昨晚没怎么睡。
+next: ch04_morning_scene
+--- end
+
+--- node
+id: ch04_morning_scene
+type: command
+command: set_scene
+params: scene=ch04_safehouse_morning
+source_index: mo-02
+notes: 安全屋（次日上午）场景标记。线性 STORY 段无调查物，仅作场景归属与配色。
+next: ch04_morning_ya
+--- end
+
+--- node
+id: ch04_morning_ya
+type: narration
+source_index: mo-03
+text: |
+  周愿安已经起来了，坐在矮桌旁边，手里拿着一杯水，看着门的方向。
+next: ch04_morning_zy1
+--- end
+
+--- node
+id: ch04_morning_zy1
+type: zhao_ye
+delivery: spoken
+source_index: mo-04
+text: |
+  谁。
+next: ch04_morning_peephole
+--- end
+
+--- node
+id: ch04_morning_peephole
+type: narration
+source_index: mo-05
+text: |
+  周愿安摇了摇头。赵叶走到门边，从猫眼看出去——张风霆站在走廊里，嘴里叼着一根没点的烟，手里拎着一袋豆浆和几根油条。赵叶拉开门。
+next: ch04_morning_zft1
+--- end
+
+--- node
+id: ch04_morning_zft1
+type: other_character
+speaker: zhang_fengting
+source_index: mo-06
+text: |
+  早啊。买了早餐，一起吃？
+next: ch04_morning_sit
+--- end
+
+--- node
+id: ch04_morning_sit
+type: narration
+source_index: mo-07
+text: |
+  赵叶侧身让他进来。张风霆把早餐放在矮桌上，自来熟地找了个椅子坐下，目光扫了一圈屋里的陈设。
+next: ch04_morning_zft2
+--- end
+
+--- node
+id: ch04_morning_zft2
+type: other_character
+speaker: zhang_fengting
+source_index: mo-08
+text: |
+  你这地方……还是这么寒酸。
+next: ch04_morning_zy2
+--- end
+
+--- node
+id: ch04_morning_zy2
+type: zhao_ye
+delivery: spoken
+source_index: mo-09
+text: |
+  有事说事。
+next: ch04_morning_paper
+--- end
+
+--- node
+id: ch04_morning_paper
+type: narration
+source_index: mo-10
+text: |
+  张风霆收起笑，从口袋里掏出一张折好的纸，推到赵叶面前。
+next: ch04_morning_zft3
+--- end
+
+--- node
+id: ch04_morning_zft3
+type: other_character
+speaker: zhang_fengting
+source_index: mo-11
+notes: 关键对话（规格「第四章·安全屋」）：张风霆带来借阅记录。
+text: |
+  我昨晚回组织查了一下。三年前，灵灵退社之后，频繁出入市图书馆的旧报刊阅览室。她借过几本书，都是限制书籍——《行疆旅社内部符法图鉴》《解封术案例汇编》《涉川地区民间神祀考》。
+next: ch04_morning_zft3b
+--- end
+
+--- node
+id: ch04_morning_zft3b
+type: narration
+source_index: mo-12
+text: |
+  他顿了顿。
+next: ch04_morning_zft4
+--- end
+
+--- node
+id: ch04_morning_zft4
+type: other_character
+speaker: zhang_fengting
+source_index: mo-13
+notes: 关键对话（规格「第四章·安全屋」）：借阅记录上有他的名字。
+text: |
+  借阅记录上，还有我的名字。是我帮她调的书。
+next: ch04_morning_doc
+--- end
+
+# ---- B. 借阅记录打印件（document 覆盖层 + 物品） ----
+
+--- node
+id: ch04_morning_doc
+type: command
+command: document
+params: doc_id=borrow_printout, title=灵灵借阅记录（打印件）, body=市图书馆限制性书籍借阅记录（打印件）：王灵灵，三年前11月3日至11月20日，借阅《行疆旅社内部符法图鉴》《解封术案例汇编》《涉川地区民间神祀考》。批准人：张风霆。
+source_index: mo-14
+notes: 借阅记录打印件（PHONE_DOCUMENT.open_document，document 覆盖层）。规格「第四章·安全屋（次日上午）」[接口：document]。
+next: ch04_morning_item
+--- end
+
+--- node
+id: ch04_morning_item
+type: command
+command: give_item
+params: item_id=borrow_record_paper
+source_index: mo-15
+notes: 【获得物品：灵灵借阅记录（纸质）】（读表数据「三、物品」：第四幕张风霆带来；StoryRegistry.items 定义）。
+next: ch04_morning_zy_look
+--- end
+
+--- node
+id: ch04_morning_zy_look
+type: narration
+source_index: mo-16
+text: |
+  赵叶看着那张纸，没有说话。
+next: ch04_morning_zft5
+--- end
+
+--- node
+id: ch04_morning_zft5
+type: other_character
+speaker: zhang_fengting
+source_index: mo-17
+notes: 关键对话（规格「第四章·安全屋」）：表明合作态度。
+text: |
+  我知道你在查灵灵的事。我也知道……她的死不是意外。
+next: ch04_morning_zft6
+--- end
+
+--- node
+id: ch04_morning_zft6
+type: narration
+source_index: mo-18
+text: |
+  他的声音低下去。
+next: ch04_morning_zft7
+--- end
+
+--- node
+id: ch04_morning_zft7
+type: other_character
+speaker: zhang_fengting
+source_index: mo-19
+notes: 关键对话（规格「第四章·安全屋」）：表明合作态度（续）。
+text: |
+  我帮不了你太多，但至少……我可以告诉你我知道的。
+next: ch04_morning_ya_look
+--- end
+
+--- node
+id: ch04_morning_ya_look
+type: narration
+source_index: mo-20
+text: |
+  周愿安在一旁看着张风霆，眼神很平静，但赵叶注意到她放在膝盖上的手攥紧了。
+next: ch04_morning_zy3
+--- end
+
+--- node
+id: ch04_morning_zy3
+type: zhao_ye
+delivery: spoken
+source_index: mo-21
+text: |
+  去图书馆。
+next: ch04_morning_zft8
+--- end
+
+--- node
+id: ch04_morning_zft8
+type: other_character
+speaker: zhang_fengting
+source_index: mo-22
+text: |
+  现在？
+next: ch04_morning_zy4
+--- end
+
+--- node
+id: ch04_morning_zy4
+type: zhao_ye
+delivery: spoken
+source_index: mo-23
+text: |
+  现在。灵灵三年前在查什么，我们得先搞清楚。
+next: ch04_morning_leave
+--- end
+
+# ---- C. 出门车程 → 市图书馆 → 切入阅览室自由探索 ----
+
+--- node
+id: ch04_morning_leave
+type: narration
+source_index: mo-24
+text: |
+  三人匆匆吃了早餐，出门。张风霆开车，赵叶坐在副驾，周愿安坐在后排。车载广播又在播大雁山的土味广告，赵叶面无表情地伸手关掉了。车内很安静。张风霆偶尔从后视镜看一眼周愿安，欲言又止。周愿安看着窗外，没有说话。
+next: ch04_morning_lib_arrive
+--- end
+
+--- node
+id: ch04_morning_lib_arrive
+type: narration
+source_index: mo-25
+text: |
+  市图书馆是一栋老式建筑，外墙爬满了爬山虎，门口的台阶上坐着几个晒太阳的老人。三人走进去，张风霆出示了行疆旅社的工作证，管理员带他们去了旧报刊阅览室——一个在地下室的小房间，堆满了泛黄的报纸合订本和旧档案。
+next: ch04_morning_lib_scene
+--- end
+
+--- node
+id: ch04_morning_lib_scene
+type: command
+command: set_scene
+params: scene=ch04_library_archive_room
+source_index: mo-26
+notes: 解锁旧报刊阅览室自由探索（5 个调查物 → 线索 A-E，登记在 StoryRegistry.investigate_items）。待命节点 ch04_lib_idle 由 current_scene=ch04_library_archive_room 解析（OfficialStoryData.IDLE_NODES）。
+next: ch04_morning_lib_tutorial
+--- end
+
+--- node
+id: ch04_morning_lib_tutorial
+type: tutorial
+source_index: mo-27
+notes: 【自由探索】说明（模态）。规格「所有调查物完成后解锁结束探索」：待命选项「离开阅览室」经 condition 链门控（线索 A-E 齐才放行）。
+text: |
+  【自由探索·市图书馆旧报刊阅览室】调查借阅登记册、旧报纸合订本、失踪人口档案、储物柜、灵灵的座位，收集全部五条线索后，再离开阅览室与张风霆交谈。
+next: ch04_morning_lib_end
+--- end
+
+--- node
+id: ch04_morning_lib_end
+type: command
+command: end
+params: mode=state, state=EXPLORATION
+source_index: mo-28
+notes: end→EXPLORATION，停在阅览室待命（ch04_lib_idle，在 ch04_library.txt）。调查物由点击触发；主线（小花园坦白）经待命选项进入。
+--- end

@@ -1,0 +1,430 @@
+# ============================================================================
+# 规范化剧情 TXT —— 第四章·市图书馆旧报刊阅览室自由探索（线索 A-E）
+# 来源：docs/story_原始文案_UTF8.txt「第四幕 二、图书馆【自由探索】」
+#   + docs/行疆1_第三四章_读表数据_UTF8.txt「第四章·市图书馆旧报刊阅览室」
+#   （人工整理；原始文件不改动）。
+# 覆盖：阅览室待命节点（离开阅览室【门控】/ 再看看）+ 5 个调查物（first/repeat）：
+#   借阅登记册（线索A）、旧报纸合订本（线索B）、失踪人口档案（线索C，需张风霆工作证）、
+#   储物柜（线索D）、灵灵的座位（线索E）。
+#   调查节点由 EXPLORATION 点击调查物品触发（登记在 StoryRegistry.investigate_items），
+#   不在文件内用 next 串联；验证器把 investigate_items 视为外部入口。
+# 规格「所有调查物完成后解锁结束探索」：待命选项 opt_lib_leave 经 condition 链
+#   门控（clue_ch04_clue_a..e 全部 is_true 才放行 → enter_state STORY 小花园段）；
+#   未集齐回 locked 提示再回待命。[接口：STORY.check_flag]
+# 文本类型：仅 zhao_ye / other_character / narration 三种（统一规格）。
+# source_index 采用 li-NN。
+# ============================================================================
+chapter: ch04
+data_name: Ch04LibraryStoryData
+entry: ch04_lib_idle
+source_file: docs/story_原始文案_UTF8.txt
+extern: ch04_garden_enter
+
+# ---- 阅览室待命节点（EXPLORATION 内嵌对话；调查物由点击触发，不在此选项里） ----
+
+--- node
+id: ch04_lib_idle
+type: choice
+source_index: li-00
+choices: |
+  opt_lib_leave | 离开阅览室，找张风霆谈谈（需集齐五条线索） | ch04_lib_exit_a
+  opt_lib_look  | 再在地下室里转转                           | ch04_lib_stay
+notes: 阅览室调查物（登记册/报纸/档案/储物柜/座位）由点击直接触发。主线（小花园坦白）经 opt_lib_leave 进入，condition 链门控线索 A-E 集齐。
+--- end
+
+--- node
+id: ch04_lib_stay
+type: zhao_ye
+delivery: thought
+speaker: zhao_ye
+source_index: li-00
+text: |
+  地下室里全是灵灵三年前留下的痕迹。先把能查的都查一遍，再出去说。
+next: ch04_lib_idle
+--- end
+
+# ---- 离开门控（condition 链：线索 A-E 全 is_true 才放行） ----
+
+--- node
+id: ch04_lib_exit_a
+type: command
+command: condition
+params: flag=clue_ch04_clue_a, op=is_true, then=ch04_lib_exit_b
+next: ch04_lib_locked
+source_index: li-00
+notes: 门控1/5：线索A（灵灵的借阅记录）。规格「所有调查物完成后解锁结束探索」。
+--- end
+
+--- node
+id: ch04_lib_exit_b
+type: command
+command: condition
+params: flag=clue_ch04_clue_b, op=is_true, then=ch04_lib_exit_c
+next: ch04_lib_locked
+source_index: li-00
+notes: 门控2/5：线索B（大雁山不明尸体报道）。
+--- end
+
+--- node
+id: ch04_lib_exit_c
+type: command
+command: condition
+params: flag=clue_ch04_clue_c, op=is_true, then=ch04_lib_exit_d
+next: ch04_lib_locked
+source_index: li-00
+notes: 门控3/5：线索C（私家侦探李建国失踪记录）。
+--- end
+
+--- node
+id: ch04_lib_exit_d
+type: command
+command: condition
+params: flag=clue_ch04_clue_d, op=is_true, then=ch04_lib_exit_e
+next: ch04_lib_locked
+source_index: li-00
+notes: 门控4/5：线索D（侦探事务所文件袋）。
+--- end
+
+--- node
+id: ch04_lib_exit_e
+type: command
+command: condition
+params: flag=clue_ch04_clue_e, op=is_true, then=ch04_lib_exit_go
+next: ch04_lib_locked
+source_index: li-00
+notes: 门控5/5：线索E（灵灵刻在桌面的符纹）。
+--- end
+
+--- node
+id: ch04_lib_locked
+type: zhao_ye
+delivery: thought
+speaker: zhao_ye
+source_index: li-00
+text: |
+  还有地方没查完。灵灵留下的线索，一条都不能漏。
+next: ch04_lib_idle
+--- end
+
+# 从待命走向小花园（进入 STORY 全屏；原文：赵叶把线索过了一遍，走到张风霆面前，「出去说。」）
+--- node
+id: ch04_lib_exit_go
+type: narration
+source_index: li-01
+text: |
+  赵叶把收集到的线索在脑子里过了一遍，然后走到张风霆面前。张风霆正在帮周愿安找一本旧书，看到赵叶过来，放下了手里的东西。
+next: ch04_lib_exit_go_line
+--- end
+
+--- node
+id: ch04_lib_exit_go_line
+type: zhao_ye
+delivery: spoken
+source_index: li-02
+text: |
+  出去说。
+next: ch04_lib_exit_enter
+--- end
+
+--- node
+id: ch04_lib_exit_enter
+type: command
+command: enter_state
+params: state=STORY, node=ch04_garden_enter, terminal=true
+source_index: li-03
+notes: 旧格式 enterState terminal 语义：结束阅览室探索内嵌对话并切换 STORY，播放小花园坦白段（ch04_garden_enter 在 ch04_garden.txt）。
+--- end
+
+# ---- 调查物1：借阅登记册（线索A） ----
+
+--- node
+id: ch04_lib_register_first
+type: narration
+source_index: li-04
+text: |
+  一本厚厚的登记册，记录了三年前所有限制性书籍的借阅情况。赵叶翻到灵灵的名字——王灵灵，三年前11月3日至11月20日，借阅《行疆旅社内部符法图鉴》《解封术案例汇编》《涉川地区民间神祀考》。批准人：张风霆。
+next: ch04_lib_register_clue
+--- end
+
+--- node
+id: ch04_lib_register_clue
+type: command
+command: give_clue
+params: clue_id=ch04_clue_a, title=灵灵的借阅记录, action=add
+source_index: li-05
+notes: 【获得线索·灵灵的借阅记录】（推理连线A）：灵灵三年前11月3日至11月20日借阅三本符法书籍，批准人张风霆。
+next: ch04_lib_register_think
+--- end
+
+--- node
+id: ch04_lib_register_think
+type: zhao_ye
+delivery: thought
+speaker: zhao_ye
+source_index: li-06
+text: |
+  张风霆帮她批的。他说的是实话。
+next: ch04_lib_register_end
+--- end
+
+--- node
+id: ch04_lib_register_end
+type: command
+command: end
+params: mode=state, state=EXPLORATION
+source_index: li-04
+--- end
+
+--- node
+id: ch04_lib_register_repeat
+type: narration
+source_index: li-04
+text: |
+  登记册摊在灵灵的那一页：11月3日至11月20日，三本限制书籍，批准人张风霆。字迹工整，像她做事的样子。
+next: ch04_lib_register_repeat_end
+--- end
+
+--- node
+id: ch04_lib_register_repeat_end
+type: command
+command: end
+params: mode=state, state=EXPLORATION
+source_index: li-04
+--- end
+
+# ---- 调查物2：旧报纸合订本（线索B） ----
+
+--- node
+id: ch04_lib_newspaper_first
+type: narration
+source_index: li-07
+text: |
+  三年前12月的本地晚报。赵叶翻了几页，找到一则不起眼的短讯——「本报讯，12月26日，大雁山景区后山发现一具不明身份男性尸体，警方正在调查。死者约四十岁，随身物品中无身份证件。」
+next: ch04_lib_newspaper_clue
+--- end
+
+--- node
+id: ch04_lib_newspaper_clue
+type: command
+command: give_clue
+params: clue_id=ch04_clue_b, title=大雁山不明尸体报道, action=add
+source_index: li-08
+notes: 【获得线索·三年前大雁山不明尸体报道】（推理连线B）：12月26日发现约四十岁男性尸体，无身份证件。
+next: ch04_lib_newspaper_think
+--- end
+
+--- node
+id: ch04_lib_newspaper_think
+type: zhao_ye
+delivery: thought
+speaker: zhao_ye
+source_index: li-09
+text: |
+  12月26日。灵灵是12月25日进入大雁山的。这具尸体……是灵灵杀的人？或者说……
+next: ch04_lib_newspaper_end
+--- end
+
+--- node
+id: ch04_lib_newspaper_end
+type: command
+command: end
+params: mode=state, state=EXPLORATION
+source_index: li-07
+--- end
+
+--- node
+id: ch04_lib_newspaper_repeat
+type: narration
+source_index: li-07
+text: |
+  短讯只有巴掌大的一小块，缩在版面角落。「12月26日，大雁山景区后山，不明身份男性尸体。」三年前，没有人在意过这则消息。
+next: ch04_lib_newspaper_repeat_end
+--- end
+
+--- node
+id: ch04_lib_newspaper_repeat_end
+type: command
+command: end
+params: mode=state, state=EXPLORATION
+source_index: li-07
+--- end
+
+# ---- 调查物3：失踪人口档案（线索C，需张风霆工作证） ----
+
+--- node
+id: ch04_lib_archive_first
+type: narration
+source_index: li-10
+text: |
+  调取失踪人口档案需要权限。张风霆刷了工作证，电脑屏幕上跳出三年前12月的失踪人口记录。其中一条引起了赵叶的注意——「李建国，男，42岁，私家侦探。三年前12月20日报失踪，最后出现地点：市图书馆。家人称其生前在接一个私人调查委托，但未透露委托内容。」
+next: ch04_lib_archive_clue
+--- end
+
+--- node
+id: ch04_lib_archive_clue
+type: command
+command: give_clue
+params: clue_id=ch04_clue_c, title=私家侦探李建国失踪记录, action=add
+source_index: li-11
+notes: 【获得线索·私家侦探李建国失踪记录】（推理连线C）：12月20日失踪，最后出现在市图书馆，生前在接私人调查委托。
+next: ch04_lib_archive_think
+--- end
+
+--- node
+id: ch04_lib_archive_think
+type: zhao_ye
+delivery: thought
+speaker: zhao_ye
+source_index: li-12
+text: |
+  私家侦探……12月20日失踪，最后出现在图书馆。灵灵11月开始在图书馆查资料。这个侦探……是灵灵雇的？
+next: ch04_lib_archive_end
+--- end
+
+--- node
+id: ch04_lib_archive_end
+type: command
+command: end
+params: mode=state, state=EXPLORATION
+source_index: li-10
+--- end
+
+--- node
+id: ch04_lib_archive_repeat
+type: narration
+source_index: li-10
+text: |
+  屏幕上的记录还亮着：李建国，42岁，私家侦探，12月20日报失踪，最后出现地点——就是这间地下室所在的市图书馆。
+next: ch04_lib_archive_repeat_end
+--- end
+
+--- node
+id: ch04_lib_archive_repeat_end
+type: command
+command: end
+params: mode=state, state=EXPLORATION
+source_index: li-10
+--- end
+
+# ---- 调查物4：储物柜（线索D） ----
+
+--- node
+id: ch04_lib_locker_first
+type: narration
+source_index: li-13
+text: |
+  阅览室角落有一排寄存柜，大部分是空的。其中一个柜子的门虚掩着——里面有一个空的文件袋，袋子上印着「李建国-侦探事务所」的字样。袋子里什么都没有，但内壁上有一个淡淡的金蛇纹章划痕——和宝聚永的标记一样。
+next: ch04_lib_locker_clue
+--- end
+
+--- node
+id: ch04_lib_locker_clue
+type: command
+command: give_clue
+params: clue_id=ch04_clue_d, title=侦探事务所文件袋, action=add
+source_index: li-14
+notes: 【获得线索·侦探事务所文件袋】（推理连线D）：内壁金蛇纹章划痕，宝聚永来过、拿走了里面的东西。
+next: ch04_lib_locker_think
+--- end
+
+--- node
+id: ch04_lib_locker_think
+type: zhao_ye
+delivery: thought
+speaker: zhao_ye
+source_index: li-15
+text: |
+  宝聚永来过。他们拿走了里面的东西。
+next: ch04_lib_locker_end
+--- end
+
+--- node
+id: ch04_lib_locker_end
+type: command
+command: end
+params: mode=state, state=EXPLORATION
+source_index: li-13
+--- end
+
+--- node
+id: ch04_lib_locker_repeat
+type: narration
+source_index: li-13
+text: |
+  空文件袋还躺在柜子里，「李建国-侦探事务所」几个字被摩挲得发亮。内壁那道金蛇划痕很淡，不凑近根本看不见。
+next: ch04_lib_locker_repeat_end
+--- end
+
+--- node
+id: ch04_lib_locker_repeat_end
+type: command
+command: end
+params: mode=state, state=EXPLORATION
+source_index: li-13
+--- end
+
+# ---- 调查物5：灵灵的座位（线索E） ----
+
+--- node
+id: ch04_lib_seat_first
+type: narration
+source_index: li-16
+text: |
+  阅览室最里面的一个座位，靠窗，桌面上有刻字的痕迹。赵叶凑近了看——桌面上用指甲刻着一行极小的字：「起手偏左，收笔带钩。不是师父。」
+next: ch04_lib_seat_clue
+--- end
+
+--- node
+id: ch04_lib_seat_clue
+type: command
+command: give_clue
+params: clue_id=ch04_clue_e, title=灵灵刻在桌面的符纹, action=add
+source_index: li-17
+notes: 【获得线索·灵灵刻在桌面的符纹分析】（推理连线E）：证明灵灵在这儿分析符纹时已确认赵叶是真凶。
+next: ch04_lib_seat_think
+--- end
+
+--- node
+id: ch04_lib_seat_think
+type: narration
+source_index: li-18
+text: |
+  赵叶的手指在那行字上停了很久。
+next: ch04_lib_seat_think_line
+--- end
+
+--- node
+id: ch04_lib_seat_think_line
+type: zhao_ye
+delivery: thought
+speaker: zhao_ye
+source_index: li-19
+text: |
+  灵灵姐……你在这儿分析符纹的时候，就已经知道是我了。
+next: ch04_lib_seat_end
+--- end
+
+--- node
+id: ch04_lib_seat_end
+type: command
+command: end
+params: mode=state, state=EXPLORATION
+source_index: li-16
+--- end
+
+--- node
+id: ch04_lib_seat_repeat
+type: narration
+source_index: li-16
+text: |
+  刻痕很浅，是指甲一下一下抠出来的。「起手偏左，收笔带钩。不是师父。」她坐在这个位置上，一笔一笔，把结论刻进了木头里。
+next: ch04_lib_seat_repeat_end
+--- end
+
+--- node
+id: ch04_lib_seat_repeat_end
+type: command
+command: end
+params: mode=state, state=EXPLORATION
+source_index: li-16
+--- end

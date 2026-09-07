@@ -1,0 +1,159 @@
+# ============================================================================
+# 规范化剧情 TXT —— 第一章：开场噩梦 → 出租屋自由探索
+# 来源：策划原始文件 docs/对话(1).txt 序号 1-8（人工整理，原始文件不改动）
+# 格式规范：docs/story-txt-spec.md；填写说明：docs/story-txt-guide.md
+# 拆分原则：一条记录只做一件事；演出说明（黑屏/渐亮等）当前无演出系统，
+#           改写为玩家可读旁白或记入 notes，不静默丢弃。
+# ============================================================================
+chapter: ch01
+entry: ch01_nightmare_01
+source_file: docs/对话(1).txt
+
+# ---- 序号1：开场噩梦片段（原一行拆为 旁白→对白→旁白 三条） ----
+
+--- node
+id: ch01_nightmare_01
+type: narration
+source_index: 1
+notes: 原文为舞台指示（屏幕黑屏/渐亮/被扣住脸），当前无演出系统，改写为玩家可读旁白；「空灵声（飘忽）」的说话方式记入下一节点 notes。
+text: |
+  黑暗中，赵叶被两双手死死扣住脸，黄符缠住嘴巴，四周画满扭曲诡异的符号。
+next: ch01_nightmare_02
+--- end
+
+--- node
+id: ch01_nightmare_02
+type: other_character
+speaker: ethereal_voice
+source_index: 1
+notes: 原文标注「空灵声（飘忽）」；演出（音效/飘忽感）待演出系统接入。
+text: |
+  积善之家，必有余庆；积不善之家，必有余殃……
+next: ch01_nightmare_03
+--- end
+
+--- node
+id: ch01_nightmare_03
+type: narration
+source_index: 1
+notes: 原文末尾（屏幕变黑。）为舞台指示，未导入，待演出系统。
+text: |
+  一只手掌缓缓握成拳头，向两侧猛然拉开。赵叶的肩膀随之扭曲，绽开的血肉如同莲花般翻卷，花瓣上沾满暗红血污。
+next: ch01_wake_01
+--- end
+
+# ---- 序号2：噩梦结束惊醒 ----
+
+--- node
+id: ch01_wake_01
+type: narration
+source_index: 2
+notes: 原文（画面亮起。）为舞台指示，并入旁白叙事。
+text: |
+  赵叶猛然从梦中惊醒。窗外月光惨淡，苍白地铺在出租屋的地板上。沙发旁的矮桌上，搁着一本合拢的笔记本。
+next: ch01_wake_02
+--- end
+
+# ---- 序号3：主角内心 ----
+
+--- node
+id: ch01_wake_02
+type: zhao_ye
+delivery: thought
+speaker: zhao_ye
+source_index: 3
+text: |
+  又来了……已经记不清第几次了。
+next: ch01_message_01
+--- end
+
+# ---- 序号4：收到匿名短信（拆为 旁白→手机消息 两条） ----
+
+--- node
+id: ch01_message_01
+type: narration
+source_index: 4
+text: |
+  心脏剧烈跳动，呼吸急促而沉重。手机突然震动，屏幕亮起——一条消息跃入眼帘。
+next: ch01_message_02
+--- end
+
+--- node
+id: ch01_message_02
+type: command
+command: phone
+params: text=我们一直在看着你。, anonymous=true
+source_index: 4
+notes: 匿名短信 → 现有手机消息表现（show_phone anonymous）；正式手机模块接入后此指令即正式接口。
+next: ch01_tutorial_sp
+--- end
+
+# ---- 序号5：灵力教程（系统教程，需玩家确认） ----
+
+--- node
+id: ch01_tutorial_sp
+type: tutorial
+source_index: 5
+notes: 文案中的「灵力」在程序数值层统一对应现有 SP；玩家可见文字保留「灵力」。多行文本用于验证块标量解析。
+text: |
+  【系统教程·灵力】灵力是你的精神力量与生命能量的混合体。它用于：开启阴阳眼、绘制符纸、布置符阵、抵抗精神侵蚀。
+  遭遇恐怖场景或使用禁术时，灵力会被额外消耗。灵力越低，对精神侵蚀的抵抗能力越弱。
+  在安全屋打坐可完全恢复灵力。
+next: ch01_calm_01
+--- end
+
+# ---- 序号6：看完短信动作 ----
+
+--- node
+id: ch01_calm_01
+type: narration
+source_index: 6
+text: |
+  他按住突突直跳的太阳穴，深呼吸了两次。
+next: ch01_decide_01
+--- end
+
+# ---- 序号7：决定下楼查看 ----
+
+--- node
+id: ch01_decide_01
+type: zhao_ye
+delivery: thought
+speaker: zhao_ye
+source_index: 7
+text: |
+  ……先下楼看看吧。万一是只孤魂野鬼，超度了也能积点功德。
+next: ch01_checkpoint_01
+--- end
+
+# ---- 进入探索前的安全检查点（派生节点：原文无对应行） ----
+
+--- node
+id: ch01_checkpoint_01
+type: command
+command: checkpoint
+source_index: 7-8
+notes: 派生安全完成点：进入自由探索前自动存档；失败恢复检查点机制复用现有 SaveSystem auto 槽。
+next: ch01_enter_room
+--- end
+
+# ---- 序号8：进入出租屋自由探索 ----
+
+--- node
+id: ch01_enter_room
+type: command
+command: set_scene
+params: scene=ch01_rental_room
+source_index: 8
+notes: 切换当前探索场景标记（GameSceneView 按 current_scene 显隐调查物品、待命节点解析）。
+next: ch01_enter_room_end
+--- end
+
+--- node
+id: ch01_enter_room_end
+type: command
+command: end
+params: mode=state, state=EXPLORATION
+source_index: 8
+notes: 原文【自由探索——屋内】（点击调查）是玩法切换标记，不是旁白。结束剧情并进入现有 EXPLORATION。
+--- end

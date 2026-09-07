@@ -1,0 +1,750 @@
+# ============================================================================
+# 规范化剧情 TXT —— 第二章·旧仓库主线（战斗占位）+ 老孙支线 + 第二幕收束
+# 来源：docs/story_原始文案_UTF8.txt「第二幕 三、车棚降妖 / 四、战斗结束 /
+#   可选支线：传达室对话 / 走出校门」（人工整理；原始文件不改动）。
+# 覆盖：
+#   A. 进入旧仓库内部（可选小型探索区：单杠/墙角烟头 2 调查物）+ 待命 + 返回校园
+#   B. 主线战斗确认（建议 SP≥60%）→ checkpoint → 爬壁鬼战斗 + 推理破盾（BATTLE/
+#      REASONING 占位）→ 占位结算选择（胜利并继续 / 失败并回退检查点）
+#   C. 战胜 → 封存爬壁鬼残片（物品）→ 护身符线索 → 周愿安对话 → 走出仓库
+#   D. 可选传达室老孙对话（前置 flag ch02_sun_clue_found）→ 最后行踪线索 + 名片
+#   E. 走出校门（黑色轿车）→ 返回安全屋当晚 → 第二幕完成 banner + checkpoint →
+#      end→EXPLORATION，停在安全屋当晚待命（ch02_night_idle，第三幕入口预留）
+# 战斗/推理为占位（规格「先留接口」）：battle_stub + 结算选择，不实现正式回合制。
+# 文本类型：仅 zhao_ye / other_character / narration 三种（统一规格）。
+# source_index 采用 wh-NN。
+# ============================================================================
+chapter: ch02
+data_name: Ch02WarehouseStoryData
+entry: ch02_wh_approach
+source_file: docs/story_原始文案_UTF8.txt
+extern: ch02_campus_idle, ch02_wh_idle, ch02_night_idle, ch03_safehouse_enter
+
+# ---- A. 进入旧仓库内部（可选小型探索区） ----
+
+--- node
+id: ch02_wh_approach
+type: narration
+source_index: wh-01
+text: |
+  旧仓库的门虚掩着，里面黑洞洞的，一股霉味和旧皮革的味道从门缝里渗出来。赵叶推开门走了进去。瘪了气的篮球、生锈的单杠部件，墙角结着蛛网。
+next: ch02_wh_approach_scene
+--- end
+
+--- node
+id: ch02_wh_approach_scene
+type: command
+command: set_scene
+params: scene=ch02_old_warehouse
+source_index: wh-02
+notes: 进入旧仓库内部（可选小型探索区）。待命节点 ch02_wh_idle 由 current_scene=ch02_old_warehouse 解析。调查物：单杠部件/墙角烟头。后窗=主线战斗入口。
+next: ch02_wh_approach_end
+--- end
+
+--- node
+id: ch02_wh_approach_end
+type: command
+command: end
+params: mode=state, state=EXPLORATION
+source_index: wh-02
+notes: end→EXPLORATION，停在旧仓库待命（ch02_wh_idle）。
+--- end
+
+# ---- 旧仓库待命节点 ----
+
+--- node
+id: ch02_wh_idle
+type: choice
+source_index: wh-03
+choices: |
+  opt_back_window | 翻出仓库后窗（进入主线战斗） | ch02_enter_battle_story
+  opt_back_campus | 先返回校园                   | ch02_wh_back_campus
+  opt_wh_look     | 查看仓库内部                 | ch02_wh_stay
+notes: 旧仓库内部调查物（单杠部件/墙角烟头）由点击触发。主线战斗经 opt_back_window → enter_state STORY 全屏（含 tutorial modal，EXPLORATION 内嵌对话不支持覆盖层）。
+--- end
+
+# 从旧仓库待命进入主线战斗（切 STORY 全屏：战斗确认含 tutorial modal）
+--- node
+id: ch02_enter_battle_story
+type: command
+command: enter_state
+params: state=STORY, node=ch02_wh_mainline_confirm, terminal=true
+source_index: wh-03
+notes: 旧格式 enterState terminal 语义：结束旧仓库探索内嵌对话并切换 STORY，播放战斗确认（tutorial modal）及后续战斗占位链。
+--- end
+
+--- node
+id: ch02_wh_stay
+type: zhao_ye
+delivery: thought
+speaker: zhao_ye
+source_index: wh-03
+text: |
+  仓库里阴气最重的地方在后窗那头。先看看这两处痕迹，再翻出去。
+next: ch02_wh_idle
+--- end
+
+# 返回校园（切回 ch02_school_campus 待命）
+--- node
+id: ch02_wh_back_campus
+type: command
+command: set_scene
+params: scene=ch02_school_campus
+source_index: wh-04
+notes: 返回校园探索（待命 ch02_campus_idle 由 current_scene 解析）。
+next: ch02_wh_back_campus_end
+--- end
+
+--- node
+id: ch02_wh_back_campus_end
+type: command
+command: end
+params: mode=state, state=EXPLORATION
+source_index: wh-04
+--- end
+
+# ---- 旧仓库内部调查物 ----
+
+# 生锈的单杠部件（阴阳眼）
+--- node
+id: ch02_wh_bar_first
+type: narration
+source_index: wh-05
+text: |
+  生锈的单杠部件：若开启阴阳眼，会看到单杠上缠绕着一缕极细的灰白色雾气——鬼物残留的气息。它们曾在此处停留过。
+next: ch02_wh_bar_repeat
+--- end
+
+--- node
+id: ch02_wh_bar_repeat
+type: command
+command: end
+params: mode=state, state=EXPLORATION
+source_index: wh-05
+--- end
+
+# 墙角烟头 → 三道金线的烟头
+--- node
+id: ch02_wh_corner_first
+type: narration
+source_index: wh-06
+text: |
+  墙角：有一滩干涸的暗色水渍，旁边散落着几根烟头。赵叶蹲下身捡起一根——烟头滤嘴上印着三道细金线。
+next: ch02_wh_corner_02
+--- end
+
+--- node
+id: ch02_wh_corner_02
+type: zhao_ye
+delivery: thought
+speaker: zhao_ye
+source_index: wh-07
+text: |
+  又是三道金线。和废车棚地上那根一样。戴帽男子曾在这里长时间停留。
+next: ch02_wh_corner_clue
+--- end
+
+--- node
+id: ch02_wh_corner_clue
+type: command
+command: give_clue
+params: clue_id=golden_cig, title=三道金线的烟头, action=add
+source_index: wh-08
+notes: 【获得线索：三道金线的烟头】：戴帽男子曾在旧仓库长时间停留。
+next: ch02_wh_corner_repeat
+--- end
+
+--- node
+id: ch02_wh_corner_repeat
+type: command
+command: end
+params: mode=state, state=EXPLORATION
+source_index: wh-06
+--- end
+
+# ---- B. 主线战斗（BATTLE/REASONING 占位） ----
+
+--- node
+id: ch02_wh_mainline_confirm
+type: tutorial
+source_index: wh-09
+notes: 【进入主线】确认提示（模态）：建议灵力≥60%、已收集足够线索、准备好进入战斗。[接口：confirm]
+text: |
+  【进入主线】前方即将触发战斗剧情。请确认：灵力值是否充足（建议 60% 以上）、是否已收集到足够的线索、是否准备好进入战斗。
+next: ch02_wh_mainline_choice
+--- end
+
+--- node
+id: ch02_wh_mainline_choice
+type: choice
+source_index: wh-10
+choices: |
+  opt_battle_go   | 翻出后窗，进入战斗 | ch02_wh_battle_cp
+  opt_battle_wait | 再准备一下         | ch02_wh_idle
+notes: 主线战斗入口确认。opt_battle_wait 回到旧仓库待命（可继续调查/返回校园）。
+--- end
+
+--- node
+id: ch02_wh_battle_cp
+type: command
+command: checkpoint
+source_index: wh-11
+notes: 战斗前检查点（auto 槽）：失败回退的安全锚点。[接口：SAVE_CHECKPOINT.set_checkpoint]
+next: ch02_wh_battle_scene
+--- end
+
+--- node
+id: ch02_wh_battle_scene
+type: narration
+source_index: wh-12
+notes: 赵叶翻出后窗落地，阴阳眼自动触发。爬壁鬼群显现。演出指示作旁白呈现。
+text: |
+  赵叶翻出仓库后窗，落地的瞬间，阴阳眼自动触发。屏幕边缘泛起青光，车棚天花板上的景象清晰起来——四五个灰白色的人形轮廓贴在天花板上，四肢反折，像蜘蛛一样爬行。皮肤是半透明的灰白，像被水泡发的尸体。
+next: ch02_wh_battle_scene2
+--- end
+
+--- node
+id: ch02_wh_battle_scene2
+type: zhao_ye
+delivery: thought
+speaker: zhao_ye
+source_index: wh-13
+text: |
+  爬壁鬼。不是自然形成的游魂——是被人用禁术固定过的。四只……不对，五只。角落里还蜷着一只。
+next: ch02_wh_battle_yuanan
+--- end
+
+--- node
+id: ch02_wh_battle_yuanan
+type: narration
+source_index: wh-14
+text: |
+  赵叶的目光扫过车棚尽头——一个穿校服的女孩缩在雨披和阴影的夹缝里，书包抱在胸前。周愿安。她的右手从口袋里摸出一小片黄色的三角形符纸贴在胸口，符纸微微发亮，但亮度正在以肉眼可见的速度衰减。
+next: ch02_wh_battle_yuanan_think
+--- end
+
+--- node
+id: ch02_wh_battle_yuanan_think
+type: zhao_ye
+delivery: thought
+speaker: zhao_ye
+source_index: wh-15
+text: |
+  护身符……灵力快散了，撑不过三十秒。那符纸的折法——我见过。
+next: ch02_wh_battle_stub
+--- end
+
+--- node
+id: ch02_wh_battle_stub
+type: command
+command: battle_stub
+params: battle_id=ch02_wall_climber, result=win
+source_index: wh-16
+notes: 爬壁鬼群战斗（符阵·墙/门、所属标记、近身符击）。BATTLE 占位：正式回合制/技能/敌人 AI 未实现（规格「先留接口」）。
+next: ch02_wh_battle_reasoning
+--- end
+
+--- node
+id: ch02_wh_battle_reasoning
+type: narration
+source_index: wh-17
+notes: 折叠鬼显现怨气护盾，需推理破盾（连线：锚点石刻+脊椎树根纹路 等）。REASONING 占位。
+text: |
+  那只折叠成两半的爬壁鬼从脊椎处涌出浓稠的黑雾，凝结成半透明的鳞片状屏障，将它整个包裹起来——怨气护盾。在护盾被打破前，所有攻击都无法造成实质伤害。赵叶进入「思维聚焦」，把已收集的线索一一连接：魇祟锚点石刻、周大伟工单、三道金线烟头、脊椎树根纹路、灰白脚印。
+next: ch02_wh_battle_reasoning_stub
+--- end
+
+--- node
+id: ch02_wh_battle_reasoning_stub
+type: command
+command: battle_stub
+params: battle_id=ch02_reasoning_shield, result=win
+source_index: wh-18
+notes: 推理破盾（REASONING 占位）：四次正确连线使护盾进度达 100% 后破盾。正式连线 UI/答案校验未实现。
+next: ch02_wh_battle_settle
+--- end
+
+--- node
+id: ch02_wh_battle_settle
+type: choice
+source_index: wh-19
+choices: |
+  opt_battle_win  | 胜利并继续         | ch02_wh_battle_win
+  opt_battle_lose | 失败并回退检查点   | ch02_wh_battle_lose
+notes: 战斗占位结算界面（用户规格：只留入口/成功出口/失败出口/奖励定义）。失败回退经 auto_reload 读检查点。
+--- end
+
+--- node
+id: ch02_wh_battle_lose
+type: command
+command: auto_reload
+source_index: wh-20
+notes: 失败回退：读 auto 检查点存档，回到战斗前的安全完成点（复用现有 SaveSystem 死亡回退语义）。
+next: ch02_wh_battle_lose_fallback
+--- end
+
+--- node
+id: ch02_wh_battle_lose_fallback
+type: command
+command: end
+params: mode=state, state=EXPLORATION
+source_index: wh-20
+notes: 兜底：若无 auto 存档（auto_reload 未触发重载），停在旧仓库待命，玩家可重新准备。
+--- end
+
+# ---- C. 战胜结算 → 残片 → 护身符线索 → 周愿安对话 ----
+
+--- node
+id: ch02_wh_battle_win
+type: narration
+source_index: wh-21
+text: |
+  怨气散了，执念却还在。赵叶咬破拇指，血符脱手飞出，贴在折叠鬼胸口。暗红色的光从内部炸开，灰白色的躯体碳化成灰烬，被巷雨冲散。地面上留下一小团焦黑的、仍在微微蠕动的树根状纹路——那是「定魂」禁术的核心残留。赵叶以符纸将它封存。
+next: ch02_wh_battle_win_item
+--- end
+
+--- node
+id: ch02_wh_battle_win_item
+type: command
+command: give_item
+params: item_id=sealed_wall_climber_fragment
+source_index: wh-22
+notes: 【获得物品：封存的爬壁鬼残片】（关键物品；回安全屋可审讯，消耗灵力15）。
+next: ch02_wh_battle_win_obsession
+--- end
+
+# 读表数据增量：一缕被奴役的执念（读表第五节战斗后残留物；安全屋审讯其他残片时的辅助道具）
+--- node
+id: ch02_wh_battle_win_obsession
+type: command
+command: give_item
+params: item_id=enslaved_obsession
+source_index: wh-22
+notes: 读表第五节「一缕被奴役的执念」物品化（material，可弃；定魂禁术核心残留，审讯辅助道具）。非阻塞，不产生剧情行。
+next: ch02_wh_battle_win_flag
+--- end
+
+--- node
+id: ch02_wh_battle_win_flag
+type: command
+command: set_flag
+params: key=ch02_battle_won, value=true
+source_index: wh-22
+notes: 标记第二幕主线战斗已胜利（第三幕审讯残片前置）。
+next: ch02_wh_battle_win_scene
+--- end
+
+--- node
+id: ch02_wh_battle_win_scene
+type: narration
+source_index: wh-23
+text: |
+  车棚周围的阴气迅速消散，阴阳眼自动关闭。赵叶朝周愿安走过去，在她面前站定。
+next: ch02_wh_zy_talisman_q
+--- end
+
+--- node
+id: ch02_wh_zy_talisman_q
+type: zhao_ye
+delivery: spoken
+source_index: wh-24
+text: |
+  你刚才那个符。灵力快散了。叠了多久。
+next: ch02_wh_yuanan_talisman_a
+--- end
+
+--- node
+id: ch02_wh_yuanan_talisman_a
+type: other_character
+speaker: zhou_yuanan
+source_index: wh-25
+text: |
+  三年。临走之前叠的。
+next: ch02_wh_zy_talisman_q2
+--- end
+
+--- node
+id: ch02_wh_zy_talisman_q2
+type: narration
+source_index: wh-26
+notes: 赵叶没有问「谁临走之前」。
+text: |
+  赵叶没有问「谁临走之前」。
+next: ch02_wh_zy_talisman_q3
+--- end
+
+--- node
+id: ch02_wh_zy_talisman_q3
+type: zhao_ye
+delivery: spoken
+source_index: wh-27
+text: |
+  还有备用的吗。
+next: ch02_wh_yuanan_talisman_a2
+--- end
+
+--- node
+id: ch02_wh_yuanan_talisman_a2
+type: narration
+source_index: wh-28
+text: |
+  周愿安摇了摇头。
+next: ch02_wh_talisman_clue
+--- end
+
+--- node
+id: ch02_wh_talisman_clue
+type: command
+command: give_clue
+params: clue_id=yuanan_talisman, title=周愿安的护身符, action=add
+source_index: wh-29
+notes: 【获得剧情线索】：护身符是三年前留下的，符文被简化过，专门针对「被驱赶」的鬼物；留下符纸的人似乎预判到了周愿安会遭遇什么。
+next: ch02_wh_new_talisman
+--- end
+
+--- node
+id: ch02_wh_new_talisman
+type: narration
+source_index: wh-30
+text: |
+  赵叶从口袋里抽出一张新的黄符，折成同样的三角形，递给她。周愿安接过去，看了看折痕，放进口袋里，和那张旧的放在一起。
+next: ch02_wh_new_talisman_flag
+--- end
+
+# 读表数据增量：空白黄符（读表第五节，赵叶给周愿安的新符）
+# 🔴 遵守既定规则：黄符不入背包、不扣 SP，只写剧情 flag（同 ch01_talisman_used 语义）。
+--- node
+id: ch02_wh_new_talisman_flag
+type: command
+command: set_flag
+params: key=ch02_blank_talisman_given, value=true
+source_index: wh-30
+notes: 读表第五节「空白黄符」：赵叶递给周愿安的新三角符。黄符不入背包/不扣 SP，仅 flag 标记（StoryRegistry.shop_reserved.blank_yellow_talisman.flag_on_given）。非阻塞。
+next: ch02_wh_yuanan_witness
+--- end
+
+--- node
+id: ch02_wh_yuanan_witness
+type: other_character
+speaker: zhou_yuanan
+source_index: wh-31
+text: |
+  刚才外面有人。一个男的，穿黑色衣服，站在校门口对面的路灯下面，戴帽子，帽檐压得很低。他看了我一眼——就是那一眼之后，眼睛开始疼，然后那些东西就全冒出来了。
+next: ch02_wh_zy_witness_q
+--- end
+
+--- node
+id: ch02_wh_zy_witness_q
+type: zhao_ye
+delivery: spoken
+source_index: wh-32
+text: |
+  他看你的时候，你感觉到什么。
+next: ch02_wh_yuanan_witness_a
+--- end
+
+--- node
+id: ch02_wh_yuanan_witness_a
+type: other_character
+speaker: zhou_yuanan
+source_index: wh-33
+text: |
+  像被什么东西碰了一下。不是碰身上，是碰眼睛后面。像有人用手指头在你眼球背面敲了一下。
+next: ch02_wh_zy_witness_think
+--- end
+
+--- node
+id: ch02_wh_zy_witness_think
+type: narration
+source_index: wh-34
+notes: 强行开启阴阳眼需十年以上修为，对受术者眼睛有损伤（内心判断作旁白）。
+text: |
+  赵叶的手指在口袋里攥紧了。强行开启阴阳眼——这需要至少十年以上的修为打底，而且对受术者的眼睛有损伤。如果多来几次，她的视力会不可逆地下降，甚至可能失明。他看了一眼她虹膜边缘还未消退的血丝，没有说什么。
+next: ch02_wh_zy_leave
+--- end
+
+--- node
+id: ch02_wh_zy_leave
+type: zhao_ye
+delivery: spoken
+source_index: wh-35
+text: |
+  跟我走。你学校那个陈主任还在跟我朋友扯皮，我们先把你带出去。
+next: ch02_wh_leave_warehouse
+--- end
+
+--- node
+id: ch02_wh_leave_warehouse
+type: narration
+source_index: wh-36
+text: |
+  周愿安接过他递来的外套披上。外套太大了，袖子空荡荡地垂着。她把书包抱在怀里，跟着他穿过仓库，走进教学楼侧门的过道。赵叶隔着窗户看了一眼——张风霆正在跟陈蓉比画着什么，脸上的表情诚恳得像真的一样。
+next: ch02_wh_leave_office
+--- end
+
+--- node
+id: ch02_wh_leave_office
+type: narration
+source_index: wh-37
+notes: 赵叶以「摔了一跤、想请半天假」为由带周愿安离开，陈蓉签字。
+text: |
+  赵叶敲了敲教务处的门，推门进去。「在洗手间门口碰见她了，摔了一跤，孩子说不太舒服，想请半天假。」陈蓉看了看浑身湿透、脸色发白的周愿安，嘴唇动了动，最终还是抽出请假条签了字。
+next: ch02_wh_guardroom_offer
+--- end
+
+# ---- D. 可选支线：传达室老孙对话 ----
+
+--- node
+id: ch02_wh_guardroom_offer
+type: choice
+source_index: wh-38
+choices: |
+  opt_go_sun   | 去传达室找老孙 | ch02_sun_enter
+  opt_skip_sun | 先离开学校     | ch02_leave_school
+notes: 可选支线：战斗结束后、离开校园前，可自由选择是否前往传达室与老孙对话（规格「战斗后可选」）。前置线索「传达室孙爷爷」（ch02_sun_clue_found）由校园藤蔓调查设置，正式线索系统接入后可据此门控额外对话。
+--- end
+
+--- node
+id: ch02_sun_enter
+type: narration
+source_index: wh-39
+text: |
+  赵叶推开传达室的门。老孙正坐在椅子上，面前的手机屏幕亮着短视频，但他没有在看。他抬起头，看见赵叶，眼神里闪过一丝复杂的东西。
+next: ch02_sun_q1
+--- end
+
+--- node
+id: ch02_sun_q1
+type: other_character
+speaker: old_sun
+source_index: wh-40
+text: |
+  你是……愿安那孩子的亲戚？
+next: ch02_sun_note_show
+--- end
+
+--- node
+id: ch02_sun_note_show
+type: narration
+source_index: wh-41
+notes: 额外对话（前置线索「传达室孙爷爷」）：赵叶把藤蔓下铁盒里的字条放在桌上。
+text: |
+  赵叶把那张字条放在桌上：「周大伟托您转交过东西给她。」老孙沉默了很长时间。他摘下老花镜，用衣角擦了擦。
+next: ch02_sun_a1
+--- end
+
+--- node
+id: ch02_sun_a1
+type: other_character
+speaker: old_sun
+source_index: wh-42
+text: |
+  大伟是我工友。十几年前在第三建筑工程队，我俩一个班组的。后来我不干工地了，托人找了这学校的保安活儿。大伟四年前来学校施工，认出了我。他说，如果有一天他不能来学校接愿安了，就让我把那个铁盒子交给她。盒子是他媳妇留下的，说能保佑愿安。
+next: ch02_sun_q2
+--- end
+
+--- node
+id: ch02_sun_q2
+type: zhao_ye
+delivery: spoken
+source_index: wh-43
+text: |
+  他出事之前，有没有什么反常。
+next: ch02_sun_a2
+--- end
+
+--- node
+id: ch02_sun_a2
+type: other_character
+speaker: old_sun
+source_index: wh-44
+text: |
+  出事？他出什么事了？……他最后一次来学校，是去年秋天。站在校门口，也不进来，说来看看愿安。他一直看到放学铃响，看见愿安从教学楼出来，才转身走了。
+next: ch02_sun_a3
+--- end
+
+--- node
+id: ch02_sun_a3
+type: other_character
+speaker: old_sun
+source_index: wh-45
+text: |
+  他走的时候，我看见有个人在校门外等他。戴帽子的，穿黑衣服。大伟看见那个人，脸色就变了。他走过去，两个人一起上了路边一辆黑车。我再没见过大伟。
+next: ch02_sun_clue
+--- end
+
+--- node
+id: ch02_sun_clue
+type: command
+command: give_clue
+params: clue_id=zhou_last_whereabouts, title=周大伟的最后行踪, action=add
+source_index: wh-46
+notes: 【主线线索更新·周大伟的最后行踪】：去年秋天最后出现在市一中，离开时与戴帽男子同乘黑色轿车，此后再没出现。
+next: ch02_sun_think
+--- end
+
+--- node
+id: ch02_sun_think
+type: zhao_ye
+delivery: thought
+speaker: zhao_ye
+source_index: wh-47
+text: |
+  去年秋天。到现在，半年多。周大伟的肉身「没有人管」——时间对得上。
+next: ch02_sun_card
+--- end
+
+--- node
+id: ch02_sun_card
+type: command
+command: give_item
+params: item_id=old_sun_card
+source_index: wh-48
+notes: 【获得物品：老孙的名片】（关键物品；「如果找到大伟，告诉我一声」）。
+next: ch02_leave_school
+--- end
+
+# ---- E. 走出校门 → 返回安全屋当晚 → 第二幕收束 ----
+
+--- node
+id: ch02_leave_school
+type: narration
+source_index: wh-49
+text: |
+  走出校门的时候，雨已经小了很多。周愿安走在赵叶和张风霆中间，身上披着赵叶那件对她来说过大的外套。张风霆凑近赵叶，压低声音：「出了什么事。」赵叶目视前方：「上车说。」
+next: ch02_leave_blackcar
+--- end
+
+--- node
+id: ch02_leave_blackcar
+type: narration
+source_index: wh-50
+notes: 马路对面停着一辆没熄火的黑色轿车（戴帽男子）。演出作旁白。
+text: |
+  他注意到周愿安的脚步停了一下，目光朝马路对面扫了一眼又迅速收回。那边停着一辆黑色轿车，车窗贴着深色的膜，车灯是灭的，但发动机位置有淡淡的热浪扭曲——车没熄火，里面有人。雨刷动了一下，刮掉挡风玻璃上的积水，又停了。像一个人在窗帘后面掀开一条缝。
+next: ch02_leave_car_ride
+--- end
+
+--- node
+id: ch02_leave_car_ride
+type: narration
+source_index: wh-51
+text: |
+  张风霆发动车子，驶离了市一中门口。后视镜里，那辆黑色轿车在雨幕中越来越小，始终没有动过。但赵叶知道它不会一直不动。
+next: ch02_leave_yuanan_q
+--- end
+
+--- node
+id: ch02_leave_yuanan_q
+type: other_character
+speaker: zhou_yuanan
+source_index: wh-52
+text: |
+  赵叶。我妈说过，如果有一天你来找我，就说明我爸也出事了。对吗。
+next: ch02_leave_zy_a
+--- end
+
+--- node
+id: ch02_leave_zy_a
+type: zhao_ye
+delivery: spoken
+source_index: wh-53
+text: |
+  ……对。
+next: ch02_leave_yuanan_cry
+--- end
+
+--- node
+id: ch02_leave_yuanan_cry
+type: narration
+source_index: wh-54
+text: |
+  后座安静了几秒，然后周愿安说了一声「哦」，就一声，像听到一个早就知道答案的谜底。赵叶从后视镜里看见她把脸转向窗外，校服的领口微微抖动。她在哭，但没有声音。雨下了一路。
+next: ch02_safehouse_night
+--- end
+
+--- node
+id: ch02_safehouse_night
+type: command
+command: set_scene
+params: scene=ch02_safehouse_night
+source_index: wh-55
+notes: 返回安全屋（出租屋）当晚。复用出租屋场景资源，安全屋模式不触发敌袭。待命节点 ch02_night_idle 由 current_scene=ch02_safehouse_night 解析。
+next: ch02_safehouse_night_02
+--- end
+
+--- node
+id: ch02_safehouse_night_02
+type: narration
+source_index: wh-56
+text: |
+  回到出租屋，天已经全黑了。周愿安坐在沙发上，身上还披着那件过大的外套，低着头，手指在膝盖上无意识地敲着，节奏很稳，像在数什么。矮桌上摆着从市一中带回来的东西——魇祟锚点石刻、封存的爬壁鬼残片、周愿安的旧试卷、老孙的名片。
+next: ch02_act2_complete_flag
+--- end
+
+--- node
+id: ch02_act2_complete_flag
+type: command
+command: set_flag
+params: key=ch02_act2_complete, value=true
+source_index: wh-57
+notes: 第二幕完成标记。
+next: ch02_act2_complete_cp
+--- end
+
+--- node
+id: ch02_act2_complete_cp
+type: command
+command: checkpoint
+source_index: wh-57
+notes: 「第二幕完成」检查点（auto 槽）：第三幕失败回退的安全锚点。
+next: ch02_act2_complete_banner
+--- end
+
+--- node
+id: ch02_act2_complete_banner
+type: banner
+source_index: wh-57
+text: |
+  第二幕·完 —— 市一中异常事件
+next: ch02_act2_end
+--- end
+
+--- node
+id: ch02_act2_end
+type: command
+command: end
+params: mode=state, state=EXPLORATION
+source_index: wh-57
+notes: 不回主菜单（与第一幕一致）：停在安全屋当晚 EXPLORATION 待命（ch02_night_idle）。第三幕（审讯残片/周愿安试探）从这里进入。
+--- end
+
+# ---- 安全屋当晚待命节点（EXPLORATION 内嵌对话；第三幕入口预留） ----
+
+--- node
+id: ch02_night_idle
+type: choice
+source_index: wh-58
+choices: |
+  opt_start_ch03 | 审讯爬壁鬼残片（第三幕） | ch02_night_to_ch03
+  opt_look_night | 看看桌上的东西           | ch02_night_look
+notes: 第二幕完成后的常驻待命。opt_start_ch03 进入第三幕主线（审讯残片/试探）。
+--- end
+
+--- node
+id: ch02_night_to_ch03
+type: command
+command: enter_state
+params: state=STORY, node=ch03_safehouse_enter, terminal=true
+source_index: wh-58
+notes: 旧格式 enterState terminal 语义：结束安全屋当晚待命内嵌对话并切换 STORY，播放第三幕开场（ch03_safehouse_enter 在 ch03_safehouse.txt）。
+--- end
+
+--- node
+id: ch02_night_look
+type: narration
+source_index: wh-58
+text: |
+  魇祟锚点石刻用破布包着，爬壁鬼残片封在黄符里，周愿安的旧试卷摊开在桌上，老孙的名片压在最下面。每一件，都指向同一个方向——大雁山。
+next: ch02_night_idle
+--- end

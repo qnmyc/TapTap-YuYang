@@ -1,0 +1,753 @@
+# ============================================================================
+# 规范化剧情 TXT —— 第四章·图书馆外小花园（张风霆坦白）+ 归途小巷（知情人 PvE）
+# 来源：docs/story_原始文案_UTF8.txt「第四幕 三、坦白 / 四、归途」
+#   + docs/行疆1_第三四章_读表数据_UTF8.txt「第四章·图书馆外小花园 / 归途小巷 /
+#     五、知情人怨气盾推理详情 / 七、选择分支」
+#   （人工整理；原始文件不改动）。
+# 覆盖：小花园梧桐树下三人对话 → 张风霆坦白（内部档案没调 / 大雁山劝阻 / 争执后
+#   离开 / 灵灵遇害，关键对话）→ 灵灵的怀疑（解封术的人不是黄静淑，关键对话）→
+#   张风霆质问赵叶 → 赵叶回避 → 坦白线索×2 → 归途小巷（set_scene）→ 阴阳眼提示
+#   （tutorial）→ set_yinyang on → 李建国亡魂显现（知情人身份线索）→ 张风霆开场
+#   攻击文字结算（约30伤害）→ 战前 checkpoint → 知情人战 battle_stub + 怨气盾推理
+#   REASONING 占位（四次连线 C+D / C+B / A+C / A+B+C+D，结论=李建国遇害真相线索）→
+#   占位结算选择（胜利并继续 / 失败并回退检查点）→ 破盾溯魂（生前记忆线索）→
+#   超度/灭杀选择（两路汇合；超度=临终遗言线索，灭杀=灵力恢复15呈现）→ 战后对话
+#   （第三块石头，仅超度路线）→ 跨文件 goto 安全屋整理线索段。
+# 战斗/推理为占位（规格「先留接口」）：battle_stub + 结算选择，不实现正式回合制；
+#   超度「灵力-20」/灭杀「灵力恢复15」数值层未接，作 toast/旁白呈现（同前几幕惯例）。
+# 失败回退经 auto_reload 读检查点；无存档兜底 goto 回遭遇前（同第三幕巷战惯例）。
+# 文本类型：仅 zhao_ye / other_character / narration 三种（统一规格）。
+# source_index 采用 ga-NN。
+# ============================================================================
+chapter: ch04
+data_name: Ch04GardenStoryData
+entry: ch04_garden_enter
+source_file: docs/story_原始文案_UTF8.txt
+extern: ch04_evening_enter
+
+# ---- A. 图书馆外小花园：张风霆坦白 ----
+
+--- node
+id: ch04_garden_enter
+type: narration
+source_index: ga-01
+text: |
+  图书馆外面的小花园，三个人站在一棵梧桐树下。秋天了，梧桐叶黄了一半，风一吹就往下掉。
+next: ch04_garden_scene
+--- end
+
+--- node
+id: ch04_garden_scene
+type: command
+command: set_scene
+params: scene=ch04_library_garden
+source_index: ga-02
+notes: 图书馆外小花园场景标记（三人对话过场，无调查物）。
+next: ch04_garden_zy1
+--- end
+
+--- node
+id: ch04_garden_zy1
+type: zhao_ye
+delivery: spoken
+source_index: ga-03
+text: |
+  三年前，灵灵找你帮过忙。她让你调内部档案——关于宝聚永的。
+next: ch04_garden_zft_face
+--- end
+
+--- node
+id: ch04_garden_zft_face
+type: narration
+source_index: ga-04
+text: |
+  张风霆的脸色变了。
+next: ch04_garden_zy2
+--- end
+
+--- node
+id: ch04_garden_zy2
+type: zhao_ye
+delivery: spoken
+source_index: ga-05
+text: |
+  你没调。
+next: ch04_garden_zft_nod
+--- end
+
+--- node
+id: ch04_garden_zft_nod
+type: narration
+source_index: ga-06
+text: |
+  张风霆沉默了很久，然后点了点头。
+next: ch04_garden_zft1
+--- end
+
+--- node
+id: ch04_garden_zft1
+type: other_character
+speaker: zhang_fengting
+source_index: ga-07
+notes: 关键对话（规格「第四章·图书馆外小花园」）：坦白为什么没帮灵灵调档案。
+text: |
+  她让我调宝聚永的内部档案。那是绝对禁止被查阅的书籍，调了会被组织查。而且……我觉得她查的东西太危险了。她一个退社的人，查宝聚永，不是找死吗？
+next: ch04_garden_zft2
+--- end
+
+--- node
+id: ch04_garden_zft2
+type: narration
+source_index: ga-08
+text: |
+  他顿了顿，声音低下去。
+next: ch04_garden_zft3
+--- end
+
+--- node
+id: ch04_garden_zft3
+type: other_character
+speaker: zhang_fengting
+source_index: ga-09
+text: |
+  我劝过她别查。她不听。后来组织知道了，派我去大雁山劝她回来。
+next: ch04_garden_zy3
+--- end
+
+--- node
+id: ch04_garden_zy3
+type: zhao_ye
+delivery: spoken
+source_index: ga-10
+text: |
+  你去了。
+next: ch04_garden_zft4
+--- end
+
+--- node
+id: ch04_garden_zft4
+type: other_character
+speaker: zhang_fengting
+source_index: ga-11
+notes: 关键对话（规格「第四章·图书馆外小花园」）：三年前大雁山经过（争执）。
+text: |
+  去了。在后山的山涧找到了她。我劝她回去，她说不查清楚不回去。我们吵了一架。她说我怂，说我明明知道真相却不敢说。我……我生气了，转身走了。
+next: ch04_garden_zft_tremble
+--- end
+
+--- node
+id: ch04_garden_zft_tremble
+type: narration
+source_index: ga-12
+text: |
+  他的手在发抖，一言不发，似乎在考虑要不要继续说。
+next: ch04_garden_zft5
+--- end
+
+--- node
+id: ch04_garden_zft5
+type: other_character
+speaker: zhang_fengting
+source_index: ga-13
+notes: 关键对话（规格「第四章·图书馆外小花园」）：灵灵遇害。
+text: |
+  我走了不到半小时。等我觉得不对，赶回去的时候……她已经死了。宝聚永派了很多人……我来晚了。
+next: ch04_garden_zy_silent
+--- end
+
+--- node
+id: ch04_garden_zy_silent
+type: narration
+source_index: ga-14
+text: |
+  赵叶没有说话。周愿安站在一旁，脸上没有表情，但她的指甲已经嵌进了掌心。
+next: ch04_garden_zy4
+--- end
+
+--- node
+id: ch04_garden_zy4
+type: zhao_ye
+delivery: spoken
+source_index: ga-15
+text: |
+  灵灵在查什么，你知道吗？
+next: ch04_garden_zft6
+--- end
+
+--- node
+id: ch04_garden_zft6
+type: other_character
+speaker: zhang_fengting
+source_index: ga-16
+notes: 关键对话（规格「第四章·图书馆外小花园」）：透露灵灵的怀疑。
+text: |
+  她跟我提过一次……她说解封术的事有问题。她说用解封术的人不是黄静淑。
+next: ch04_garden_doubt_clue
+--- end
+
+--- node
+id: ch04_garden_doubt_clue
+type: command
+command: give_clue
+params: clue_id=lingling_doubt, title=灵灵的怀疑, action=add
+source_index: ga-17
+notes: 【获得线索·灵灵的怀疑】：灵灵曾说解封术的事有问题，用解封术的人不是黄静淑。
+next: ch04_garden_zy_heart
+--- end
+
+--- node
+id: ch04_garden_zy_heart
+type: narration
+source_index: ga-18
+text: |
+  赵叶的心跳漏了一拍。张风霆没有注意到赵叶的反应，继续说。
+next: ch04_garden_zft7
+--- end
+
+--- node
+id: ch04_garden_zft7
+type: other_character
+speaker: zhang_fengting
+source_index: ga-19
+text: |
+  我当时没当回事。黄静淑的案子已经结了，组织都定了性，我觉得她是想太多了。现在看来……她可能是对的。
+next: ch04_garden_zft8
+--- end
+
+--- node
+id: ch04_garden_zft8
+type: narration
+source_index: ga-20
+text: |
+  他抬起头，看着赵叶。
+next: ch04_garden_zft9
+--- end
+
+--- node
+id: ch04_garden_zft9
+type: other_character
+speaker: zhang_fengting
+source_index: ga-21
+notes: 关键对话（规格「第四章·图书馆外小花园」）：质问赵叶。
+text: |
+  赵叶，你老实告诉我——解封术的事，到底是不是黄静淑干的？
+next: ch04_garden_zy_stare
+--- end
+
+--- node
+id: ch04_garden_zy_stare
+type: narration
+source_index: ga-22
+text: |
+  赵叶和他对视了几秒。然后他移开了目光。
+next: ch04_garden_zy5
+--- end
+
+--- node
+id: ch04_garden_zy5
+type: zhao_ye
+delivery: spoken
+source_index: ga-23
+notes: 关键对话（规格「第四章·图书馆外小花园」）：赵叶回避问题。
+text: |
+  和我有什么关系？
+next: ch04_garden_zft_change
+--- end
+
+--- node
+id: ch04_garden_zft_change
+type: narration
+source_index: ga-24
+text: |
+  张风霆看着他，眼神里有什么东西变了。但他没有追问。周愿安在一旁看着这一切，没有说话。但她的嘴角微微弯了一下——很淡，像是在确认什么。
+next: ch04_garden_confess_clue
+--- end
+
+--- node
+id: ch04_garden_confess_clue
+type: command
+command: give_clue
+params: clue_id=zhang_confess, title=张风霆的大雁山坦白, action=add
+source_index: ga-25
+notes: 【获得线索·张风霆的大雁山坦白】：三年前灵灵让他调宝聚永内部档案他没调；组织派他去大雁山劝灵灵，山涧争执后离开，不到半小时赶回时灵灵已被宝聚永围杀。
+next: ch04_garden_leave
+--- end
+
+# ---- B. 归途小巷：阴阳眼发现知情人 ----
+
+--- node
+id: ch04_garden_leave
+type: narration
+source_index: ga-26
+text: |
+  三人离开图书馆，往停车场走。经过一条小巷的时候，赵叶停住了。
+next: ch04_alley_scene
+--- end
+
+--- node
+id: ch04_alley_scene
+type: command
+command: set_scene
+params: scene=ch04_return_alley
+source_index: ga-27
+notes: 归途小巷场景标记（知情人 PvE + 怨气盾推理）。
+next: ch04_alley_hint
+--- end
+
+--- node
+id: ch04_alley_hint
+type: tutorial
+source_index: ga-28
+notes: 战斗前阴阳眼触发提示（模态）。规格「知情人战斗前阴阳眼触发」。[接口：PRESENTATION] [接口：YINYANG]
+text: |
+  前面好像有什么问题，打开阴阳眼观察一下吧。
+next: ch04_alley_yinyang_on
+--- end
+
+--- node
+id: ch04_alley_yinyang_on
+type: command
+command: set_yinyang
+params: mode=on
+source_index: ga-29
+notes: 剧情强制开启阴阳眼（YINYANG.set_yinyang；失败只记日志不阻塞）。开启后看见巷子深处的浓重阴气。
+next: ch04_alley_see
+--- end
+
+--- node
+id: ch04_alley_see
+type: narration
+source_index: ga-30
+text: |
+  阴阳眼开启后——巷子深处，有一团浓重的阴气，正在朝他们移动。
+next: ch04_alley_zy1
+--- end
+
+--- node
+id: ch04_alley_zy1
+type: zhao_ye
+delivery: spoken
+source_index: ga-31
+text: |
+  有东西。
+next: ch04_alley_alert
+--- end
+
+--- node
+id: ch04_alley_alert
+type: narration
+source_index: ga-32
+text: |
+  张风霆立刻警觉，手伸向腰间的短刀。周愿安退后一步，从口袋里掏出那张赵叶给她的三角黄符。阴气凝聚成一个人形——一个穿着旧风衣的男人亡魂，手里攥着一个笔记本，脸上的表情扭曲而痛苦。他的胸口有一个金蛇纹章的刻印，和宝聚永的标记一样。
+next: ch04_alley_zy_think
+--- end
+
+--- node
+id: ch04_alley_zy_think
+type: zhao_ye
+delivery: thought
+speaker: zhao_ye
+source_index: ga-33
+notes: 规格「归途小巷中出现的亡魂是私家侦探李建国……获取方式：PvE战斗开始时赵叶内心独白」。
+text: |
+  这是……李建国！？宝聚永杀了他，还把他的亡魂驱策成了守卫。他在这儿，是因为宝聚永知道我们会来图书馆。
+next: ch04_alley_identity_clue
+--- end
+
+--- node
+id: ch04_alley_identity_clue
+type: command
+command: give_clue
+params: clue_id=informed_identity, title=知情人的身份, action=add
+source_index: ga-34
+notes: 【获得线索·知情人的身份】：亡魂是私家侦探李建国，宝聚永灭口后驱策成守卫，胸口有金蛇纹章刻印。
+next: ch04_alley_roar
+--- end
+
+--- node
+id: ch04_alley_roar
+type: narration
+source_index: ga-35
+text: |
+  侦探亡魂发出一声不属于人声的嘶吼，朝赵叶冲过来。张风霆拔刀上前，一刀斩在侦探亡魂的肩膀上——刀光闪过，亡魂的肩膀被劈开一道口子，但很快又愈合了。张风霆退到赵叶身后。
+next: ch04_alley_zft1
+--- end
+
+--- node
+id: ch04_alley_zft1
+type: other_character
+speaker: zhang_fengting
+source_index: ga-36
+text: |
+  这家伙不简单。
+next: ch04_alley_zft1b
+--- end
+
+--- node
+id: ch04_alley_zft1b
+type: narration
+source_index: ga-37
+notes: 张风霆开场攻击已通过文字描写结算（约30点伤害，知情人 HP 120→90）；周愿安仅防御辅助。
+text: |
+  张风霆的开场攻击已经见了效——亡魂的身形比刚才淡了一分。周愿安在后方握紧黄符，随时准备辅助，但她的符法只能防御，无法主动攻击。
+next: ch04_alley_battle_cp
+--- end
+
+# ---- C. 知情人战（BATTLE/REASONING 占位） ----
+
+--- node
+id: ch04_alley_battle_cp
+type: command
+command: checkpoint
+source_index: ga-38
+notes: 知情人战前检查点（auto 槽）：失败回退的安全锚点。规格「失败条件：玩家HP≤0→自动返回上次存档（图书馆入口）」。[接口：SAVE_CHECKPOINT.set_checkpoint]
+next: ch04_alley_battle_stub
+--- end
+
+--- node
+id: ch04_alley_battle_stub
+type: command
+command: battle_stub
+params: battle_id=ch04_informed_fight, result=win
+source_index: ga-39
+notes: 知情人战（李建国亡魂 HP120/ATK18，怨气盾锁血；赵叶主控，HP100/灵力90/精神力80，张风霆开场已结算约30伤害）。BATTLE 占位：正式回合制/技能（符阵·墙门/所属标记/近身符击/血符·灭杀/阴阳眼）未实现（规格「先留接口」）。
+next: ch04_alley_shield
+--- end
+
+--- node
+id: ch04_alley_shield
+type: narration
+source_index: ga-40
+notes: HP 降至 50%（60/120）触发锁血 → 怨气盾显现，进入推理阶段。
+text: |
+  知情人身上的伤口不再流血——一层黑色鳞片状的护盾将他整个包裹起来，所有攻击落上去都无声无息地滑开。怨气盾。赵叶进入「思维聚焦」，把今天收集到的线索一一摆开：灵灵的借阅记录、大雁山尸体报道、李建国失踪记录、文件袋上的金蛇划痕。
+next: ch04_alley_reasoning_stub
+--- end
+
+--- node
+id: ch04_alley_reasoning_stub
+type: command
+command: battle_stub
+params: battle_id=ch04_reasoning_shield, result=win
+source_index: ga-41
+notes: 怨气盾推理（REASONING 占位）：四次正确连线（1:C+D 2:C+B 3:A+C 4:A+B+C+D 全部关联）每次+25%进度、精神力-5，满100%破盾；失败扣HP15并结束回合。正式连线 UI/答案校验未实现（规格「先留接口」）。
+next: ch04_alley_reasoning_result
+--- end
+
+--- node
+id: ch04_alley_reasoning_result
+type: narration
+source_index: ga-42
+notes: 推理连线4结论（规格「五、推理连线4」）：灵灵雇佣李建国调查宝聚永→查到大雁山据点→被灭口→亡魂被驱策成守卫。
+text: |
+  线索在赵叶脑中连成了一条线：灵灵雇佣李建国调查宝聚永，李建国查到了宝聚永在大雁山的据点，被宝聚永灭口，尸体在大雁山被发现，亡魂被驱策成守卫。他攻击人，是因为宝聚永的禁术控制，不是他的本意。
+next: ch04_alley_truth_clue
+--- end
+
+--- node
+id: ch04_alley_truth_clue
+type: command
+command: give_clue
+params: clue_id=li_truth, title=李建国遇害真相, action=add
+source_index: ga-43
+notes: 【获得线索·李建国遇害真相】（推理连线4成功后得出）。
+next: ch04_alley_battle_settle
+--- end
+
+--- node
+id: ch04_alley_battle_settle
+type: choice
+source_index: ga-44
+choices: |
+  opt_alley4_win  | 胜利并继续         | ch04_alley_win
+  opt_alley4_lose | 失败并回退检查点   | ch04_alley_lose
+notes: 战斗占位结算界面（规格：只留入口/成功出口/失败出口/奖励定义）。失败回退经 auto_reload 读检查点。
+--- end
+
+--- node
+id: ch04_alley_lose
+type: command
+command: auto_reload
+source_index: ga-45
+notes: 失败回退：读 auto 检查点存档，回到知情人战前的安全完成点（复用现有 SaveSystem 死亡回退语义；原文=死亡画面「你被亡魂的执念击溃」→自动读档返回图书馆入口）。
+next: ch04_alley_lose_fallback
+--- end
+
+--- node
+id: ch04_alley_lose_fallback
+type: command
+command: goto
+params: node=ch04_alley_hint
+source_index: ga-45
+notes: 兜底：若无 auto 存档（auto_reload 未触发重载），回到归途小巷遭遇前重新准备（归途小巷无 EXPLORATION 待命，不走 end→EXPLORATION；同第三幕巷战惯例）。
+--- end
+
+# ---- D. 破盾 → 溯魂 → 超度/灭杀选择 ----
+
+--- node
+id: ch04_alley_win
+type: narration
+source_index: ga-46
+text: |
+  黑色鳞片护盾崩散，知情人发出一声痛苦的呜咽。他的表情从扭曲变得茫然，像是恢复了一丝自我意识。
+next: ch04_alley_soulsight
+--- end
+
+--- node
+id: ch04_alley_soulsight
+type: narration
+source_index: ga-47
+notes: 赵叶使用溯魂，看到碎片化的生前记忆（画面1-3 作旁白呈现）。
+text: |
+  赵叶使用溯魂，看到碎片化的生前记忆——画面一：一个中年男人在办公室里打电话，桌上放着一叠照片，照片里是大雁山后山的瀑布和石门。
+next: ch04_alley_soulsight2
+--- end
+
+--- node
+id: ch04_alley_soulsight2
+type: narration
+source_index: ga-48
+text: |
+  画面二：他在电话里说：「王女士，我查到了，他们在大雁山——」电话被打断，门被撞开。画面三：他被两个人按在地上，一个戴帽男子站在他面前，说：「你查了不该查的东西。」最后一句：「我女儿……还在等我回家……」
+next: ch04_alley_memory_clue
+--- end
+
+--- node
+id: ch04_alley_memory_clue
+type: command
+command: give_clue
+params: clue_id=informed_memory, title=李建国的生前记忆, action=add
+source_index: ga-49
+notes: 【获得线索·李建国的生前记忆】：受王灵灵雇佣调查宝聚永，查到大雁山据点后被灭口（读表数据「溯魂」条目；原文最后一句「我女儿……还在等我回家……」，读表数据标注「？未写好」，以原文为准）。
+next: ch04_alley_mercy_choice
+--- end
+
+--- node
+id: ch04_alley_mercy_choice
+type: choice
+source_index: ga-50
+choices: |
+  opt_mercy | 超度（消耗灵力20，让他释然离去，消散前提供额外信息） | ch04_alley_mercy
+  opt_slay  | 灭杀（继续攻击快速结束战斗，获得灵力恢复15）         | ch04_alley_slay
+notes: 规格「七、选择分支·第四章」：超度=临终线索（补充确认，门票提示已足够）；灭杀=灵力恢复15、错过临终线索、不阻断主线。灵力-20/恢复15 数值层未接，作呈现。
+--- end
+
+# ---- D1. 超度路线 ----
+
+--- node
+id: ch04_alley_mercy
+type: narration
+source_index: ga-51
+text: |
+  赵叶收起攻击的符纸，把灵力缓缓注入知情人的眉心，安抚他残存的执念。
+next: ch04_alley_mercy_zy
+--- end
+
+--- node
+id: ch04_alley_mercy_zy
+type: zhao_ye
+delivery: spoken
+source_index: ga-52
+text: |
+  你的女儿……会有人照顾的。杀害你的人，最终都会得到惩罚。
+next: ch04_alley_mercy_li
+--- end
+
+--- node
+id: ch04_alley_mercy_li
+type: other_character
+speaker: li_jianguo
+source_index: ga-53
+notes: 知情人的临终遗言（超度路线专属）：「第三块石头」与灵灵门票背面「山涧左转，第三块石头下面」吻合。
+text: |
+  笔记本……藏在……大雁山……第三块石头……
+next: ch04_alley_mercy_clue
+--- end
+
+--- node
+id: ch04_alley_mercy_clue
+type: command
+command: give_clue
+params: clue_id=informed_dying, title=知情人的临终遗言, action=add
+source_index: ga-54
+notes: 【获得额外线索·知情人的临终遗言】（仅超度路线）：第五章寻找灵灵日记的补充确认（非必需）。
+next: ch04_alley_mercy_toast
+--- end
+
+--- node
+id: ch04_alley_mercy_toast
+type: toast
+source_index: ga-55
+notes: 超度结算呈现（灵力-20 数值层未接）。
+text: |
+  超度完成：知情人的执念已安抚，灵力 -20。获得临终线索。
+next: ch04_alley_mercy_gone
+--- end
+
+--- node
+id: ch04_alley_mercy_gone
+type: narration
+source_index: ga-56
+text: |
+  知情人的亡魂渐渐消散，脸上的痛苦一点点松开，最后彻底消失。巷子恢复了平静。
+next: ch04_alley_mercy_flag
+--- end
+
+--- node
+id: ch04_alley_mercy_flag
+type: command
+command: set_flag
+params: key=ch04_informed_mercy, value=true
+source_index: ga-57
+notes: 超度路线标记（战后「第三块石头」对话门控；灭杀路线不显示该段）。
+next: ch04_alley_aftermath
+--- end
+
+# ---- D2. 灭杀路线 ----
+
+--- node
+id: ch04_alley_slay
+type: narration
+source_index: ga-58
+notes: 灭杀：知情人怨气盾已破除，解锁执念爆发技能；继续回合制战斗直至击杀。
+text: |
+  赵叶没有收手。知情人怨气盾已破，残存的执念却让他爆发出最后的力量——暗红色的怨气从他胸口喷涌而出。赵叶咬破拇指，血符脱手飞出，正正贴在他的额心。
+next: ch04_alley_slay_gone
+--- end
+
+--- node
+id: ch04_alley_slay_gone
+type: narration
+source_index: ga-59
+text: |
+  知情人的身形猛地一僵，随即从边缘开始崩解，化作灰白色的碎屑，被巷子里的风吹散。他攥着的那个笔记本虚影，也一起散了。
+next: ch04_alley_slay_toast
+--- end
+
+--- node
+id: ch04_alley_slay_toast
+type: toast
+source_index: ga-60
+notes: 灭杀结算呈现（灵力恢复15 数值层未接；错过临终线索，不阻断主线）。
+text: |
+  灭杀完成：知情人已消散，灵力恢复 15。（错过了他的临终线索）
+next: ch04_alley_slay_flag
+--- end
+
+--- node
+id: ch04_alley_slay_flag
+type: command
+command: set_flag
+params: key=ch04_informed_slain, value=true
+source_index: ga-61
+notes: 灭杀路线标记（战后「第三块石头」对话不显示）。
+next: ch04_alley_aftermath
+--- end
+
+# ---- E. 战后对话 → 跨文件进入安全屋整理线索段 ----
+
+--- node
+id: ch04_alley_aftermath
+type: narration
+source_index: ga-62
+text: |
+  战斗结束后，巷子恢复了平静。张风霆收起刀，走过来。
+next: ch04_alley_zft2
+--- end
+
+--- node
+id: ch04_alley_zft2
+type: other_character
+speaker: zhang_fengting
+source_index: ga-63
+text: |
+  这家伙……是那个失踪的侦探？
+next: ch04_alley_zy6
+--- end
+
+--- node
+id: ch04_alley_zy6
+type: zhao_ye
+delivery: spoken
+source_index: ga-64
+text: |
+  宝聚永杀了他，把他的亡魂驱策成守卫。他在查大雁山的据点。
+next: ch04_alley_stone_gate
+--- end
+
+--- node
+id: ch04_alley_stone_gate
+type: command
+command: condition
+params: flag=ch04_informed_mercy, op=is_true, then=ch04_alley_stone_dialog
+next: ch04_alley_stone_skip
+source_index: ga-65
+notes: 「第三块石头」对话仅超度路线显示（灭杀路线无临终线索）；两路汇合到 ch04_alley_stare。
+--- end
+
+--- node
+id: ch04_alley_stone_dialog
+type: narration
+source_index: ga-66
+text: |
+  周愿安走过来，看着知情人消散的方向，轻声说。
+next: ch04_alley_stone_ya
+--- end
+
+--- node
+id: ch04_alley_stone_ya
+type: other_character
+speaker: zhou_yuanan
+source_index: ga-67
+text: |
+  他最后提到了第三块石头。
+next: ch04_alley_stone_zy
+--- end
+
+--- node
+id: ch04_alley_stone_zy
+type: zhao_ye
+delivery: spoken
+source_index: ga-68
+text: |
+  我知道。灵灵的门票背面也写了——山涧左转，第三块石头下面。
+next: ch04_alley_stare
+--- end
+
+--- node
+id: ch04_alley_stone_skip
+type: narration
+source_index: ga-69
+notes: 灭杀路线：无临终线索，直接汇合（门票存根提示已足够，不阻断主线）。
+text: |
+  周愿安走过来，看了一眼亡魂消散的地方，没有说话。
+next: ch04_alley_stare
+--- end
+
+--- node
+id: ch04_alley_stare
+type: narration
+source_index: ga-70
+text: |
+  三个人对视了一眼。大雁山。必须去了。
+next: ch04_alley_yinyang_off
+--- end
+
+--- node
+id: ch04_alley_yinyang_off
+type: command
+command: set_yinyang
+params: mode=off
+source_index: ga-71
+notes: 战斗结束关闭剧情强制阴阳眼（恢复常态；玩家仍可自主开关）。
+next: ch04_goto_evening
+--- end
+
+--- node
+id: ch04_goto_evening
+type: command
+command: goto
+params: node=ch04_evening_enter
+source_index: ga-72
+notes: 跨文件跳转至安全屋整理线索段（ch04_evening.txt entry=ch04_evening_enter，extern 声明）。
+--- end

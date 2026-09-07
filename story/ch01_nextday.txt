@@ -1,0 +1,797 @@
+# ============================================================================
+# 规范化剧情 TXT —— 第一章·次日下午（第一幕收束段）
+# 来源：docs/story_原始文案_UTF8.txt「五、第二天下午」至第一幕末【主线线索更新】
+#   （人工整理；原始文件不改动）。按统一规格，次日段仍属第一幕（用户决定 #7）。
+# 覆盖：次日醒来 → 便利店（SHOP 占位，不做购买交互，用户决定 #6）→ 花坛偷听
+#   王大妈/卷发女人 → 张风霆搭肩 → 回屋合同谈判 → 外聘合同 document →
+#   主线线索更新 → 第一幕完成 checkpoint + flag + banner → 停在次日出租屋
+#   EXPLORATION 待命（ch01_nextday_idle，第二幕入口预留）。
+# 文本类型：仅 zhao_ye / other_character / narration 三种（统一规格）。
+# source_index 采用 nd-NN（原始文案该段无序号）。
+# ============================================================================
+chapter: ch01
+data_name: Ch01NextDayStoryData
+entry: ch01_nextday_01
+source_file: docs/story_原始文案_UTF8.txt
+extern: ch01_nextday_idle, ch01_act1_end_02, ch02_ride_enter
+
+# ---- A. 次日醒来（场景切换 → 起床旁白） ----
+
+--- node
+id: ch01_nextday_01
+type: command
+command: set_scene
+params: scene=ch01_rental_room_next_day
+source_index: nd-01
+notes: 场景 ch01_rental_room_next_day 与出租屋复用同一场景资源（日间状态，无调查物）。
+next: ch01_nextday_02
+--- end
+
+--- node
+id: ch01_nextday_02
+type: narration
+source_index: nd-01
+text: |
+  赵叶是被饿醒的。
+next: ch01_nextday_03
+--- end
+
+--- node
+id: ch01_nextday_03
+type: narration
+source_index: nd-02
+notes: 原文标注「(os+游戏操作)」；便利店购买交互本轮不做（用户决定 #6），仅旁白推进。[接口：SHOP，未实现]
+text: |
+  他在沙发上坐起来，头发乱得像鸟窝，眼睛半睁半闭地发了会儿呆，然后摸了摸肚子，决定下楼买点吃的。出租屋里只剩半箱过期的饼干和一包受潮的挂面，他实在下不去嘴。
+next: ch01_nextday_04
+--- end
+
+--- node
+id: ch01_nextday_04
+type: narration
+source_index: nd-03
+text: |
+  太阳明晃晃地挂在天上，跟昨晚那个阴森恐怖的世界像是两个平行时空。赵叶眯着眼睛走出楼道口，沿着墙根朝小区门口的便利店走去。
+next: ch01_nextday_05
+--- end
+
+--- node
+id: ch01_nextday_05
+type: narration
+source_index: nd-04
+notes: 便利店购物为占位旁白，不实现商品/货币/限购/商店 UI。[接口：SHOP，未实现]
+text: |
+  便利店买完东西，赵叶付了钱，提着塑料袋往外走。
+next: ch01_nextday_06
+--- end
+
+# ---- B. 花坛偷听（王大妈 × 卷发女人） ----
+
+--- node
+id: ch01_nextday_06
+type: narration
+source_index: nd-05
+text: |
+  刚拐过小区的花坛，他就看见了一个熟悉的身影。王大妈。
+next: ch01_nextday_07
+--- end
+
+--- node
+id: ch01_nextday_07
+type: narration
+source_index: nd-06
+text: |
+  赵叶的脚步骤然停住，整个人像被按下了暂停键。下一秒，他一个转身，贴着花坛的灌木丛蹲了下来，动作之快连塑料袋里的泡面桶都撞在一起发出哐当的响声。
+next: ch01_nextday_08
+--- end
+
+--- node
+id: ch01_nextday_08
+type: zhao_ye
+delivery: thought
+source_index: nd-07
+text: |
+  ……我已经拖了一个月的房租了。
+next: ch01_nextday_09
+--- end
+
+--- node
+id: ch01_nextday_09
+type: narration
+source_index: nd-08
+text: |
+  王大妈是房东。准确地说，是房东的亲妈。真正的房东在深圳打工，把收租的事交给了自己退休在家的老母亲。这位王大妈平时最大的爱好就是坐在小区门口的花坛边上跟人唠嗑，谁家的事都门儿清，谁的房租交没交更是烂熟于心。
+next: ch01_nextday_10
+--- end
+
+--- node
+id: ch01_nextday_10
+type: narration
+source_index: nd-09
+text: |
+  赵叶从灌木丛后面探出半个脑袋，看见王大妈正坐在花坛边的石凳上，手里摇着一把蒲扇，跟旁边一个烫着卷发的中年女人聊得正欢。他打算等她走了再出去。然后他听见了一个名字。
+next: ch01_nextday_11
+--- end
+
+--- node
+id: ch01_nextday_11
+type: other_character
+speaker: wang_dama
+source_index: nd-10
+text: |
+  老周啊，人好，就是命太苦了。
+next: ch01_nextday_12
+--- end
+
+--- node
+id: ch01_nextday_12
+type: narration
+source_index: nd-11
+text: |
+  赵叶的耳朵竖了起来。王大妈摇着蒲扇，叹了口气，继续往下说。
+next: ch01_nextday_13
+--- end
+
+--- node
+id: ch01_nextday_13
+type: other_character
+speaker: wang_dama
+source_index: nd-12
+text: |
+  老婆走得早，闺女留在家里也不知道有没有人照顾。他一个人拉扯闺女，工地上搬砖，一天挣的钱都不够花。
+next: ch01_nextday_14
+--- end
+
+--- node
+id: ch01_nextday_14
+type: other_character
+speaker: unknown_curly_haired_woman
+source_index: nd-13
+text: |
+  他闺女学习好啊，不是市里一中的学生吗？那学习肯定好得不得了啊。等考上大学一毕业，老周不就要享福了。
+next: ch01_nextday_15
+--- end
+
+--- node
+id: ch01_nextday_15
+type: narration
+source_index: nd-14
+text: |
+  王大妈忽然压低了声音，蒲扇也不摇了。
+next: ch01_nextday_16
+--- end
+
+--- node
+id: ch01_nextday_16
+type: other_character
+speaker: wang_dama
+source_index: nd-15
+text: |
+  不是前些月心脏病死了吗。
+next: ch01_nextday_17
+--- end
+
+--- node
+id: ch01_nextday_17
+type: other_character
+speaker: unknown_curly_haired_woman
+source_index: nd-16
+text: |
+  啊！死了！
+next: ch01_nextday_18
+--- end
+
+--- node
+id: ch01_nextday_18
+type: narration
+source_index: nd-17
+text: |
+  「嘘——」王大妈赶紧摆了摆手，左右看了看，声音压得更低了。
+next: ch01_nextday_19
+--- end
+
+--- node
+id: ch01_nextday_19
+type: other_character
+speaker: wang_dama
+source_index: nd-18
+text: |
+  小声点。不知道他闺女咋样了，前些天还有个人来收拾老周留下的东西，应该是亲戚吧。说是让我们别跟他女儿说，孩子高考耽误不得……他自己就学老周每个月给他女儿打生活费。
+next: ch01_nextday_20
+--- end
+
+--- node
+id: ch01_nextday_20
+type: other_character
+speaker: wang_dama
+source_index: nd-19
+text: |
+  人是长的凶了点，还纹着金蛇，但心是好的嘞。
+next: ch01_nextday_21
+--- end
+
+--- node
+id: ch01_nextday_21
+type: narration
+source_index: nd-20
+text: |
+  赵叶蹲在灌木丛后面，一动不动。
+next: ch01_nextday_22
+--- end
+
+--- node
+id: ch01_nextday_22
+type: zhao_ye
+delivery: thought
+source_index: nd-21
+text: |
+  纹着金蛇……这个宝聚永要干什么。他们在替周大伟「尽义务」——给愿安打钱。为什么？周大伟不是他们杀的？还是说……杀了人，养着遗孤，另有所图？
+next: ch01_nextday_clue_payer
+--- end
+
+--- node
+id: ch01_nextday_clue_payer
+type: command
+command: give_clue
+params: clue_id=golden_snake_payer, title=纹着金蛇的付钱人, action=add
+source_index: nd-21
+notes: 偷听产出的线索（占位 toast+flag，正式线索系统接入后替换）。
+next: ch01_nextday_23
+--- end
+
+--- node
+id: ch01_nextday_23
+type: narration
+source_index: nd-22
+text: |
+  他听得太专心，以至于完全没有注意到身后靠近的脚步。
+next: ch01_nextday_24
+--- end
+
+# ---- C. 张风霆街头搭肩 ----
+
+--- node
+id: ch01_nextday_24
+type: narration
+source_index: nd-23
+text: |
+  一只手忽然拍上了他的肩膀。赵叶整个人猛地一弹，差点从灌木丛后面蹦起来。他刷地转过头——一张笑吟吟的脸正凑在他面前。张风霆。
+next: ch01_nextday_25
+--- end
+
+--- node
+id: ch01_nextday_25
+type: other_character
+speaker: zhang_fengting
+source_index: nd-24
+text: |
+  呦呵，几个月不见，在这干见不得人的买卖呢。
+next: ch01_nextday_26
+--- end
+
+--- node
+id: ch01_nextday_26
+type: narration
+source_index: nd-25
+text: |
+  赵叶的心脏还在嗓子眼砰砰跳，脸上的表情却已经冷了下来。他站起身，拍了拍膝盖上的草屑，拎着塑料袋扭头就走。
+next: ch01_nextday_27
+--- end
+
+--- node
+id: ch01_nextday_27
+type: zhao_ye
+delivery: spoken
+source_index: nd-26
+text: |
+  有事吗，没事我走了。
+next: ch01_nextday_28
+--- end
+
+--- node
+id: ch01_nextday_28
+type: other_character
+speaker: zhang_fengting
+source_index: nd-27
+text: |
+  哎哎哎，别别别——我找你真有事！真有事！你走那么快干吗！
+next: ch01_nextday_29
+--- end
+
+--- node
+id: ch01_nextday_29
+type: narration
+source_index: nd-28
+text: |
+  赵叶没理他，步子反而迈得更大了。张风霆一路紧紧跟着他，嘴里还在念叨。
+next: ch01_nextday_30
+--- end
+
+--- node
+id: ch01_nextday_30
+type: other_character
+speaker: zhang_fengting
+source_index: nd-29
+text: |
+  我说你这个人怎么这样啊，老朋友见面，寒暄两句都不行？
+next: ch01_nextday_31
+--- end
+
+--- node
+id: ch01_nextday_31
+type: narration
+source_index: nd-30
+notes: 「队长」二字咬得很重为叙述性说明，并入旁白。
+text: |
+  赵叶头也不回，把「队长」两个字咬得很重。
+next: ch01_nextday_32
+--- end
+
+--- node
+id: ch01_nextday_32
+type: zhao_ye
+delivery: spoken
+source_index: nd-31
+text: |
+  没必要吧，张队长。我已经退队了。不管是你来挽留我，还是组织派你来的，我都不打算接受。
+next: ch01_nextday_33
+--- end
+
+--- node
+id: ch01_nextday_33
+type: narration
+source_index: nd-32
+text: |
+  张风霆张了张嘴，想说什么，又咽了回去。他跟在赵叶身后走了几步，忽然叹了口气，语气软下来。
+next: ch01_nextday_34
+--- end
+
+--- node
+id: ch01_nextday_34
+type: other_character
+speaker: zhang_fengting
+source_index: nd-33
+text: |
+  得得得，你老大行了吧。我这回是外聘你，给你比队内还高的工资——你房租都交不起了，没理由拒绝这个条件吧。
+next: ch01_nextday_35
+--- end
+
+--- node
+id: ch01_nextday_35
+type: narration
+source_index: nd-34
+text: |
+  赵叶的脚步停了。他转过身，看着张风霆的眼睛。那张总是笑嘻嘻的脸上看不出什么破绽，但赵叶注意到他提到「房租」两个字的时候，眼角微微跳了一下。
+next: ch01_nextday_36
+--- end
+
+--- node
+id: ch01_nextday_36
+type: zhao_ye
+delivery: spoken
+source_index: nd-35
+notes: 原文「这不是问句」为叙述性说明，并入下一旁白。
+text: |
+  你调查我。
+next: ch01_nextday_37
+--- end
+
+--- node
+id: ch01_nextday_37
+type: narration
+source_index: nd-36
+text: |
+  这不是问句。张风霆愣了一下，随即打了个哈哈，抬头看天。
+next: ch01_nextday_38
+--- end
+
+--- node
+id: ch01_nextday_38
+type: other_character
+speaker: zhang_fengting
+source_index: nd-37
+text: |
+  呃……哈哈哈，你看这个天都快要下雨了，进屋说，进屋说。
+next: ch01_nextday_39
+--- end
+
+--- node
+id: ch01_nextday_39
+type: narration
+source_index: nd-38
+text: |
+  赵叶顺着他的目光往上看了一眼。天空蓝得透亮，万里无云，太阳晒得人头皮发麻。
+next: ch01_nextday_40
+--- end
+
+--- node
+id: ch01_nextday_40
+type: zhao_ye
+delivery: spoken
+source_index: nd-39
+text: |
+  滚。
+next: ch01_nextday_41
+--- end
+
+--- node
+id: ch01_nextday_41
+type: narration
+source_index: nd-40
+text: |
+  张风霆不等他再开口，一把揽住他的肩膀，连推带拽地把他往楼道里塞。赵叶被他半强制地推回了出租屋。门一开，张风霆就自来熟地挤了进去，目光扫了一圈屋里的陈设——沙发、矮桌、笔记本、烧到底的蜡烛——然后一屁股在沙发上坐了下来。
+next: ch01_nextday_42
+--- end
+
+# ---- D. 回屋·合同谈判 ----
+
+--- node
+id: ch01_nextday_42
+type: narration
+source_index: nd-41
+text: |
+  赵叶把塑料袋放在桌上，靠着墙站着，双手抱胸看着他。
+next: ch01_nextday_43
+--- end
+
+--- node
+id: ch01_nextday_43
+type: zhao_ye
+delivery: spoken
+source_index: nd-42
+text: |
+  说吧。
+next: ch01_nextday_44
+--- end
+
+--- node
+id: ch01_nextday_44
+type: narration
+source_index: nd-43
+text: |
+  张风霆脸上的笑意收了收，换上了一副正经的表情。他从口袋里掏出一张对折的纸，展开，推到矮桌边缘。
+next: ch01_nextday_45
+--- end
+
+--- node
+id: ch01_nextday_45
+type: other_character
+speaker: zhang_fengting
+source_index: nd-44
+notes: 「他比了个手势」为动作说明，并入旁白下一节点前的本节点末尾叙述。
+text: |
+  外聘合同。一个任务，酬金这个数。
+next: ch01_nextday_46
+--- end
+
+--- node
+id: ch01_nextday_46
+type: narration
+source_index: nd-45
+text: |
+  他比了个手势。赵叶看了一眼那个数字，眉梢微微动了一下。确实不少。够交半年房租，还能剩下一大半。他没有去拿那张纸，而是抬起头，直视张风霆的眼睛。
+next: ch01_nextday_47
+--- end
+
+--- node
+id: ch01_nextday_47
+type: narration
+source_index: nd-46
+text: |
+  赵叶的语气忽然变得很平，平得像昨晚周大伟消散前那潭死水。
+next: ch01_nextday_48
+--- end
+
+--- node
+id: ch01_nextday_48
+type: zhao_ye
+delivery: spoken
+source_index: nd-47
+text: |
+  我也不跟你扯皮了。这样吧——你帮我找个人。
+next: ch01_nextday_49
+--- end
+
+--- node
+id: ch01_nextday_49
+type: narration
+source_index: nd-48
+text: |
+  张风霆大手一挥，整个人往沙发靠背上一仰，翘起了二郎腿。
+next: ch01_nextday_50
+--- end
+
+--- node
+id: ch01_nextday_50
+type: other_character
+speaker: zhang_fengting
+source_index: nd-49
+text: |
+  这么简单？没问题！就算地沟里的老鼠我都给你找出来。
+next: ch01_nextday_51
+--- end
+
+--- node
+id: ch01_nextday_51
+type: zhao_ye
+delivery: spoken
+source_index: nd-50
+notes: 原文「赵叶靠着墙，语气平淡」为动作说明，上一旁白已交代站位。
+text: |
+  市一中，高三一班，周愿安。一个女孩。
+next: ch01_nextday_52
+--- end
+
+--- node
+id: ch01_nextday_52
+type: narration
+source_index: nd-51
+text: |
+  「哎呀没问题包在我身上——」张风霆的话说到一半，忽然顿住了。他微微偏过头，眼睛眯了一下，像是在品味这个名字，但很快又恢复了那副吊儿郎当的样子，大手一挥。
+next: ch01_nextday_53
+--- end
+
+--- node
+id: ch01_nextday_53
+type: other_character
+speaker: zhang_fengting
+source_index: nd-52
+text: |
+  哎呀没问题包在我身上——找个学生嘛，明天就给你信儿。
+next: ch01_nextday_54
+--- end
+
+--- node
+id: ch01_nextday_54
+type: narration
+source_index: nd-53
+text: |
+  赵叶没有接话，只是看着他。张风霆被他看得有些不自在，干笑了一声。
+next: ch01_nextday_55
+--- end
+
+--- node
+id: ch01_nextday_55
+type: other_character
+speaker: zhang_fengting
+source_index: nd-54
+text: |
+  怎么，还有啥要求？
+next: ch01_nextday_56
+--- end
+
+--- node
+id: ch01_nextday_56
+type: zhao_ye
+delivery: spoken
+source_index: nd-55
+text: |
+  找人对你来说太简单了。还有，帮我把这个月的房租交一下。
+next: ch01_nextday_57
+--- end
+
+--- node
+id: ch01_nextday_57
+type: narration
+source_index: nd-56
+text: |
+  张风霆脸上那副笑嘻嘻的表情终于出现了一丝裂痕。他张了张嘴，又闭上，喉结上下滚动了一下。那只翘起来的二郎腿慢慢放了下来，手指在膝盖上敲了两下，然后长长地吐出一口气，像是把什么话硬生生咽了回去。
+next: ch01_nextday_58
+--- end
+
+--- node
+id: ch01_nextday_58
+type: other_character
+speaker: zhang_fengting
+source_index: nd-57
+text: |
+  ……我就知道。
+next: ch01_nextday_59
+--- end
+
+--- node
+id: ch01_nextday_59
+type: narration
+source_index: nd-58
+text: |
+  张风霆用力抹了一把脸，从沙发上站起来，走到窗边，又走回来，最后停在赵叶面前，伸出食指点了点他的胸口。
+next: ch01_nextday_60
+--- end
+
+--- node
+id: ch01_nextday_60
+type: other_character
+speaker: zhang_fengting
+source_index: nd-59
+text: |
+  你这个人，一点亏都不吃。
+next: ch01_nextday_61
+--- end
+
+--- node
+id: ch01_nextday_61
+type: narration
+source_index: nd-60
+text: |
+  赵叶没动。张风霆认命似的从口袋里掏出手机，划拉了两下。
+next: ch01_nextday_62
+--- end
+
+--- node
+id: ch01_nextday_62
+type: other_character
+speaker: zhang_fengting
+source_index: nd-61
+text: |
+  得。王大妈是吧？哪个王大妈？门口花坛边上摇蒲扇那个？
+next: ch01_nextday_63
+--- end
+
+--- node
+id: ch01_nextday_63
+type: zhao_ye
+delivery: spoken
+source_index: nd-62
+text: |
+  你知道得挺清楚。
+next: ch01_nextday_64
+--- end
+
+--- node
+id: ch01_nextday_64
+type: other_character
+speaker: zhang_fengting
+source_index: nd-63
+text: |
+  废话，来之前把你周围的情况都摸透了。房租我给你交三个月。任务完成之后，酬金里直接扣。
+next: ch01_nextday_65
+--- end
+
+--- node
+id: ch01_nextday_65
+type: narration
+source_index: nd-64
+notes: 「一边说一边往外走，走到门口又回头看了一眼」为动作说明，并入本旁白。
+text: |
+  张风霆一边说一边往外走，走到门口又回头看了一眼赵叶。赵叶终于露出进门以来的第一个表情——嘴角微微弯了一下，幅度很小，转瞬即逝。
+next: ch01_nextday_66
+--- end
+
+--- node
+id: ch01_nextday_66
+type: zhao_ye
+delivery: spoken
+source_index: nd-65
+text: |
+  成交。
+next: ch01_nextday_67
+--- end
+
+--- node
+id: ch01_nextday_67
+type: narration
+source_index: nd-66
+text: |
+  张风霆骂骂咧咧地出去了，脚步声在楼道里回荡了一阵，然后被一声沉闷的关门声截断。
+next: ch01_nextday_68
+--- end
+
+# ---- E. 合同阅读与收束 ----
+
+--- node
+id: ch01_nextday_68
+type: narration
+source_index: nd-67
+text: |
+  赵叶放下窗帘，在沙发上坐下来。他把张风霆留在矮桌上的那张外聘合同拿起来，从头到尾看了一遍。条款很干净，没有藏着掖着的地方。酬金数字写在最下面，后面跟着张风霆龙飞凤舞的签名。
+next: ch01_nextday_contract_doc
+--- end
+
+--- node
+id: ch01_nextday_contract_doc
+type: command
+command: document
+params: doc_id=waipin_contract, title=外聘合同, body=任务内容只有一行字——「协助第三队完成市一中异常事件调查」。
+source_index: nd-68
+notes: 合同单页文档（PHONE_DOCUMENT 接口）。任务地点：市一中。
+next: ch01_nextday_69
+--- end
+
+--- node
+id: ch01_nextday_69
+type: narration
+source_index: nd-69
+text: |
+  市一中。赵叶的手指在那几个字上轻轻敲了敲。他把合同放下，盯着天花板上那道细长的裂缝。
+next: ch01_nextday_70
+--- end
+
+--- node
+id: ch01_nextday_70
+type: zhao_ye
+delivery: thought
+source_index: nd-70
+text: |
+  市一中。周愿安的学校。张风霆来找我，不是巧合。他接了这个任务，然后来找我。他知道我在找周愿安。或者——组织知道。行疆旅社从来没有真正放过我。
+next: ch01_nextday_clue_contract
+--- end
+
+--- node
+id: ch01_nextday_clue_contract
+type: command
+command: give_clue
+params: clue_id=zhang_contract, title=张风霆的外聘合同, action=add
+source_index: nd-71
+notes: 原文【主线线索更新】：合同任务地点正是市一中；他与行疆旅社的关系比表现出来的更复杂；这次「合作」或许另有目的。（占位 toast+flag）
+next: ch01_nextday_complete_flag
+--- end
+
+--- node
+id: ch01_nextday_complete_flag
+type: command
+command: set_flag
+params: key=ch01_act1_complete, value=true
+source_index: nd-71
+notes: 章节完成 flag（用户决定 #7）；第二幕入口可据此判断。
+next: ch01_nextday_complete_cp
+--- end
+
+--- node
+id: ch01_nextday_complete_cp
+type: command
+command: checkpoint
+source_index: nd-71
+notes: 「第一幕完成」检查点（自动存档 auto 槽）：第二幕失败回退的安全锚点。
+next: ch01_nextday_complete_banner
+--- end
+
+--- node
+id: ch01_nextday_complete_banner
+type: banner
+source_index: nd-71
+text: |
+  第一幕·完 —— 周家父女
+next: ch01_nextday_end
+--- end
+
+--- node
+id: ch01_nextday_end
+type: command
+command: end
+params: mode=state, state=EXPLORATION
+source_index: nd-71
+notes: 不回主菜单（用户决定 #7）：停在次日出租屋 EXPLORATION 待命（ch01_nextday_idle 由 current_scene=ch01_rental_room_next_day 解析）。第二幕从这里进入前往市一中的剧情。
+--- end
+
+# ---- 次日待命节点（EXPLORATION 内嵌对话；第二幕入口） ----
+# 由 end→EXPLORATION 后经 OfficialStoryData.IDLE_NODES 解析进入；
+# 纯文字选项（内嵌对话不支持覆盖层，不放 document/phone）。
+# opt_go_school 经 enter_state STORY(terminal) 切入第二幕全屏剧情（ch02_ride_enter）。
+
+--- node
+id: ch01_nextday_idle
+type: choice
+source_index: nd-72
+choices: |
+  opt_go_school | 动身前往市一中（第二幕） | ch01_nextday_go_school
+  opt_look      | 环顾这间出租屋           | ch01_nextday_look
+notes: 第一幕完成后的常驻待命。opt_go_school 进入第二幕主线；opt_look 留在屋内待命。
+--- end
+
+--- node
+id: ch01_nextday_go_school
+type: command
+command: enter_state
+params: state=STORY, node=ch02_ride_enter, terminal=true
+source_index: nd-72
+notes: 旧格式 enterState terminal 语义：结束次日待命内嵌对话并切换 STORY，播放第二幕开场（ch02_ride_enter 在 ch02_ride.txt）。
+--- end
+
+--- node
+id: ch01_nextday_look
+type: narration
+source_index: nd-72
+text: |
+  沙发、矮桌、合拢的笔记本、烧到底的蜡烛。阳光从窗帘的缝隙里挤进来，落在地板上一条一条的。和昨晚相比，这里像是另一个世界。
+next: ch01_nextday_idle
+--- end
