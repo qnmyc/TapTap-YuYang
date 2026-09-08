@@ -93,8 +93,8 @@ function HandleUpdate(eventType, eventData)
     if phase_ == 1 then
         local safe = app_:GetUI():GetSafePanel()
         local book = safe:FindById("loreBook")
-        check(book ~= nil and book.props.width == 900 and book.props.height == 520,
-            "世界观弹窗小于游戏画面")
+        check(book ~= nil and book.props.width == "73.4635%" and book.props.height == "97.4074%",
+            "世界观书本按美术预览比例定位")
         check(safe:FindById("lorePrevious") ~= nil and safe:FindById("loreNext") ~= nil,
             "上一页与下一页按钮已挂载")
         local state = app_:GetStates():GetState("LORE")
@@ -112,8 +112,8 @@ function HandleUpdate(eventType, eventData)
     elseif phase_ == 3 then
         local safe = app_:GetUI():GetSafePanel()
         local book = safe:FindById("reasoningBook")
-        check(book ~= nil and book.props.width == 1040 and book.props.height == 600,
-            "线索推理弹窗同步缩小并保留游戏画面")
+        check(book ~= nil and book.props.width == "73.4635%" and book.props.height == "97.4074%",
+            "线索推理书本按美术预览比例定位")
         app_:GetStates():GetState("REASONING"):OnKeyDown(KEY_ESCAPE)
         print(string.format("[LoreBookTest] 结果：%d 项通过，%d 项失败", pass_, fail_))
         if engine then engine:Exit() end

@@ -5,11 +5,13 @@
 -- ============================================================================
 
 local InventoryModel = require("Core/InventoryModel")
+local ArchiveProgress = require("Core/ArchiveProgress")
 
 local GameSession = {}
 GameSession.__index = GameSession
 
 ---@class GameSession
+---@field archiveRevision integer 运行时收录刷新版本（不写入存档）
 ---@field saveVersion number
 ---@field currentState string 玩法子状态（STORY/INVESTIGATION/...），不是 IN_GAME
 ---@field currentStoryNode string|nil
@@ -72,6 +74,7 @@ function GameSession:Reset()
     self.maxSp = 100
     self.sp = 100
     self.flags = {}
+    self.archiveRevision = 0
     self.investigatedTargets = {}
     self.readDialogues = {}
     self.dialogueHistory = {}
@@ -97,14 +100,16 @@ end
 ---@param key string
 ---@param value boolean
 function GameSession:SetFlag(key, value)
-    self.flags[key] = value ~= false
+    self:SetFlagValue(key, value ~= false)
 end
 
 --- 设置 flag 原始值（支持 boolean / number / string，剧情 condition 数值比较用）
 ---@param key string
 ---@param value any
 function GameSession:SetFlagValue(key, value)
+    if self.flags[key] ~= value then self.archiveRevision = (self.archiveRevision or 0) + 1 end
     self.flags[key] = value
+    ArchiveProgress.Sync(self)
 end
 
 --- 读取 flag 原始值（未设置返回 nil）
@@ -129,6 +134,7 @@ end
 function GameSession:MarkTargetInvestigated(targetId)
     if not self:IsTargetInvestigated(targetId) then
         table.insert(self.investigatedTargets, targetId)
+        ArchiveProgress.Sync(self)
     end
 end
 
@@ -303,6 +309,7 @@ function GameSession:RestoreFromSaveData(data)
     self.inventoryVersion = type(data.inventoryVersion) == "number"
         and data.inventoryVersion or InventoryModel.INVENTORY_SAVE_VERSION
     self.currentBattle = type(data.currentBattle) == "table" and data.currentBattle or nil
+    ArchiveProgress.Sync(self) -- 兼容旧存档中仅有调查记录或剧情旗标的收录进度。
     return true, nil
 end
 

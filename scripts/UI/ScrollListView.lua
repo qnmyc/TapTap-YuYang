@@ -24,9 +24,9 @@ local UI = require("urhox-libs/UI")
 local Display = require("Core/Display")
 local InputDebug = require("Core/InputDebug")
 
+---@class ScrollListView
 local ScrollListView = {}
 ScrollListView.__index = ScrollListView
----@class ScrollListView
 
 -- 统一配置（拖动判定阈值单位为屏幕像素）
 ScrollListView.CONFIG = {
@@ -50,6 +50,11 @@ ScrollListView.CONFIG = {
 ---@return ScrollListView
 function ScrollListView.New(opts)
     local self = setmetatable({}, ScrollListView)
+    self:init(opts)
+    return self
+end
+
+function ScrollListView:init(opts)
     self.itemHeight_ = opts.itemHeight or 56
     self.itemGap_ = opts.itemGap or 6
     self.cols_ = opts.cols or 1
@@ -202,6 +207,21 @@ function ScrollListView:SetItemLayout(itemHeight, gap)
         self.content_:SetStyle({ gap = self.itemGap_ })
     end
     self:RebuildCells()
+    self:ApplyScroll()
+end
+
+-- Resize existing row widgets together with hit-test metrics; do not recreate input listeners.
+function ScrollListView:SetGridMetrics(itemHeight, rowGap, colGap)
+    local oldStride = self.itemHeight_ + self.itemGap_
+    local scrollRows = oldStride > 0 and self.scrollY_ / oldStride or 0
+    self.itemHeight_, self.itemGap_, self.colGap_ = itemHeight, rowGap, colGap
+    if self.content_ then
+        self.content_:SetStyle({ gap=rowGap, right=0 })
+        for _,row in ipairs(self.content_:GetChildren()) do
+            row:SetStyle({height=itemHeight,gap=colGap})
+        end
+    end
+    self.scrollY_ = scrollRows * (itemHeight + rowGap)
     self:ApplyScroll()
 end
 

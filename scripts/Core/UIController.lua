@@ -36,20 +36,13 @@ end
 function UIController:Init()
     UI.Init({
         theme = "default-dark",
-        -- 全局正文使用朝華標題A；开始页书脊选项额外注册 seal 篆书字体。
+        -- 全局及开始页标题统一使用朝華標題A。
         fonts = {
             {
                 family = "sans",
                 weights = {
                     normal = "Fonts/ChaoHuaTitleA.ttf",
                     bold = "Fonts/ChaoHuaTitleA.ttf",
-                },
-            },
-            {
-                family = "seal",
-                weights = {
-                    normal = "Fonts/JFZSKSealScript_V3.ttf",
-                    bold = "Fonts/JFZSKSealScript_V3.ttf",
                 },
             },
         },

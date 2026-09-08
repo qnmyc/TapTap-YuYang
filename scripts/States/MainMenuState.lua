@@ -147,7 +147,7 @@ local function CreateSpineButton(id, hotspot, textBox, imagePath, label, onClick
                 children = {
                     UI.Label {
                         text = VerticalText(label),
-                        fontFamily = "seal",
+                        fontFamily = "sans",
                         fontSize = SPINE_FONT_SIZE,
                         fontWeight = "bold",
                         fontColor = CREAM,

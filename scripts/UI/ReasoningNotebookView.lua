@@ -1,14 +1,20 @@
 -- ============================================================================
--- ReasoningNotebookView：无美术资产的双页线索簿。
--- 左页普通线索，右页溯魂记忆；案件、选择端点、连线与反馈统一收到底栏。
--- 两页均使用 ScrollListView，支持触摸拖动和鼠标滚轮。
+-- ReasoningNotebookView：按用户分层素材定位的双页线索簿。
+-- 左页普通线索，右页溯魂记忆；左侧控制栏保留案件选择和关联反馈。
+-- 记录按美术便签位置分页，详情单独覆盖显示。
 -- ============================================================================
 
 local UI = require("urhox-libs/UI")
-local ScrollListView = require("UI/ScrollListView")
+local Art = require("UI/ArchiveBookArt")
 local Registry = require("Data/StoryRegistry")
 
 ---@class ReasoningNotebookView
+---@field archiveRevision_ integer|nil
+---@field cardSlots_ any[]
+---@field spread_ integer
+---@field pageCounter_ any
+---@field previousButton_ any
+---@field nextButton_ any
 ---@field host table
 ---@field app table
 ---@field model_ ClueNotebookModel
@@ -60,11 +66,6 @@ local COLORS = {
     gold = { 205, 165, 88, 255 },
 }
 
--- 保留四周游戏画面：线索簿是覆盖弹窗，不再接近整屏尺寸。
-local BOOK_W, BOOK_H = 1040, 600
-local PAGE_W = 496
-local BODY_H, LIST_H = 390, 332
-local CELL_H, CELL_GAP = 62, 7
 local DOUBLE_TAP_FRAMES = 22
 
 ---@param host table ReasoningState
@@ -102,197 +103,139 @@ function ReasoningNotebookView.New(host, model)
     self.lastTapFrame_ = -100
     self.lastFeedback_ = "先选择案件，再点击当前案件池中的记录作为连线端点。"
     self.feedbackOk_ = true
+    self.spread_ = 1
+    self.cardSlots_ = {}
     return self
 end
 
 ---@return Widget
 function ReasoningNotebookView:Build()
-    local header = self:BuildHeader()
-    local chapterBar = self:BuildChapterBar()
-    local leftPage = self:BuildPage("clue")
-    local rightPage = self:BuildPage("soul")
-    local footer = self:BuildFooter()
-
-    local body = UI.Panel {
-        width = "100%", height = BODY_H, flexShrink = 0,
-        flexDirection = "row", gap = 8, pointerEvents = "box-none",
-        children = { leftPage, rightPage },
+    self.root_ = Art.Build("reasoningRoot","reasoning_notes.png")
+    self.root_:AddChild(Art.Place(Art.Label("观察线索",22),1190,205,550,110))
+    self.root_:AddChild(Art.Place(Art.Label("溯魂记忆",22),2620,215,550,110))
+    local slots = {
+        {"clue",1623,571,756,325}, {"clue",1152,1152,880,175}, {"clue",1692,1593,654,280},
+        {"soul",2955,599,670,202}, {"soul",2594,1067,670,235},
     }
-    local book = UI.Panel {
-        id = "reasoningBook", width = BOOK_W, height = BOOK_H,
-        padding = 12, gap = 8, flexDirection = "column",
-        backgroundColor = COLORS.cover, borderRadius = 14,
-        borderWidth = 2, borderColor = COLORS.coverBorder,
-        pointerEvents = "auto", children = { header, chapterBar, body, footer },
-    }
-    self.detailLayer_ = self:BuildDetailLayer()
-    self.root_ = UI.Panel {
-        id = "reasoningRoot", position = "absolute",
-        left = 0, top = 0, right = 0, bottom = 0,
-        backgroundColor = COLORS.dim, justifyContent = "center", alignItems = "center",
-        pointerEvents = "auto", children = { book, self.detailLayer_ },
-    }
+    for _,slot in ipairs(slots) do
+        local kind=slot[1]
+        local card = Art.Label("",17)
+        card:SetStyle({textAlign="center",verticalAlign="middle",maxLines=4})
+        local index=#self.cardSlots_+1
+        local panel=UI.Panel {id="reasoningCard"..index,padding=10,justifyContent="center",
+            backgroundColor={0,0,0,0},borderWidth=0,pointerEvents="auto",children={card},
+            onClick=function()
+                local entry=self.cardSlots_[index]
+                if not self:IsDetailOpen() and entry.itemIndex then self:OnItemTap(kind,entry.itemIndex) end
+            end}
+        self.cardSlots_[index]={root=panel,title=card,kind=kind}
+        self.root_:AddChild(Art.Place(panel,slot[2],slot[3],slot[4],slot[5]))
+    end
+    self.countLabel_=Art.Label("",14)
+    self.caseTitle_=Art.Label("",18)
+    self.caseSubtitle_=Art.Label("",13)
+    self.progressText_=Art.Label("",14)
+    self.progressFill_=UI.Panel {height=3,width="0%",backgroundColor=COLORS.gold}
+    self.selectionText_=Art.Label("",14)
+    self.feedback_=Art.Label("",13)
+    local title=Art.Label("线索推理",28)
+    ---@type any[]
+    local children={title,self.countLabel_,Art.Label("章节",14)}
+    local chapterRow=UI.Panel {flexDirection="row",flexWrap="wrap",gap=5}
+    children[#children+1]=chapterRow
+    for i,chapter in ipairs(self.model_:GetChapters()) do
+        local button=Art.Button("reasoningChapter"..i,chapter.label,function() self:SelectChapter(chapter.id) end)
+        self.chapterButtons_[i]=button
+        button:SetStyle({width="47%",height=30,fontSize=13})
+        chapterRow:AddChild(button)
+    end
+    children[#children+1]=Art.Label("推理案件",14)
+    local caseRow=UI.Panel {flexDirection="row",flexWrap="wrap",gap=5}
+    children[#children+1]=caseRow
+    for i,caseDef in ipairs(self.model_:GetCases()) do
+        local button=Art.Button("reasoningCase"..i,"第"..caseDef.chapter.."幕",function() self:SelectCase(i) end)
+        self.caseButtons_[i]=button
+        button:SetStyle({width="30%",height=30,fontSize=13})
+        caseRow:AddChild(button)
+    end
+    for _,widget in ipairs({self.caseTitle_,self.caseSubtitle_,self.progressText_,
+        self.progressFill_,self.selectionText_,self.feedback_}) do children[#children+1]=widget end
+    children[#children+1]=Art.Label("单击选择 · 双击详情",13)
+    children[#children+1]=Art.Button("reasoningClear","清空选择",function()
+        self.model_:ClearSelection(); self:RefreshAll()
+    end)
+    children[#children+1]=Art.Button("reasoningSubmit","关联线索",function() self:Submit() end)
+    children[#children+1]=Art.Button("reasoningClose","返回探索",function() self:RequestClose() end)
+    for _,widget in ipairs(children) do
+        if widget.SetFontColor then widget:SetFontColor({240,224,196,255}) end
+    end
+    self.root_:AddChild(Art.Place(UI.ScrollView {scrollY=true,showScrollbar=true,
+        children={UI.Panel {width="100%",padding=12,gap=9,children=children}}},55,80,840,1990))
+    self.pageCounter_=Art.Label("",15)
+    self.root_:AddChild(Art.Place(self.pageCounter_,2680,1830,850,85))
+    self.previousButton_=Art.Button("reasoningPrevious","上一页",function() self:TurnPage(-1) end)
+    self.nextButton_=Art.Button("reasoningNext","下一页",function() self:TurnPage(1) end)
+    self.root_:AddChild(Art.Place(self.previousButton_,1190,1980,310,105))
+    self.root_:AddChild(Art.Place(self.nextButton_,3260,1980,330,105))
+    self.detailLayer_=self:BuildDetailLayer()
+    self.root_:AddChild(self.detailLayer_)
     self:RefreshAll()
     return self.root_
 end
 
-function ReasoningNotebookView:BuildHeader()
-    self.countLabel_ = UI.Label { text="", fontSize=13, fontColor={220,205,176,255}, pointerEvents="none" }
-    return UI.Panel {
-        width="100%", height=46, flexShrink=0, flexDirection="row", alignItems="center", gap=12,
-        pointerEvents="box-none", children={
-            UI.Label { text="因果簿 · 线索推理", fontSize=24, fontWeight="bold", fontColor={248,231,190,255}, pointerEvents="none" },
-            UI.Label { text="左页为证据 · 右页为溯魂", fontSize=13, fontColor={190,169,139,255}, pointerEvents="none" },
-            UI.Panel { flexGrow=1, pointerEvents="none" },
-            self.countLabel_,
-            UI.Button { id="reasoningClose", text="返回", width=88, height=36, fontSize=14,
-                onClick=function() self:RequestClose() end },
-        },
-    }
+function ReasoningNotebookView:TurnPage(delta)
+    self.spread_=math.max(1,math.min(self:GetSpreadCount(),self.spread_+delta))
+    self.lastTapId_=nil
+    self:RefreshAll()
 end
 
-function ReasoningNotebookView:BuildChapterBar()
-    ---@type Widget[]
-    local children = {
-        UI.Label { text="剧情索引", width=70, fontSize=13, fontWeight="bold", fontColor={224,204,166,255}, pointerEvents="none" },
-    }
-    for i, chapter in ipairs(self.model_:GetChapters()) do
-        local button = UI.Button { id="reasoningChapter" .. tostring(i), text=chapter.label,
-            width=92, height=32, fontSize=13, onClick=function() self:SelectChapter(chapter.id) end }
-        self.chapterButtons_[i] = button
-        children[#children + 1] = button
+function ReasoningNotebookView:GetSpreadCount()
+    return math.max(1,math.ceil(#self.leftItems_/3),math.ceil(#self.rightItems_/2))
+end
+
+function ReasoningNotebookView:BindCards()
+    self.spread_=math.min(self.spread_,self:GetSpreadCount())
+    local offsets={clue=0,soul=0}
+    for _,cell in ipairs(self.cardSlots_) do
+        local kind=cell.kind
+        offsets[kind]=offsets[kind]+1
+        local count=kind=="clue" and 3 or 2
+        local itemIndex=(self.spread_-1)*count+offsets[kind]
+        local items=kind=="clue" and self.leftItems_ or self.rightItems_
+        local item=items[itemIndex]
+        cell.itemIndex=item and itemIndex or nil
+        cell.title:SetText(not item and "暂无记录" or (item.unlocked and item.title or "尚未解锁"))
+        cell.title:SetFontColor(item and item.unlocked and Art.INK or COLORS.lock)
+        cell.root:SetStyle({borderWidth=item and item.selected and 2 or 0,
+            borderColor=COLORS.selected,backgroundColor=item and item.selected
+                and {176,50,46,35} or {0,0,0,0}})
     end
-    children[#children + 1] = UI.Panel { flexGrow=1, pointerEvents="none" }
-    children[#children + 1] = UI.Label { text="案件", width=38, fontSize=12, fontWeight="bold",
-        fontColor={224,204,166,255}, pointerEvents="none" }
-    for i, rawCase in ipairs(self.model_:GetCases()) do
-        ---@type any
-        local caseDef = rawCase
-        local button = UI.Button { id="reasoningCase" .. tostring(i), text="第" .. tostring(caseDef.chapter) .. "幕",
-            width=92, height=32, fontSize=12, onClick=function() self:SelectCase(i) end }
-        self.caseButtons_[i] = button
-        children[#children + 1] = button
-    end
-    return UI.Panel { width="100%", height=38, flexShrink=0, flexDirection="row", alignItems="center", gap=8,
-        paddingHorizontal=8, pointerEvents="box-none", children=children }
+    self.pageCounter_:SetText(string.format("第 %d / %d 页",self.spread_,self:GetSpreadCount()))
+    self.previousButton_:SetDisabled(self.spread_<=1)
+    self.nextButton_:SetDisabled(self.spread_>=self:GetSpreadCount())
 end
 
----@param kind string
-function ReasoningNotebookView:BuildPage(kind)
-    local isSoul = kind == "soul"
-    local wrap = UI.Panel { width=PAGE_W, height=BODY_H, position="relative", flexShrink=0,
-        backgroundColor=isSoul and COLORS.paperAlt or COLORS.paper, borderRadius=8,
-        borderWidth=1, borderColor={142,124,96,255}, pointerEvents="box-none" }
-    local title = UI.Label { text=isSoul and "溯魂 · 生前残忆" or "线索 · 调查记录",
-        position="absolute", left=16, top=12, fontSize=18, fontWeight="bold",
-        fontColor=isSoul and COLORS.soul or COLORS.clue, pointerEvents="none" }
-    local hint = UI.Label { text=isSoul and "按显现次序排列" or "按剧情取得次序排列",
-        position="absolute", right=16, top=16, fontSize=11, fontColor=COLORS.inkSoft, pointerEvents="none" }
-    wrap:AddChild(title); wrap:AddChild(hint)
-    ---@type any
-    local list = ScrollListView.New({ cols=1, itemHeight=CELL_H, itemGap=CELL_GAP,
-        left=10, top=48, width=PAGE_W - 20, height=LIST_H, parent=wrap,
-        emptyText=isSoul and "本幕没有溯魂记录" or "本幕没有调查线索",
-        buildCell=function() return self:BuildCell(isSoul) end,
-        bindCell=function(cell, index, data) self:BindCell(cell, index, data, isSoul) end,
-        onItemTap=function(index) self:OnItemTap(kind, index) end,
-    })
-    wrap:AddChild(list:Build())
-    if isSoul then self.rightList_ = list else self.leftList_ = list end
-    return wrap
-end
-
-function ReasoningNotebookView:BuildCell(isSoul)
-    -- 卡片只显示题目标题；来源与摘要保留到双击弹出的详情页，单击专用于多选。
-    local title = UI.Label { text="", fontSize=15, fontWeight="bold", maxLines=1, fontColor=COLORS.ink, pointerEvents="none" }
-    local root = UI.Panel { alignItems="center", paddingHorizontal=14, paddingVertical=10,
-        backgroundColor={235,226,204,255}, borderRadius=6, borderWidth=2,
-        borderColor={170,151,117,180}, pointerEvents="box-none", children={ title } }
-    return { root=root, title=title, isSoul=isSoul }
-end
-
-function ReasoningNotebookView:BindCell(cell, index, data, isSoul)
-    local locked = not data.unlocked
-    local selected = data.selected
-    cell.title:SetText(locked and (isSoul and "残忆尚未显现" or "线索尚未获得") or data.title)
-    cell.title:SetStyle({ fontColor=locked and COLORS.lock or COLORS.ink })
-    cell.root:SetStyle({
-        backgroundColor=selected and COLORS.selectedBg or (locked and {205,199,184,180} or {235,226,204,255}),
-        borderColor=selected and COLORS.selected or (locked and {155,148,134,150} or {170,151,117,180}),
-    })
-end
-
---- 底部统一承载案件状态、多选结果与关联动作，双页中间不再放功能栏。
-function ReasoningNotebookView:BuildFooter()
-    self.caseTitle_ = UI.Label { text="", fontSize=15, fontWeight="bold", maxLines=1,
-        fontColor={248,231,190,255}, pointerEvents="none" }
-    self.caseSubtitle_ = UI.Label { text="", fontSize=11, maxLines=1,
-        fontColor={199,180,151,255}, pointerEvents="none" }
-    self.progressText_ = UI.Label { text="", fontSize=12, fontWeight="bold",
-        fontColor={235,216,178,255}, pointerEvents="none" }
-    self.progressFill_ = UI.Panel { width="0%", height=5, backgroundColor=COLORS.gold,
-        borderRadius=3, pointerEvents="none" }
-    self.selectionText_ = UI.Label { text="", fontSize=12, maxLines=1,
-        fontColor={242,218,184,255}, pointerEvents="none" }
-    self.feedback_ = UI.Label { text="", fontSize=11, maxLines=1,
-        fontColor={210,220,205,255}, pointerEvents="none" }
-
-    return UI.Panel { width="100%", height=76, flexShrink=0, flexDirection="row", alignItems="center", gap=8,
-        paddingHorizontal=10, paddingVertical=7, backgroundColor=COLORS.spine, borderRadius=8,
-        borderWidth=1, borderColor={126,83,61,255}, pointerEvents="box-none", children={
-            UI.Panel { width=270, flexShrink=0, gap=3, flexDirection="column", pointerEvents="none", children={
-                self.caseTitle_, self.caseSubtitle_,
-                UI.Panel { width="100%", height=5, backgroundColor={38,27,25,255}, borderRadius=3,
-                    pointerEvents="none", children={self.progressFill_} },
-            } },
-            UI.Panel { flexGrow=1, flexBasis=0, gap=4, flexDirection="column", pointerEvents="none", children={
-                self.selectionText_, self.feedback_,
-                UI.Label { text="单击多选 · 双击详情", fontSize=10,
-                    fontColor={171,153,129,255}, pointerEvents="none" },
-            } },
-            self.progressText_,
-            UI.Button { id="reasoningClear", text="清空", width=68, height=36, fontSize=13,
-                onClick=function() self.model_:ClearSelection(); self.lastFeedback_="已清空端点"; self.feedbackOk_=true; self:RefreshAll() end },
-            UI.Button { id="reasoningSubmit", text="关联线索", variant="primary", width=132, height=40, fontSize=15,
-                onClick=function() self:Submit() end },
-        } }
-end
-
---- 独立详情页：仅通过双击条目打开，不把摘要挤在列表或中央推理面板。
 function ReasoningNotebookView:BuildDetailLayer()
-    self.detailPageKicker_ = UI.Label { text="", fontSize=15, fontWeight="bold",
-        fontColor=COLORS.clue, pointerEvents="none" }
-    self.detailPageTitle_ = UI.Label { text="", fontSize=23, fontWeight="bold", maxLines=2,
-        fontColor=COLORS.ink, pointerEvents="none" }
-    self.detailPageSource_ = UI.Label { text="", fontSize=13, maxLines=1,
-        fontColor=COLORS.inkSoft, pointerEvents="none" }
-    self.detailPageText_ = UI.Label { text="", width="100%", fontSize=16, maxLines=10, lineHeight=1.45,
-        whiteSpace="normal", wordBreak="break-word",
-        fontColor=COLORS.ink, pointerEvents="none" }
-    return UI.Panel { id="reasoningDetailLayer", position="absolute", left=0, top=0, right=0, bottom=0,
-        backgroundColor={0,0,0,180}, justifyContent="center", alignItems="center", visible=false,
-        pointerEvents="auto", children={
-            UI.Panel { width=760, minHeight=420, padding=28, gap=14, flexDirection="column",
-                backgroundColor=COLORS.paper, borderRadius=12, borderWidth=2, borderColor=COLORS.coverBorder,
-                pointerEvents="auto", children={
-                    UI.Panel { width="100%", flexDirection="row", alignItems="center", pointerEvents="box-none", children={
-                        self.detailPageKicker_,
-                        UI.Panel { flexGrow=1, pointerEvents="none" },
-                        UI.Button { id="reasoningDetailClose", text="返回线索簿", width=118, height=36, fontSize=13,
-                            onClick=function() self:CloseDetail() end },
-                    } },
-                    UI.Panel { width="100%", height=1, backgroundColor={170,151,117,180}, pointerEvents="none" },
-                    self.detailPageTitle_, self.detailPageSource_,
-                    UI.Panel { width="100%", minHeight=190, padding=18, backgroundColor={239,230,210,255},
-                        borderRadius=8, borderWidth=1, borderColor={182,161,123,200}, pointerEvents="none",
-                        children={self.detailPageText_} },
-                    UI.Label { text="提示：返回后可继续单击多选，并在笔记本底部点击“关联线索”。", fontSize=12,
-                        fontColor=COLORS.inkSoft, pointerEvents="none" },
-                } },
-        } }
+    local root=Art.Build("reasoningDetailLayer","detail_marks.png")
+    root.props.onClick=function() end -- 吞掉详情空白区域的兜底点击，阻止穿透。
+    root:SetVisible(false)
+    self.detailPageKicker_=Art.Label("",24)
+    self.detailPageTitle_=Art.Label("",24)
+    self.detailPageSource_=Art.Label("",18)
+    self.detailPageText_=Art.Label("",20)
+    self.detailPageText_:SetStyle({lineHeight=1.6})
+    root:AddChild(Art.Place(self.detailPageKicker_,1160,230,520,350))
+    root:AddChild(Art.Place(self.detailPageTitle_,2530,230,550,350))
+    root:AddChild(Art.Place(self.detailPageSource_,1135,800,1170,600))
+    root:AddChild(Art.Place(UI.ScrollView {scrollY=true,showScrollbar=true,
+        children={self.detailPageText_}},2510,770,1190,1040))
+    root:AddChild(Art.Place(Art.Button("reasoningDetailClose","返回线索簿",
+        function() self:CloseDetail() end),1200,1980,380,105))
+    return root
 end
 
 function ReasoningNotebookView:SelectChapter(chapter)
+    self.spread_ = 1
     self.model_:SetChapter(chapter)
     self.lastFeedback_ = "已按剧情幕筛选；条目内部顺序保持不变。"
     self.feedbackOk_ = true
@@ -300,6 +243,7 @@ function ReasoningNotebookView:SelectChapter(chapter)
 end
 
 function ReasoningNotebookView:SelectCase(index)
+    self.spread_ = 1
     self.model_:SetCaseIndex(index)
     local caseDef = self.model_:GetCase()
     self.model_:SetChapter(caseDef.chapter)
@@ -376,8 +320,7 @@ end
 function ReasoningNotebookView:RefreshAll()
     self.leftItems_ = self.model_:GetEntries("clue")
     self.rightItems_ = self.model_:GetEntries("soul")
-    if self.leftList_ then self.leftList_:SetItems(self.leftItems_) end
-    if self.rightList_ then self.rightList_:SetItems(self.rightItems_) end
+    self:BindCards()
     local unlocked, total = self.model_:GetUnlockedCounts()
     if self.countLabel_ then self.countLabel_:SetText(string.format("已记录 %d / %d", unlocked, total)) end
 
@@ -412,7 +355,7 @@ function ReasoningNotebookView:RefreshAll()
         self.selectionText_:SetText("已选：" .. table.concat(names, "  +  "))
     end
     self.feedback_:SetText(self.lastFeedback_)
-    self.feedback_:SetStyle({ fontColor=self.feedbackOk_ and {187,222,195,255} or {244,157,147,255} })
+    self.feedback_:SetStyle({ fontColor=self.feedbackOk_ and {230,220,190,255} or {244,157,147,255} })
 end
 
 function ReasoningNotebookView:RequestClose()
@@ -428,6 +371,11 @@ end
 
 function ReasoningNotebookView:Update(dt)
     self.frame_ = self.frame_ + 1
+    local revision=self.model_.session_.archiveRevision or 0
+    if self.archiveRevision_~=revision then
+        self.archiveRevision_=revision
+        self:RefreshAll()
+    end
     if self.leftList_ then self.leftList_:UpdateLayout() end
     if self.rightList_ then self.rightList_:UpdateLayout() end
 end

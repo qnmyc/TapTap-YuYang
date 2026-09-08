@@ -216,6 +216,8 @@ M.scenes = {
     -- 场景5：楼外空地。场景5.png 仅为合成效果参考，运行时使用 1-6.png。
     ch01_building_yard = {
         title = "楼外空地",
+        entry_node = "ch01_yard_enter",
+        entry_once_flag = "ch01_yard_sealed_done",
         size = { w = 1290, h = 790 },
         palette = { 165, 145, 88, 255 },
         spawns = {
@@ -245,7 +247,11 @@ M.scenes = {
         -- 到最右边继续向右移动，原路回到场景3最左侧。
         edge_exits = {
             { id = "edge_back_to_mailbox", edge = "right",
+              blocked_if_flag = "ch01_yard_sealed_done",
               to_scene = "ch01_mailbox_landing", spawn_id = "from_yard" },
+            { id = "edge_to_carport", edge = "left",
+              required_flag = "ch01_yard_sealed_done",
+              node = "ch01_yard_to_carport" },
         },
     },
     ch01_abandoned_carport = {
@@ -253,13 +259,13 @@ M.scenes = {
         -- 场景6：4800x2700 原画布整体适配探索框；透明图层裁切后仍按原坐标复位。
         size = { w = 1290, h = 790 },
         palette = { 150, 100, 190, 255 },
-        spawns = { enter = { 323, 673 } }, -- 车棚入口（原图约 1200,2300）
+        spawns = { enter = { 323, 673 }, ladder = { 390, 460 } },
         show_markers = false,
         art = {
             directory = "image/OptimizedScenes/scene6/",
             source_size = { w = 4800, h = 2700 },
             fit_to_viewport = true,
-            -- 5.png 是折断前的完整梯子；自由探索发生在梯子断裂后，改用 6.png。
+            -- 完整梯子与断梯按剧情进度切换。
             -- 12.png 是合成稿中的红眼标注，13/2601 及最后三张均为预览合成图，
             -- 不作为运行时图层。调查标记统一复用项目红色眼睛素材。
             layers = {
@@ -270,7 +276,9 @@ M.scenes = {
                 { file = "2064.png", depth_y = 700,  x = 1718, y = 434,  w = 115,  h = 38 },
                 { file = "10.png",   depth_y = 990,  x = 1125, y = 940,  w = 1817, h = 49 },
                 { file = "3.png",    depth_y = 1127, x = 2864, y = 687,  w = 609,  h = 440 },
-                { file = "6.png",    depth_y = 1083, x = 1075, y = 868,  w = 535,  h = 215 },
+                { file = "5.png", depth_y = 1083, hidden_if_flag = "ch01_ladder_broken" },
+                { file = "6.png",    depth_y = 1083, x = 1075, y = 868,  w = 535,  h = 215,
+                  visible_if_flag = "ch01_ladder_broken" },
                 { file = "11.png",   depth_y = 1288, x = 1948, y = 706,  w = 910,  h = 582 },
                 { file = "8.png",    depth_y = 1460, x = 1674, y = 727,  w = 1980, h = 733 },
                 { file = "9.png",    depth_y = 2437, x = 3265, y = 1332, w = 380,  h = 1105 },
@@ -278,6 +286,7 @@ M.scenes = {
                 { file = "2602.png", depth_y = 740,  x = 2184, y = 310,  w = 1462, h = 426,
                   visibility = "yinyang_only" },
                 { file = "2603.png", depth_y = 1090, x = 1075, y = 778,  w = 535,  h = 305,
+                  visible_if_flag = "ch01_ladder_broken",
                   visibility = "yinyang_only" },
             },
         },
@@ -294,6 +303,7 @@ M.scenes = {
             -- 12.png 中五个标记的位置分别对应断梯、烟头、自行车、纸箱、工具架；
             -- marker 坐标按原画布换算，并全部复用统一红眼图标。
             shed_ladder = { x = 390, y = 410, radius = 145, priority = 5,
+                visible_if_flag = "ch01_ladder_broken",
                 marker_x = 381, marker_y = 235,
                 marker_image = "image/Assets/探索标记/红色眼睛.png", marker_w = 42, marker_h = 30 },
             shed_cig = { x = 586, y = 630, radius = 135, priority = 6,
@@ -314,10 +324,8 @@ M.scenes = {
                 marker_image = "image/Assets/探索标记/红色眼睛.png", marker_w = 42, marker_h = 30 },
             -- 与断梯共享同一视觉位置，但交互中心略向左错开，避免两个候选热区重叠。
             shed_shadow = { x = 315, y = 410, radius = 145, priority = 8,
+                visible_if_flag = "ch01_ladder_broken",
                 marker_x = 376, marker_y = 249,
-                marker_image = "image/Assets/探索标记/红色眼睛.png", marker_w = 42, marker_h = 30 },
-            shed_scrap = { x = 477, y = 410, radius = 145, priority = 1,
-                marker_x = 477, marker_y = 133,
                 marker_image = "image/Assets/探索标记/红色眼睛.png", marker_w = 42, marker_h = 30 },
         },
         npcs = {
@@ -328,7 +336,54 @@ M.scenes = {
         },
         -- 收束为剧情驱动（五问完成 topic_menu 自动汇合→匿名短信→回家）；
         -- 无自由出口（避免绕过五问门控产生第二收束路径）。
-        exits = {},
+        exits = {
+            { id = "ladder_up", label = "爬上夹层", x = 390, y = 410, radius = 40,
+              auto_enter = true, auto_direction = "up", auto_width = 65,
+              wait_for_dialogue = true,
+              node = "ch01_ladder_search", spawn_id = "enter",
+              enabled_if = { all = {
+                  { flag = "ch01_ladder_unlocked", op = "is_true" },
+                  { flag = "ch01_ladder_broken", op = "not_exists" },
+              } } },
+        },
+    },
+    ch01_carport_loft = {
+        title = "车棚夹层", size = { w = 1290, h = 790 },
+        palette = { 150, 100, 190, 255 }, show_markers = false,
+        spawns = { enter = { 645, 720 } },
+        art = {
+            directory = "image/CarportLoft/", source_size = { w = 3840, h = 2160 },
+            fit_to_viewport = true,
+            layers = {
+                { file = "1.png", depth_y = 0 },
+                { file = "2.png", depth_y = 100 },
+                { file = "4.png", depth_y = 200 },
+                { file = "6.png", depth_y = 200 },
+                { file = "场景7.png", depth_y = 200 },
+                { file = "5.png", depth_y = 210, visible_if_flag = "ch01_loft_box_open" },
+                { file = "3.png", depth_y = 220, visible_if_flag = "ch01_loft_box_open",
+                  hidden_if_flag = "ch01_loft_scrap_taken" },
+            },
+        },
+        walk_bounds_source = { minX = 180, maxX = 3650, minY = 1830, maxY = 2080 },
+        items = {
+            loft_left = { x = 240, y = 670, radius = 170, marker_x = 230, marker_y = 520,
+                marker_image = "image/Assets/探索标记/红色眼睛.png" },
+            loft_middle = { x = 630, y = 670, radius = 170, marker_x = 630, marker_y = 520,
+                marker_image = "image/Assets/探索标记/红色眼睛.png" },
+            loft_right = { x = 1010, y = 670, radius = 170, marker_x = 1010, marker_y = 520,
+                marker_image = "image/Assets/探索标记/红色眼睛.png" },
+            shed_scrap = { x = 410, y = 670, radius = 130, priority = 1,
+                marker_x = 410, marker_y = 600, visible_if_flag = "ch01_loft_box_open",
+                hidden_if_flag = "ch01_loft_scrap_taken",
+                marker_image = "image/Assets/探索标记/红色眼睛.png" },
+        },
+        exits = {
+            { id = "ladder_down", label = "下梯", x = 645, y = 756, radius = 24,
+              auto_enter = true, auto_direction = "down", auto_width = 90,
+              wait_for_dialogue = true,
+              node = "ch01_loft_descend", spawn_id = "ladder" },
+        },
     },
     ch01_safehouse = {
         title = "安全屋",

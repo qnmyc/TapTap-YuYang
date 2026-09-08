@@ -14,6 +14,26 @@ M.ENTRY_NODE = "ch01_corr_enter"
 
 M.nodes = {}
 
+M.nodes["ch01_yard_enter"] = {
+    id = "ch01_yard_enter",
+    cmds = { { type = "enter_state", state = "STORY", node = "ch01_shed_sealed", terminal = true } },
+}
+M.nodes["ch01_yard_ready"] = {
+    id = "ch01_yard_ready",
+    cmds = {
+        { type = "set_flag", key = "ch01_yard_sealed_done", value = true },
+        { type = "goto", node = "ch01_yard_idle" },
+    },
+}
+M.nodes["ch01_yard_idle"] = {
+    id = "ch01_yard_idle",
+    cmds = { { type = "end", mode = "state", state = "EXPLORATION" } },
+}
+M.nodes["ch01_yard_to_carport"] = {
+    id = "ch01_yard_to_carport",
+    cmds = { { type = "enter_state", state = "STORY", node = "ch01_shed_approach", terminal = true } },
+}
+
 M.nodes["ch01_corr_enter"] = {
     cmds = {
             {
@@ -677,6 +697,7 @@ M.nodes["ch01_shed_close_yy"] = {
 
 M.nodes["ch01_shed_sealed"] = {
     cmds = {
+            { type = "set_scene", scene = "ch01_building_yard" },
             {
                 text = "赵叶向左右两边的车里钻去，却被无形的东西堵住。除了通往车棚的那一条通道，其余方向都像坠上了一堵不存在的墙。",
                 type = "narration",
@@ -692,7 +713,7 @@ M.nodes["ch01_shed_sealed"] = {
 M.nodes["ch01_shed_sealed_scene"] = {
     cmds = {
             {
-                scene = "ch01_abandoned_carport",
+                scene = "ch01_building_yard",
                 type = "set_scene",
             },
             {
@@ -740,7 +761,7 @@ M.nodes["ch01_shed_shadow_look_02"] = {
                 type = "thought",
             },
             {
-                node = "ch01_shed_approach",
+                node = "ch01_yard_ready",
                 type = "goto",
             },
         },
@@ -749,6 +770,7 @@ M.nodes["ch01_shed_shadow_look_02"] = {
 
 M.nodes["ch01_shed_approach"] = {
     cmds = {
+            { type = "set_scene", scene = "ch01_abandoned_carport" },
             {
                 text = "赵叶硬着头皮朝废车棚走去。废车棚的阴影里，那团黑影逐渐清晰——是一个掉了半张脸的阴魂。穿着旧工作服，上面印着模糊的字样：「涉川市第三建筑工程队」。胸口的布料被什么东西撕裂了，露出下面灰白色的、不再起伏的皮肤。",
                 type = "narration",

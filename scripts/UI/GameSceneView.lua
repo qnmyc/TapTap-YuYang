@@ -559,6 +559,8 @@ function GameSceneView:CreateStoryItem(id, def, pos, palette)
         kind = "item",
         id = id,
         data = def,
+        visible_if_flag = pos.visible_if_flag,
+        hidden_if_flag = pos.hidden_if_flag,
         x = pos.x,
         y = pos.y,
         radius = pos.radius or SceneData.DEFAULT_INTERACT_RADIUS,
@@ -907,6 +909,8 @@ function GameSceneView:BuildSceneArt(sceneId)
         self.artVisibility_[#self.artVisibility_ + 1] = {
             widget = widget,
             visibility = layer.visibility,
+            visible_if_flag = layer.visible_if_flag,
+            hidden_if_flag = layer.hidden_if_flag,
         }
     end
 end
@@ -1019,10 +1023,13 @@ function GameSceneView:RefreshStoryItems(session)
     local yyActive = self.yinyang_ and self.yinyang_:IsActive() or false
     for _, layer in ipairs(self.artVisibility_) do
         local visible = layer.visibility ~= "yinyang_only" or yyActive
+        visible = visible and (not layer.visible_if_flag or session:GetFlag(layer.visible_if_flag))
+            and (not layer.hidden_if_flag or not session:GetFlag(layer.hidden_if_flag))
         layer.widget:SetVisible(visible)
     end
     for _, item in ipairs(self.storyItems_) do
-        item.inScene = true
+        item.inScene = (not item.visible_if_flag or session:GetFlag(item.visible_if_flag))
+            and (not item.hidden_if_flag or not session:GetFlag(item.hidden_if_flag))
         item.yyActive = yyActive
         -- yyVisible 由注册回调维护；未注册（无 yinyang_）时按模式推断
         if not self.yinyang_ then
@@ -1105,8 +1112,8 @@ function GameSceneView:HitTestStoryItem(safeX, safeY, safeRect)
     local half = GameSceneView.STORY_ITEM_SIZE * 0.5 * 1.5
     for _, it in ipairs(self.storyItems_) do
         if it.visible and it.investigable then
-            local dx = safeX - (it.x - camX)
-            local dy = safeY - (it.y - camY)
+            local dx = safeX - ((it.markerX or it.x) - camX)
+            local dy = safeY - ((it.markerY or it.y) - camY)
             if math.abs(dx) <= half and math.abs(dy) <= half then
                 return it
             end

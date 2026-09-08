@@ -506,10 +506,47 @@ next: ch01_shed_sealed
 --- end
 
 --- node
+id: ch01_yard_enter
+type: command
+command: enter_state
+params: state=STORY, node=ch01_shed_sealed, terminal=true
+--- end
+
+--- node
+id: ch01_yard_ready
+type: command
+command: set_flag
+params: key=ch01_yard_sealed_done, value=true
+next: ch01_yard_idle
+--- end
+
+--- node
+id: ch01_yard_idle
+type: command
+command: end
+params: mode=state, state=EXPLORATION
+--- end
+
+--- node
+id: ch01_yard_to_carport
+type: command
+command: enter_state
+params: state=STORY, node=ch01_shed_approach, terminal=true
+--- end
+
+--- node
 id: ch01_shed_sealed
+type: command
+command: set_scene
+params: scene=ch01_building_yard
+next: ch01_yard_sealed_line
+--- end
+
+--- node
+id: ch01_yard_sealed_line
 type: narration
 source_index: 48
-notes: 【自由探索——所有出路】：除车棚外全部封死。场景切换到车棚区域。
+notes: 场景5楼外空地：除车棚外全部封死。
 text: |
   赵叶向左右两边的车里钻去，却被无形的东西堵住。除了通往车棚的那一条通道，其余方向都像坠上了一堵不存在的墙。
 next: ch01_shed_sealed_scene
@@ -519,7 +556,7 @@ next: ch01_shed_sealed_scene
 id: ch01_shed_sealed_scene
 type: command
 command: set_scene
-params: scene=ch01_abandoned_carport
+params: scene=ch01_building_yard
 source_index: 48
 next: ch01_shed_sealed_02
 --- end
@@ -552,13 +589,21 @@ speaker: zhao_ye
 source_index: 51
 text: |
   看来是专门冲我来的。
-next: ch01_shed_approach
+next: ch01_yard_ready
 --- end
 
 # ---- 序号52-67：接近车棚 → 周大伟对话 ----
 
 --- node
 id: ch01_shed_approach
+type: command
+command: set_scene
+params: scene=ch01_abandoned_carport
+next: ch01_carport_approach_line
+--- end
+
+--- node
+id: ch01_carport_approach_line
 type: narration
 source_index: 52
 notes: 原文（再次开启阴阳眼）实现为 set_yinyang on（下一节点），此处先铺画面。

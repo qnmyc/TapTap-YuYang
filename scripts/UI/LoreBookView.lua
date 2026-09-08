@@ -1,11 +1,13 @@
 -- ============================================================================
 -- LoreBookView：功能菜单中的世界观双页弹窗。
--- 弹窗刻意小于游戏画面；每一页只承载一个条目，标题与正文分行显示。
+-- 按 3840×2160 美术预览定位；每页承载一个条目，标题与正文分区显示。
 -- ============================================================================
 
 local UI = require("urhox-libs/UI")
+local Art = require("UI/ArchiveBookArt")
 
 ---@class LoreBookView
+---@field archiveRevision_ integer|nil
 ---@field host table
 ---@field app table
 ---@field model_ LoreBookModel
@@ -37,9 +39,6 @@ local COLORS = {
     locked = { 131, 125, 115, 255 },
 }
 
-local BOOK_W, BOOK_H = 900, 520
-local PAGE_W, PAGE_H = 424, 374
-
 ---@param host table LoreState
 ---@param model LoreBookModel
 ---@return LoreBookView
@@ -67,51 +66,24 @@ end
 
 ---@return Widget
 function LoreBookView:Build()
-    self.unlockedCount_ = UI.Label {
-        text = "", fontSize = 13, fontColor = { 220, 204, 176, 255 }, pointerEvents = "none",
-    }
-    local header = UI.Panel {
-        width = "100%", height = 44, flexShrink = 0, flexDirection = "row", alignItems = "center",
-        pointerEvents = "box-none", children = {
-            UI.Label { text = "世界观", fontSize = 24, fontWeight = "bold",
-                fontColor = { 247, 230, 191, 255 }, pointerEvents = "none" },
-            UI.Panel { flexGrow = 1, pointerEvents = "none" },
-            self.unlockedCount_,
-            UI.Button { id = "loreClose", text = "返回", width = 82, height = 34,
-                marginLeft = 14, onClick = function() self:RequestClose() end },
-        },
-    }
-
-    local leftPage = self:BuildPage(true)
-    local rightPage = self:BuildPage(false)
-    local pages = UI.Panel {
-        width = "100%", height = PAGE_H, flexShrink = 0, flexDirection = "row", gap = 14,
-        justifyContent = "center", pointerEvents = "box-none", children = { leftPage, rightPage },
-    }
-
-    self.previousButton_ = UI.Button { id = "lorePrevious", text = "上一页", width = 104, height = 38,
-        onClick = function() self:Previous() end }
-    self.nextButton_ = UI.Button { id = "loreNext", text = "下一页", width = 104, height = 38,
-        onClick = function() self:Next() end }
-    self.counter_ = UI.Label { text = "", width = 170, textAlign = "center", fontSize = 13,
-        fontColor = { 231, 214, 182, 255 }, pointerEvents = "none" }
-    local footer = UI.Panel {
-        width = "100%", height = 50, flexShrink = 0, flexDirection = "row", alignItems = "center",
-        justifyContent = "center", gap = 18, pointerEvents = "box-none",
-        children = { self.previousButton_, self.counter_, self.nextButton_ },
-    }
-
-    local book = UI.Panel {
-        id = "loreBook", width = BOOK_W, height = BOOK_H, padding = 16, gap = 10,
-        flexDirection = "column", backgroundColor = COLORS.cover, borderRadius = 14,
-        borderWidth = 2, borderColor = COLORS.coverBorder, pointerEvents = "auto",
-        children = { header, pages, footer },
-    }
-    self.root_ = UI.Panel {
-        id = "loreRoot", position = "absolute", left = 0, top = 0, right = 0, bottom = 0,
-        backgroundColor = COLORS.dim, justifyContent = "center", alignItems = "center",
-        pointerEvents = "auto", children = { book },
-    }
+    self.root_ = Art.Build("loreRoot", "lore_pages.png")
+    self.root_:AddChild(self:BuildPage(true))
+    self.root_:AddChild(self:BuildPage(false))
+    self.unlockedCount_ = Art.Label("",16)
+    self.unlockedCount_:SetStyle({fontColor={240,223,188,255}})
+    self.counter_ = Art.Label("",16)
+    self.counter_:SetStyle({fontColor={240,223,188,255}})
+    self.previousButton_ = Art.Button("lorePrevious","上一页",function() self:Previous() end)
+    self.nextButton_ = Art.Button("loreNext","下一页",function() self:Next() end)
+    local heading = Art.Label("世界知识",30)
+    heading:SetStyle({fontColor={240,223,188,255}})
+    self.root_:AddChild(Art.Place(UI.Panel {padding=12,gap=18,children={
+        heading,self.unlockedCount_,self.counter_,
+        Art.Button("loreClose","返回探索",function() self:RequestClose() end),
+    }},70,140,820,820))
+    -- Colored tabs in the cover are independent navigation hit targets.
+    self.root_:AddChild(Art.Place(self.previousButton_,1190,1980,310,105))
+    self.root_:AddChild(Art.Place(self.nextButton_,3260,1980,330,105))
     self:Refresh()
     return self.root_
 end
@@ -119,33 +91,26 @@ end
 ---@param isLeft boolean
 ---@return Widget
 function LoreBookView:BuildPage(isLeft)
-    local title = UI.Label { text = "", fontSize = 21, fontWeight = "bold", maxLines = 1,
-        textAlign = "center", fontColor = COLORS.ink, pointerEvents = "none" }
-    local content = UI.Label { text = "", width = "100%", fontSize = 15, lineHeight = 1.55,
-        whiteSpace = "normal", wordBreak = "break-word", maxLines = 12,
-        fontColor = COLORS.ink, pointerEvents = "none" }
-    local pageNo = UI.Label { text = "", fontSize = 11, textAlign = "center",
-        fontColor = COLORS.inkSoft, pointerEvents = "none" }
+    local x = isLeft and 1125 or 2498
+    local title = Art.Label("",22)
+    title:SetStyle({textAlign="center",verticalAlign="middle",maxLines=4})
+    local content = Art.Label("",20)
+    content:SetStyle({lineHeight=1.65})
+    local pageNo = Art.Label("",13)
+    pageNo:SetStyle({textAlign="center"})
     if isLeft then
-        self.leftTitle_, self.leftContent_, self.leftPageNo_ = title, content, pageNo
+        self.leftTitle_,self.leftContent_,self.leftPageNo_ = title,content,pageNo
     else
-        self.rightTitle_, self.rightContent_, self.rightPageNo_ = title, content, pageNo
+        self.rightTitle_,self.rightContent_,self.rightPageNo_ = title,content,pageNo
     end
-    return UI.Panel {
-        width = PAGE_W, height = PAGE_H, flexShrink = 0, padding = 20, gap = 13,
-        flexDirection = "column", backgroundColor = isLeft and COLORS.paper or COLORS.paperAlt,
-        borderRadius = 8, borderWidth = 1, borderColor = { 153, 133, 102, 255 },
-        pointerEvents = "none", children = {
-            -- 标题独占一行；正文从分隔线下方开始。
-            UI.Panel { width = "100%", height = 44, justifyContent = "center",
-                pointerEvents = "none", children = { title } },
-            UI.Panel { width = "100%", height = 1, backgroundColor = { 167, 145, 109, 190 },
-                pointerEvents = "none" },
-            UI.Panel { width = "100%", flexGrow = 1, paddingTop = 4,
-                pointerEvents = "none", children = { content } },
-            pageNo,
-        },
-    }
+    local page = UI.Panel {position="absolute",left=0,top=0,right=0,bottom=0,pointerEvents="box-none"}
+    page:AddChild(Art.Place(title,x+25,155,560,510))
+    -- A bounded scroll area keeps long entries readable at small resolutions.
+    local scroll = UI.ScrollView {scrollX=false,scrollY=true,showScrollbar=true,
+        flexDirection="column",padding=8,children={content}}
+    page:AddChild(Art.Place(scroll,x,760,1200,1060))
+    page:AddChild(Art.Place(pageNo,x,1850,1200,65))
+    return page
 end
 
 ---@param item table|nil
@@ -208,6 +173,11 @@ end
 ---@param dt number
 function LoreBookView:Update(dt)
     self.frame_ = self.frame_ + 1
+    local revision=self.model_.session_.archiveRevision or 0
+    if self.archiveRevision_~=revision then
+        self.archiveRevision_=revision
+        self:Refresh()
+    end
 end
 
 function LoreBookView:Destroy()

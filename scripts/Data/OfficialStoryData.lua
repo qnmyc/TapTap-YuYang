@@ -36,7 +36,9 @@ local IDLE_NODES = {
     ch01_rental_room = "ch01_room_idle",
     ch01_apartment_corridor = "ch01_corr_idle",
     ch01_mailbox_landing = "ch01_corr_idle",
+    ch01_building_yard = "ch01_yard_idle",
     ch01_abandoned_carport = "ch01_shed_idle",
+    ch01_carport_loft = "ch01_loft_idle",
     ch01_safehouse = "ch01_room_idle",            -- 安全屋复用出租屋（无调查物）
     ch01_rental_room_next_day = "ch01_nextday_idle", -- 次日待命（第二幕入口预留）
     ch02_school_campus = "ch02_campus_idle",      -- 市一中校园自由探索待命
@@ -57,6 +59,9 @@ for chapter, modules in pairs(CHAPTER_MODULES) do
         local path = "Data/" .. moduleName
         local ok, mod = pcall(require, path)
         if ok and type(mod) == "table" and type(mod.nodes) == "table" then
+            if moduleName == "Ch01CorridorStoryData" then
+                require("Data/Ch01LoftIntegration").Apply(mod)
+            end
             StoryRunner.RegisterDataSource(mod)
             if not M.entry[chapter] and mod.ENTRY_NODE then
                 M.entry[chapter] = mod.ENTRY_NODE
@@ -97,6 +102,9 @@ function M.ResolveIdleNode(session)
     local scene = StoryRegistry.ResolveScene(session:GetFlagValue("current_scene"))
     if type(scene) ~= "string" then
         return nil
+    end
+    if scene == "ch01_abandoned_carport" and not session:GetFlag("ch01_ladder_broken") then
+        return "ch01_shed_wait_ladder"
     end
     if IDLE_NODES[scene] == "ch01_room_idle" and session:GetFlag("ch01_room_choice_done") then
         return "ch01_room_quiet"

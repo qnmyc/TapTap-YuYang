@@ -349,7 +349,7 @@ function ExplorationState:TryAutoExit(sceneView)
 
     for _, exit in ipairs(sceneView:GetExits()) do
         local data = exit.data or {}
-        if data.auto_enter then
+        if data.auto_enter and not (data.wait_for_dialogue and self.storyActive_) then
             local direction = data.auto_direction
             local movingForward = (direction == "up" and moveY < -0.05)
                 or (direction == "down" and moveY > 0.05)
@@ -364,7 +364,9 @@ function ExplorationState:TryAutoExit(sceneView)
             else
                 aligned = dy <= (data.auto_width or radius * 0.5) and dx <= radius
             end
-            if movingForward and aligned then
+            local enabled = not data.enabled_if
+                or self.app:GetStory():EvalCondition(data.enabled_if, session)
+            if movingForward and aligned and enabled then
                 self.edgeTransitionScene_ = sceneId
                 if self.storyActive_ then
                     self:EndDialogue()
@@ -401,16 +403,29 @@ function ExplorationState:TryEdgeTransition(sceneView)
                 and controller.x <= controller.bounds.minX + epsilon)
             or (edgeExit.edge == "right" and moveX > 0.05
                 and controller.x >= controller.bounds.maxX - epsilon)
-        if reached and edgeExit.to_scene then
+        local allowed = (not edgeExit.required_flag or session:GetFlag(edgeExit.required_flag))
+            and (not edgeExit.blocked_if_flag or not session:GetFlag(edgeExit.blocked_if_flag))
+        if reached and allowed and (edgeExit.to_scene or edgeExit.node) then
             self.edgeTransitionScene_ = sceneId
             if self.storyActive_ then
                 self:EndDialogue()
             end
-            session:SetFlagValue("current_scene", Registry.ResolveScene(edgeExit.to_scene))
+            if edgeExit.to_scene then
+                session:SetFlagValue("current_scene", Registry.ResolveScene(edgeExit.to_scene))
+            end
             if edgeExit.spawn_id then
                 sceneView:SetNextSpawn(edgeExit.spawn_id)
             end
             controller:ClearInput()
+            local destination = edgeExit.to_scene and SceneData.Get(edgeExit.to_scene)
+            local entryNode = edgeExit.node
+            if destination and destination.entry_node
+                and not session:GetFlag(destination.entry_once_flag) then
+                entryNode = destination.entry_node
+            end
+            if entryNode then
+                self:BeginDialogue(entryNode)
+            end
             print("[EXPLORATION] 边缘切换: " .. tostring(edgeExit.id)
                 .. " → " .. tostring(edgeExit.to_scene))
             return true
@@ -851,6 +866,10 @@ end
 ---@param item table 场景视图调查物运行时项
 function ExplorationState:InvestigateItem(item)
     local session = self.app:GetSession()
+    if self.storyActive_ and session
+        and session:GetFlagValue("current_scene") == "ch01_carport_loft" then
+        return
+    end
     local investigated = session and session:IsTargetInvestigated(item.id)
     local nodeId = investigated and item.data.repeat_node or item.data.first_node
 

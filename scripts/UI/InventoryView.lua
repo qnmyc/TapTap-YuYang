@@ -5,12 +5,13 @@
 -- ============================================================================
 
 local UI = require("urhox-libs/UI")
+local Art = require("UI/ArchiveBookArt")
 local ScrollListView = require("UI/ScrollListView")
 local InventoryModel = require("Core/InventoryModel")
 
+---@class InventoryView
 local InventoryView = {}
 InventoryView.__index = InventoryView
----@class InventoryView
 
 -- assets/ 是资源根，运行时从 image/ 开始引用。
 local ASSET_DIR = "image/Assets/Inventory/"
@@ -29,8 +30,8 @@ local COLORS = {
     pale = { 228, 230, 236, 255 },
     empty = { 41, 91, 91, 120 },
     selected = { 239, 202, 116, 255 },
-    detailText = { 29, 32, 44, 255 },
-    detailSub = { 66, 70, 83, 235 },
+    detailText = { 239, 237, 229, 255 },
+    detailSub = { 215, 215, 222, 255 },
 }
 
 local ICON_TEXT = {
@@ -56,24 +57,29 @@ local LIST_WIDTH = 632
 ---@return InventoryView
 function InventoryView.New(host, model)
     local self = setmetatable({}, InventoryView)
+    self:init(host, model)
+    return self
+end
+
+function InventoryView:init(host, model)
     self.host = host
     self.app = host.app
     self.model_ = model
     ---@type Widget|nil
     self.root_ = nil
-    ---@type ScrollListView|nil
+    ---@type any
     self.list_ = nil
-    ---@type Widget|nil
+    ---@type Label|nil
     self.capacityLabel_ = nil
     ---@type Widget|nil
     self.detailLayer_ = nil
-    ---@type Widget|nil
+    ---@type Label|nil
     self.detailName_ = nil
-    ---@type Widget|nil
+    ---@type Label|nil
     self.detailDesc_ = nil
-    ---@type Widget|nil
+    ---@type Label|nil
     self.detailCount_ = nil
-    ---@type Widget|nil
+    ---@type Label|nil
     self.detailIcon_ = nil
     ---@type any[]
     self.items_ = {}
@@ -115,8 +121,8 @@ function InventoryView:Build()
 
     local listWrap = UI.Panel {
         id = "invListWrap",
-        width = LIST_WIDTH,
-        height = LIST_HEIGHT,
+        width = "100%",
+        height = "100%",
         flexShrink = 0,
         position = "relative",
         overflow = "hidden",
@@ -130,8 +136,8 @@ function InventoryView:Build()
         itemGap = ROW_GAP,
         left = 0,
         top = 0,
-        width = LIST_WIDTH,
-        height = LIST_HEIGHT,
+        width = "100%",
+        height = "100%",
         parent = listWrap,
         emptyText = "背包是空的",
         buildCell = function()
@@ -147,16 +153,9 @@ function InventoryView:Build()
     listWrap:AddChild(self.list_:Build())
 
     local detailPanel = self:BuildDetailPanel()
-    listWrap:SetStyle({
-        position = "absolute",
-        left = "9.9%",
-        top = "11.3%",
-    })
-    detailPanel:SetStyle({
-        position = "absolute",
-        left = "62.7%",
-        top = "9.4%",
-    })
+    Art.Place(listWrap,383,242,1872,1727)
+    self.listWrap_ = listWrap
+    Art.Place(detailPanel,2408,203,1041,1821)
 
     local closeLayer = UI.Panel {
         position = "absolute",
@@ -168,8 +167,9 @@ function InventoryView:Build()
                 text = "",
                 position = "absolute",
                 right = "1.2%",
-                top = "1.0%",
+                top = "2.0%",
                 width = "7.1%",
+                height = "12.4%",
                 aspectRatio = 273 / 268,
                 minWidth = 0,
                 minHeight = 0,
@@ -181,7 +181,7 @@ function InventoryView:Build()
                 hoverBackgroundColor = { 255, 255, 255, 24 },
                 pressedBackgroundColor = { 0, 0, 0, 28 },
                 borderWidth = 0,
-                borderRadius = 8,
+                borderRadius = 0,
                 boxShadow = false,
                 onClick = function()
                     self:RequestClose()
@@ -197,9 +197,8 @@ function InventoryView:Build()
         overflow = "hidden",
         pointerEvents = "auto",
         children = {
-            FullscreenArt(ASSET.white),
             FullscreenArt(ASSET.red),
-            FullscreenArt(ASSET.board),
+            Art.Art("inventoryBoard",ASSET.board,103,65,3658,2045),
             listWrap,
             detailPanel,
             closeLayer,
@@ -273,9 +272,9 @@ end
 ---@param data table|nil
 function InventoryView:BindCell(cell, index, data)
     if not data or data.empty then
-        cell.root:SetStyle({ opacity = 0.55, borderWidth = 0, borderColor = { 0, 0, 0, 0 } })
+        cell.root:SetStyle({ opacity = 1, borderWidth = 0, borderColor = { 0, 0, 0, 0 } })
         cell.icon:SetText("")
-        cell.name:SetText(string.format("%02d", index))
+        cell.name:SetText("")
         cell.name:SetStyle({ fontColor = COLORS.empty })
         cell.count:SetText("")
         return
@@ -321,7 +320,9 @@ function InventoryView:BuildDetailPanel()
         lineHeight = 1.45,
         fontColor = COLORS.detailSub,
         textAlign = "left",
-        maxLines = 7,
+        whiteSpace = "normal",
+        wordBreak = "break-word",
+        maxLines = 10,
         pointerEvents = "none",
     }
     self.detailCount_ = UI.Label {
@@ -344,7 +345,7 @@ function InventoryView:BuildDetailPanel()
         children = {
             UI.Panel {
                 width = "100%",
-                height = "48%",
+                height = "40%",
                 justifyContent = "center",
                 alignItems = "center",
                 pointerEvents = "none",
@@ -408,7 +409,7 @@ function InventoryView:BuildDetailPanel()
             },
             UI.Panel {
                 position = "absolute",
-                left = 0, top = 0, right = 0, bottom = 0,
+                left = "4.0%", top = "2.4%", width = "91.8%", height = "95.8%",
                 backgroundImage = ASSET.detailFrame,
                 backgroundFit = "fill",
                 pointerEvents = "none",
@@ -510,7 +511,12 @@ end
 ---@param dt number
 function InventoryView:Update(dt)
     self.frame_ = self.frame_ + 1
-    if self.list_ then
+    if self.list_ and self.listWrap_ then
+        local rect = self.listWrap_:GetAbsoluteLayout()
+        if rect.w > 0 and rect.h > 0 and (rect.w ~= self.listWidth_ or rect.h ~= self.listHeight_) then
+            self.listWidth_,self.listHeight_=rect.w,rect.h
+            self.list_:SetGridMetrics(rect.h*353/1727,rect.h*105/1727,rect.w*80/1872)
+        end
         self.list_:UpdateLayout()
     end
 end

@@ -163,7 +163,8 @@ M.scenes = {
     ch01_apartment_corridor = { title = "楼道" },               -- 序号15 自由探索——楼道
     ch01_mailbox_landing = { title = "一楼邮箱区" },             -- 场景2电梯下行；邮箱位于场景3
     ch01_building_yard = { title = "楼外空地" },                 -- 场景3左侧连续移动进入场景5
-    ch01_abandoned_carport = { title = "废车棚" },              -- 序号80 自由探索——车棚内
+    ch01_abandoned_carport = { title = "废车棚" },
+    ch01_carport_loft = { title = "车棚夹层" },
     ch01_safehouse = { title = "安全屋" },                      -- 复用出租屋资源；安全屋模式不触发敌袭
     ch01_rental_room_next_day = { title = "出租屋（次日下午）" }, -- 复用出租屋资源；日间状态，无调查物
     -- 第二幕（市一中异常事件）
@@ -518,7 +519,10 @@ M.investigate_items = {
     shed_cig      = { scene = "ch01_abandoned_carport",   label = "地上烟头",   first_node = "ch01_shed_cig_first",    repeat_node = "ch01_shed_cig_repeat" },
     shed_blood    = { scene = "ch01_abandoned_carport",   label = "墙面血字",   first_node = "ch01_shed_blood_first",  repeat_node = "ch01_shed_blood_repeat", interaction_mode = "yinyang_only" },
     shed_shadow   = { scene = "ch01_abandoned_carport",   label = "蛇形虚影",   first_node = "ch01_shed_shadow_first", repeat_node = "ch01_shed_shadow_repeat", interaction_mode = "yinyang_only" },
-    shed_scrap    = { scene = "ch01_abandoned_carport",   label = "烧焦纸角",   first_node = "ch01_shed_scrap_first",  repeat_node = "ch01_shed_scrap_repeat", interaction_mode = "yinyang_reveal" },
+    shed_scrap    = { scene = "ch01_carport_loft", label = "烧焦纸角", first_node = "ch01_shed_scrap_first", repeat_node = "ch01_shed_scrap_repeat", interaction_mode = "yinyang_reveal" },
+    loft_left = { scene = "ch01_carport_loft", label = "左边铁盒", first_node = "ch01_ladder_p3", repeat_node = "ch01_loft_box_repeat" },
+    loft_middle = { scene = "ch01_carport_loft", label = "中间铁盒", first_node = "ch01_ladder_p1", repeat_node = "ch01_ladder_p1" },
+    loft_right = { scene = "ch01_carport_loft", label = "右边铁盒", first_node = "ch01_ladder_p2", repeat_node = "ch01_ladder_p2" },
     -- 第二幕·市一中校园（ch02_school_campus）：自由探索调查物
     -- 阴阳眼专属（规格《阴阳眼对象与中轴滑动交互规格》第二章）：
     --   sch_broom=锚点供奉台(yinyang_reveal：扫帚物理存在，阴阳眼读出锚点意义)

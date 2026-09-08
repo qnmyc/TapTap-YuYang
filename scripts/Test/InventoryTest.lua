@@ -263,6 +263,10 @@ local function RunScrollListInputTests()
     soloList_:SetItems(items)
     -- Build() 注册全局输入监听（不挂树：命中回退到构造数值矩形）
     soloList_:Build()
+    -- 独立实例未挂载 Yoga 树；固定测试视口，避免运行库返回未布局的原点矩形。
+    soloList_.GetViewportRect = function()
+        return {x=LIST_RECT.left,y=LIST_RECT.top,w=LIST_RECT.width,h=LIST_RECT.height}
+    end
     -- 内容 10*40+9*4=436 > 视口 300 → 可滚动 136
     check(soloList_:GetContentHeight() == 436, "E1 内容高度计算")
     check(soloList_:GetMaxScroll() == 136, "E2 最大滚动距离 136")
@@ -333,6 +337,9 @@ local function RunGridInputTests()
     })
     gridList_:SetItems(items)
     gridList_:Build()
+    gridList_.GetViewportRect = function()
+        return {x=GRID_RECT.left,y=GRID_RECT.top,w=GRID_RECT.width,h=GRID_RECT.height}
+    end
     -- 3 行 × 4 列；内容高 = 3*40+2*4=128 > 视口 100 → maxScroll=28
     check(gridList_:GetRowCount() == 3, "F1 12 项 4 列 = 3 行")
     check(gridList_:GetMaxScroll() == 28, "F2 网格最大滚动 28")
@@ -477,12 +484,12 @@ function HandleUpdate(eventType, eventData)
             check(capText == "占用 30/32", "D23 容量标签「占用 30/32」（实际=" .. capText .. "）")
             -- 4×4 网格可视规格：可视区高 = 4 行，总 32 格 = 8 行 → 可滑动
             local vpH = view.list_:GetViewportHeight()
-            local expectedH = 4 * 118 + 3 * 34 -- 574，匹配正式美术四行间距
+            local expectedH = view.listWrap_:GetAbsoluteLayout().h
             check(math.abs(vpH - expectedH) <= 1,
                 "D24 可视区高度 = 4 行 4×4 网格（" .. tostring(vpH) .. "/" .. expectedH .. "）")
             check(view.list_:GetRowCount() == 8, "D24a 32 格 = 8 行（每行 4 格）")
             local maxScroll = view.list_:GetMaxScroll()
-            local expectedMax = (8 * 118 + 7 * 34) - expectedH -- 608
+            local expectedMax = expectedH * (8 * 353 + 7 * 105) / 1727 - expectedH
             check(maxScroll > 0 and math.abs(maxScroll - expectedMax) <= 1,
                 "D25 32 格可滑动（最大滚动 " .. tostring(maxScroll) .. "）")
             phase_ = 7

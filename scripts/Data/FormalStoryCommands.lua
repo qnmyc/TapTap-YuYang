@@ -6,8 +6,8 @@
 --   GameApp 在 StoryRunner.New 之前 require，静态注册表创建时自动合并。
 --
 -- 已注册命令（全部非阻塞，不卡剧情推进）：
---   give_clue    { clue_id, title, action=add/update }  线索获得/更新（占位）
---   unlock_lore  { lore_id, title }                     世界观解锁（占位）
+--   give_clue    { clue_id, title, action=add/update }  线索获得/更新并收录到线索簿
+--   unlock_lore  { lore_id, title }                     世界观解锁并收录到世界观页面
 --   give_item    { item_id, count? }                    获得剧情物品（背包正式入口）
 --   safehouse    { action=meditate/use_item/save/interrogate_fragment/rest } 安全屋
 --                （meditate=SP 即时回满可配置；save=打开 SAVE_LOAD(SAVE) 界面；
@@ -58,7 +58,7 @@ local function setFlag(runner, key, value)
 end
 
 -- give_clue { clue_id, title, action }
--- 占位：toast 提示 + flag「clue_<clue_id>」。线索系统接入后改由该系统消费。
+-- 统一获得接口写入会话收录标记，线索页面立即刷新，存档保留进度。
 StoryRunner.RegisterCommand("give_clue", function(runner, cmd)
     local title = cmd.title or cmd.clue_id or "未知线索"
     local action = cmd.action or "add"
@@ -77,7 +77,7 @@ end)
 -- 写入稳定 flag「lore_<lore_id>」；世界观页面直接据此解锁对应词条。
 StoryRunner.RegisterCommand("unlock_lore", function(runner, cmd)
     local title = cmd.title or cmd.lore_id or "未知条目"
-    showToast("世界观解锁：" .. title)
+    showToast("已收录至世界观：" .. title)
     if cmd.lore_id then
         setFlag(runner, "lore_" .. cmd.lore_id, true)
     end
