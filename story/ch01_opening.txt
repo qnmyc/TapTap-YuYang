@@ -80,11 +80,11 @@ next: ch01_message_02
 
 --- node
 id: ch01_message_02
-type: command
-command: phone
-params: text=我们一直在看着你。, anonymous=true
+type: narration
 source_index: 4
-notes: 匿名短信 → 现有手机消息表现（show_phone anonymous）；正式手机模块接入后此指令即正式接口。
+notes: 手机仅作为剧情描写，不使用独立手机系统或覆盖层。
+text: |
+  屏幕上没有号码，只显示一句：「我们一直在看着你。」
 next: ch01_tutorial_sp
 --- end
 

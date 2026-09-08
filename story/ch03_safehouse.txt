@@ -7,8 +7,8 @@
 #   周愿安试探（跟你走 / 七号楼306笔记 / 生活费监视）→ 早知被监视线索 →
 #   窗边阴气（有人来过）→ 赵叶出门引跟踪者 → 跨文件 goto 小巷段。
 # 第三幕为纯 STORY 线性流程（无 EXPLORATION 调查物；安全屋/小巷/街角均过场对话）。
-# 审讯「灵力-15」按数值层未接惯例以 toast/旁白呈现（同第二幕锚点-10）；打坐恢复
-#   走 safehouse action=meditate（真回满 SP，已实现）。SP≥15 门控留待数值层（notes）。
+# 审讯「灵力-15」由 safehouse action=interrogate_fragment 扣除并消耗封存残片；
+#   打坐恢复走 safehouse action=meditate（回满 SP）。直接审讯执行 SP≥15 门控。
 # 文本类型：仅 zhao_ye / other_character / narration 三种（统一规格）。
 # source_index 采用 sf-NN。
 # ============================================================================
@@ -65,9 +65,9 @@ id: ch03_interrogate_choice
 type: choice
 source_index: sf-05
 choices: |
-  opt_interrogate_now | 审讯残片（消耗灵力15，获取信息） | ch03_interrogate_cast
+  opt_interrogate_now | 审讯残片（消耗灵力15，获取信息） | ch03_interrogate_commit
   opt_meditate_first  | 先不审讯，打坐恢复灵力           | ch03_meditate
-notes: 规格「选择A直接审讯；选择B打坐恢复灵力至100%后自动触发审讯」。两路汇合到 ch03_interrogate_cast。SP≥15 门控与「灵力-15」数值层未接（当前原型阶段），留待正式战斗/资源系统。
+notes: 规格「选择A直接审讯；选择B打坐恢复灵力至100%后自动触发审讯」。两路汇合到 ch03_interrogate_commit；直接审讯需 SP≥15。
 --- end
 
 --- node
@@ -86,6 +86,16 @@ type: narration
 source_index: sf-07
 text: |
   赵叶闭上眼睛，呼吸逐渐平稳。右上角的蓝色条开始缓慢上涨，暗角逐渐消退。十秒后，灵力恢复到 100%。他睁开眼睛，窗外依然是那片惨淡的月光。
+next: ch03_interrogate_commit
+--- end
+
+--- node
+id: ch03_interrogate_commit
+type: command
+command: safehouse
+params: action=interrogate_fragment, sp_cost=15, item_id=sealed_wall_climber_fragment, insufficient_node=ch03_interrogate_choice
+source_index: sf-08
+notes: 第三幕统一规格：审讯需 SP 至少 15，成功后 SP-15；残片在审讯后彻底消散。
 next: ch03_interrogate_cast
 --- end
 

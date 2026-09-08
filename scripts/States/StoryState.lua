@@ -1,21 +1,23 @@
 -- ============================================================================
 -- STORY 状态：剧情播放（全屏剧情）
--- 职责：展示背景 / 对话 / 选择 / 覆盖层（手机/文档/系统模态框），驱动
+-- 职责：展示背景 / 对话 / 选择 / 覆盖层（文档/系统模态框），驱动
 --       StoryRunner 前进，处理剧情事件（进入状态、检查点、结束等）。
 -- UI 只负责显示和转发输入，不包含剧情数据与逻辑。
 --
 -- 输入规则：
 --   第一次点击：当前句仍在逐字显示 → 立即显示完整句子（不推进）；
 --   第二次点击：进入下一条指令（带冷却，防止快速连点跳过多句）。
---   选择/手机/文档/模态框打开时，普通继续输入暂停。
+--   选择/文档/模态框打开时，普通继续输入暂停。
 --   历史界面打开时剧情暂停（StoryRunner:Pause）。
 -- ============================================================================
 
 local BaseState = require("States/BaseState")
 local UI = require("urhox-libs/UI")
 local DialogueView = require("UI/DialogueView")
+local SafehouseView = require("UI/SafehouseView")
 local InputDebug = require("Core/InputDebug")
 
+---@type any
 local StoryState = BaseState.New()
 StoryState.stateId = "STORY"
 
@@ -57,13 +59,16 @@ function StoryState:EnterStory(params)
     self.backgroundPanel_ = UI.Panel {
         position = "absolute",
         left = 0, top = 0, right = 0, bottom = 0,
-        backgroundColor = { 30, 34, 46, 255 },
+        -- IN_GAME 已提供纸本 HUD 与右上场景框；剧情层保持透明，只负责接收推进。
+        backgroundColor = { 0, 0, 0, 0 },
         pointerEvents = "auto",
         onClick = function()
             self:OnDialogueClick()
         end,
     }
-    self.dialogue_ = DialogueView.New()
+    ---@type any
+    local dialogue = DialogueView.New()
+    self.dialogue_ = dialogue
     local dialogueBox = self.dialogue_:Build()
     self.dialogue_.onClick = function()
         self:OnDialogueClick()
@@ -71,10 +76,15 @@ function StoryState:EnterStory(params)
     self.dialogue_.onChoice = function(index)
         self:OnChoiceSelected(index)
     end
+    self.safehouse_ = SafehouseView.New(self, session)
+    self.safehouse_.onChoice = function(index)
+        self:OnChoiceSelected(index)
+    end
+    local safehouseRoot = self.safehouse_:Build()
     -- 剧情分支选择器根（中轴滑动，铺满安全画面，渲染在最上）
     local selectorRoot = self.dialogue_:GetSelectorRoot()
 
-    -- 覆盖层容器（手机/文档/模态框/历史 挂载于此）
+    -- 覆盖层容器（文档/模态框/历史 挂载于此）
     self.overlayContainer_ = UI.Panel {
         id = "storyOverlayContainer",
         position = "absolute",
@@ -85,6 +95,7 @@ function StoryState:EnterStory(params)
     local children = {
         self.backgroundPanel_,
         dialogueBox,
+        safehouseRoot,
         self.overlayContainer_,
     }
     if selectorRoot then
@@ -144,6 +155,10 @@ function StoryState:OnExit()
     if self.dialogue_ and self.dialogue_.DestroySelector then
         self.dialogue_:DestroySelector()
     end
+    if self.safehouse_ then
+        self.safehouse_:Destroy()
+        self.safehouse_ = nil
+    end
     self.dialogue_ = nil
     -- 🔴 auto_reload（死亡回退）会在指令执行中途替换状态层：旧 STORY 实例的
     -- 宿主循环还可能把后续事件派发到已退出的实例。置位后所有输入/事件入口短路。
@@ -157,6 +172,7 @@ function StoryState:OnPause()
     if self.dialogue_ and self.dialogue_.SetSelectorEnabled then
         self.dialogue_:SetSelectorEnabled(false)
     end
+    if self.safehouse_ then self.safehouse_:SetInputEnabled(false) end
 end
 
 function StoryState:OnResume()
@@ -165,6 +181,7 @@ function StoryState:OnResume()
     if self.dialogue_ and self.dialogue_.SetSelectorEnabled then
         self.dialogue_:SetSelectorEnabled(true)
     end
+    if self.safehouse_ then self.safehouse_:SetInputEnabled(true) end
 end
 
 ---@param dt number
@@ -187,6 +204,18 @@ function StoryState:OnKeyDown(key)
     end
     -- 等待选择：方向键滑动中心项，空格/回车确认中心项（与中轴滑动组件一致）
     if self.awaitingChoice_ then
+        if self.safehouse_ and self.safehouse_:IsVisible() then
+            if key == KEY_UP or key == KEY_W then
+                self.safehouse_:MoveSelection(-1)
+                return true
+            elseif key == KEY_DOWN or key == KEY_S then
+                self.safehouse_:MoveSelection(1)
+                return true
+            elseif key == KEY_SPACE or key == KEY_RETURN then
+                self.safehouse_:ConfirmSelection()
+                return true
+            end
+        end
         local sel = self.dialogue_ and self.dialogue_:GetSelector()
         if sel then
             if key == KEY_UP or key == KEY_W then
@@ -228,7 +257,7 @@ function StoryState:OnPointerDown(x, y, safeX, safeY)
         self:CloseHistory()
         return true
     end
-    -- 覆盖层（手机/文档/模态框）打开时：手动命中确认按钮/遮罩
+    -- 覆盖层（文档/模态框）打开时：手动命中确认按钮/遮罩
     if self.overlayActive_ then
         return BaseState.OnPointerDown(self, x, y, safeX, safeY)
     end
@@ -236,6 +265,10 @@ function StoryState:OnPointerDown(x, y, safeX, safeY)
     --（priority=30 + StopPropagation，正常点击不会转发到这里）。若点击落在黑边
     -- 或被拒绝（选择器未捕获），本状态消费该事件避免误推进对话，不在此手动命中。
     if self.awaitingChoice_ then
+        -- 安全屋使用普通按钮而非中轴选择器，沿用 BaseState 的挂载层手动命中兜底。
+        if self.safehouse_ and self.safehouse_:IsVisible() then
+            return BaseState.OnPointerDown(self, x, y, safeX, safeY)
+        end
         if InputDebug.IsEnabled() then
             InputDebug.Log("STORY 等待选择，选择器独占手势（消费点击）")
         end
@@ -283,16 +316,14 @@ function StoryState:ApplyEvent(event)
         self:ShowChoices()
     elseif event.type == "system_message" then
         self:ShowModal(event.text or "")
-    elseif event.type == "phone" then
-        self:ShowPhone(event.data)
     elseif event.type == "document" then
         self:ShowDocument(event.data)
     elseif event.type == "enterState" then
         print("[StoryState] 剧情请求切换状态 → " .. tostring(event.state))
         -- event.node 可选：进入目标状态后要播放的剧情节点
         --（探索→STORY 完整流程入口由 EXPLORATION 侧附带 source，此处防御性转发）
-        self.app:GetStates():ReplaceState(event.state,
-            event.node and { node = event.node } or nil)
+        local enterParams = event.params or (event.node and { node = event.node } or nil)
+        self.app:GetStates():ReplaceState(event.state, enterParams)
     elseif event.type == "finished" then
         local target = event.state
         if target and target ~= "" then
@@ -332,13 +363,23 @@ function StoryState:ShowLine(line)
         return
     end
     self:RefreshBackground()
+    if self.safehouse_ then self.safehouse_:Hide() end
     self.dialogue_:ShowLine(line)
     self.awaitingChoice_ = false
 end
 
 function StoryState:ShowChoices()
     local story = self.app:GetStory()
-    self.awaitingChoice_ = self.dialogue_:ShowChoices(story:GetChoices())
+    local nodeId = story:GetCurrentNodeId()
+    local choices = story:GetChoices() or {}
+    if self.safehouse_ and SafehouseView.SupportsNode(nodeId) then
+        self.dialogue_:HideChoices()
+        self.safehouse_:Show(nodeId, choices)
+        self.awaitingChoice_ = #choices > 0
+    else
+        if self.safehouse_ then self.safehouse_:Hide() end
+        self.awaitingChoice_ = self.dialogue_:ShowChoices(choices)
+    end
 end
 
 function StoryState:OnDialogueClick()
@@ -359,6 +400,9 @@ function StoryState:OnDialogueClick()
     -- 第一次点击：当前句仍在逐字显示 → 立即显示完整句子（不推进）
     if self.dialogue_:IsTyping() then
         self.dialogue_:CompleteText()
+        return
+    end
+    if self.dialogue_:AdvancePage() then
         return
     end
     -- 帧冷却：防止快速连点/同帧重复事件连续跳过多句
@@ -382,14 +426,15 @@ function StoryState:OnChoiceSelected(index)
     -- 这里复用既有 ADVANCE_COOLDOWN_FRAMES 机制拦截该同帧双击，保证选择后
     -- 分支台词完整显示；下一次独立点击正常推进。
     self.lastAdvanceFrame_ = self.frame_ or 0
+    if self.safehouse_ then self.safehouse_:Hide() end
     self:ApplyEvent(story:SelectChoice(index))
 end
 
 -- ---------------------------------------------------------------------------
--- 覆盖层：手机消息 / 文档 / 系统模态框 / 对话历史
+-- 覆盖层：文档 / 系统模态框 / 对话历史
 -- ---------------------------------------------------------------------------
 
---- 确认当前覆盖层（手机/文档/模态框）→ 继续剧情
+--- 确认当前覆盖层（文档/模态框）→ 继续剧情
 function StoryState:ConfirmCurrentOverlay()
     if not self.overlayActive_ then
         return
@@ -468,20 +513,6 @@ function StoryState:BuildOverlay(title, bodyText, confirmText)
         },
     }
     return overlay
-end
-
---- 显示手机消息覆盖层
----@param data table { sender?, anonymous?, text, requireConfirm? }
-function StoryState:ShowPhone(data)
-    if not data then
-        self:ApplyEvent(self.app:GetStory():ConfirmOverlay())
-        return
-    end
-    local sender = data.anonymous and "匿名消息" or (data.sender or "未知发件人")
-    local title = "📱 手机消息 — " .. sender
-    self.overlayWidget_ = self:BuildOverlay(title, data.text or "", "已读")
-    self.overlayContainer_:AddChild(self.overlayWidget_)
-    self.overlayActive_ = true
 end
 
 --- 显示文档覆盖层（单页；数据结构预留 pages 多页扩展）

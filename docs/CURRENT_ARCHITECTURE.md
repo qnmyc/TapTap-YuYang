@@ -131,9 +131,9 @@ GAMEPLAY_STATES（写回 session.currentState）= STORY/INVESTIGATION/EXPLORATIO
 ## 7. 剧情系统（v0.14 实测）
 
 - 数据：`Data/TestStoryData.lua`（唯一数据源，正式文案未接入）。旧格式 lines/choices/onComplete 与新格式 cmds 自动识别（CompileNode）。
-- 已实现指令：say/thought/narration/display_line、choice（visibleIf/enabledIf/effects）、set_flag、condition（exists/is_true/is_false/eq/ne/lt/gt/le/ge）、goto、call、return、system_message(toast/modal/banner)、show_phone、show_document(单页)、checkpoint、enter_state(terminal 旧语义/跨状态暂停新语义)、end(source/state/node)、return_to_host(编译产物)。
+- 已实现指令：say/thought/narration/display_line、choice（visibleIf/enabledIf/effects）、set_flag、condition（exists/is_true/is_false/eq/ne/lt/gt/le/ge）、goto、call、return、system_message(toast/modal/banner)、show_document(单页)、checkpoint、enter_state(terminal 旧语义/跨状态暂停新语义)、end(source/state/node)、return_to_host(编译产物)。手机和短信只作为普通剧情文本，不设独立手机界面或指令。
 - 预留（执行到即 FailStory 清晰报错）：set_background/show_portrait/hide_portrait/play_sfx/play_bgm/screen_effect；扩展口 `StoryRunner.RegisterCommand`。
-- 表现：DialogueView（对白金/独白紫/旁白灰蓝/系统青；逐字 30 字/秒；headless 启动参数判定瞬时）；StoryState 覆盖层（手机/文档/模态框/历史 H 键）。
+- 表现：DialogueView（对白金/独白紫/旁白灰蓝/系统青；逐字 30 字/秒；headless 启动参数判定瞬时）；StoryState 覆盖层（文档/模态框/历史 H 键）。
 - 存档语义：阻塞指令执行时 cmdIndex 回退自身 → 存档=当前等待指令开始；非阻塞指令下标先前进 → 读档不重复结算。call 栈持久化 storyCallStack；enter_state 外层恢复点 storyOuter*。
 - 测试树：`test_opening`（GameApp.StartStoryTreeTest / StartStoryTest 进入，主菜单无入口）。
 - goto 保留字：数据中用 `["goto"]` 字符串键（Lua 5.4 保留字）。

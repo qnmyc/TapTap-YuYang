@@ -1,7 +1,7 @@
 -- ============================================================================
 -- ClickTest2：全链路点击测试（主菜单按钮 / 对话推进 / PAUSE 按钮）
 -- 覆盖：主菜单「新游戏」书脊热区 → 正式第一幕 STORY（v0.21.1 接线）→
---       点击对话盒推进 → HUD 暂停 → PAUSE「继续游戏」返回 STORY。
+--       点击对话盒推进 → 双击唤出右侧菜单 → 点外部返回 STORY。
 -- ============================================================================
 
 local GameApp = require("GameApp")
@@ -11,6 +11,7 @@ local app_ = nil
 local frames_ = 0
 local phase_ = 0
 local fail_ = 0
+local pauseWait_ = 0
 ---@type string|nil
 local firstLine_ = nil
 
@@ -116,27 +117,29 @@ function HandleUpdate(eventType, eventData)
         return
     end
     if phase_ == 6 then
-        local w, h = UI.GetViewportSize()
-        click(w - 100, 26)
+        app_:GetUI():GetSafePanel():OnDoubleTap({})
         phase_ = 7
         return
     end
     if phase_ == 7 then
         if active() == "PAUSE" then
-            check(true, "HUD 暂停按钮 → PAUSE")
+            check(true, "双击安全画面 → PAUSE")
             phase_ = 8
         end
         return
     end
     if phase_ == 8 then
-        local ok = clickFirstButton(app_:GetStates():GetState("PAUSE"))
-        print("[Click2][DBG] PAUSE 按钮点击: " .. tostring(ok))
-        phase_ = 9
+        pauseWait_ = pauseWait_ + 1
+        if pauseWait_ >= 18 then
+            local safe = app_:GetUI():GetSafeRect()
+            click(safe.x + safe.w * 0.2, safe.y + safe.h * 0.5)
+            phase_ = 9
+        end
         return
     end
     if phase_ == 9 then
         if active() == "STORY" then
-            check(true, "PAUSE「继续游戏」返回 STORY")
+            check(true, "点击四键以外位置 → 滑出并返回 STORY")
             phase_ = 10
         end
         return

@@ -9,10 +9,10 @@
 --   → 巷战 battle_stub + 结算选择（胜利并继续）→ 低阶残片入背包
 --   → 巷口街角戴帽男子 → U 盘 give_item + 拉拢线索
 --   → 跨文件 goto 返回段 → 周愿安坦白线索 → U 盘四份 document 覆盖层 + 四线索
---   → 深夜打坐 + 匿名短信 phone 覆盖层 → 主线任务线索 + 第三幕完成 flag
+--   → 深夜打坐 + 匿名短信剧情旁白 → 主线任务线索 + 第三幕完成 flag
 --   → end→EXPLORATION 停在 ch03_night_idle（第四幕入口预留）。
 -- 覆盖：跨文件 goto（ch03 三 TXT 串联）、跨章节 enter_state 接线、safehouse
---   meditate、battle_stub/auto_reload 占位结算、document/phone 覆盖层、
+--   meditate、battle_stub/auto_reload 占位结算、document 覆盖层、
 --   give_item/give_clue、章节完成收束语义（不回主菜单）。
 -- ============================================================================
 
@@ -81,7 +81,7 @@ local function stepOne()
     end
 end
 
---- STORY 覆盖层确认（document/phone/modal）
+--- STORY 覆盖层确认（document/modal）
 local function confirmStoryOverlay()
     local st = app_:GetStates():GetState("STORY")
     if st then
@@ -140,6 +140,7 @@ function HandleUpdate(eventType, eventData)
     -- C1：从第三幕开场入口启动
     if phase_ == 1 then
         app_:StartStoryTest("ch03_safehouse_enter")
+        app_:AddItem("sealed_wall_climber_fragment", 1)
         check(active() == "STORY", "C1 从 ch03_safehouse_enter 进入 STORY")
         phase_ = 2
         return
@@ -152,6 +153,13 @@ function HandleUpdate(eventType, eventData)
             check(session():GetFlagValue("current_scene") == "ch03_safehouse",
                 "C2 set_scene ch03_safehouse 生效")
             check(true, "C2 审讯残片选择出现（审讯/打坐）")
+            session():SetSp(10)
+            local st = app_:GetStates():GetState("STORY")
+            local safehouse = st and st.safehouse_
+            check(safehouse and safehouse:IsVisible(),
+                "C2 第三幕审讯使用安全屋专用面板")
+            check(safehouse and safehouse:IsChoiceEnabled(1, choices[1]) == false,
+                "C2 灵力低于 15 时直接审讯不可选")
             phase_ = 3
         else
             stepOne()
@@ -183,6 +191,11 @@ function HandleUpdate(eventType, eventData)
             and f:GetFlagValue("clue_bjo_test_mark") == true
             and f:GetFlagValue("clue_bjo_remote") == true then
             check(true, "C5 审讯三线索（定魂/测试标记/远程驱策）")
+            check(f.sp == f.maxSp - 15, "C5 审讯按规格扣除 15 点灵力")
+            check(not app_:GetInventory():HasItem("sealed_wall_climber_fragment"),
+                "C5 审讯后封存残片消散")
+            check(f:GetFlagValue("ch03_fragment_interrogated") == true,
+                "C5 记录残片已审讯")
             phase_ = 6
         else
             stepOne()
@@ -201,14 +214,32 @@ function HandleUpdate(eventType, eventData)
         return
     end
 
-    -- C7：出门 → 跨文件 goto 小巷段 → 巷战 battle_stub → 结算选择
+    -- C7：新版老医生巷战 → 观察/溯魂文字 → 推理占位 → 结算选择
     if phase_ == 7 then
+        if storyOverlayKind() == "modal" then
+            confirmStoryOverlay()
+            return
+        end
         local choices = story():GetChoices()
         if choices and #choices == 2 then
             check(session():GetFlagValue("current_scene") == "ch03_residential_alley",
                 "C7 set_scene ch03_residential_alley 生效（跨文件 goto）")
             check(session():GetFlagValue("battle_ch03_alley_fight") ~= nil,
                 "C7 巷战占位 battle_stub 执行（flag）")
+            check(session():GetFlagValue("battle_ch03_doctor_reasoning") ~= nil,
+                "C7 老医生推理接口仍为 battle_stub")
+            check(session():GetFlagValue("clue_doctor_white_coat") == true
+                and session():GetFlagValue("clue_doctor_stethoscope") == true
+                and session():GetFlagValue("clue_doctor_avoids_vitals") == true
+                and session():GetFlagValue("clue_doctor_muttering_patient") == true,
+                "C7 新版老医生四条观察线索写入剧情")
+            check(session():GetFlagValue("clue_doctor_clinic_light") == true
+                and session():GetFlagValue("clue_doctor_midnight_knock") == true
+                and session():GetFlagValue("clue_doctor_bloodless_wound") == true
+                and session():GetFlagValue("clue_doctor_last_stitch") == true,
+                "C7 新版老医生四条溯魂线索写入剧情")
+            check(session():GetFlagValue("clue_doctor_truth") == true,
+                "C7 新版老医生推理结论写入剧情")
             phase_ = 8
         else
             stepOne()
@@ -216,16 +247,17 @@ function HandleUpdate(eventType, eventData)
         return
     end
 
-    -- C8：结算选择「胜利并继续」（option 1）→ 低阶残片入背包
+    -- C8：结算选择「胜利并继续」→ 老医生超度/灭杀选择
     if phase_ == 8 then
         storyChoice(1)
         phase_ = 9
         return
     end
     if phase_ == 9 then
-        local inv = app_:GetInventory()
-        if inv and inv:HasItem("low_wall_climber_fragment") then
-            check(true, "C9 低阶爬壁鬼残片入背包")
+        local choices = story():GetChoices()
+        if choices and #choices == 2 then
+            check(true, "C9 新版老医生超度/灭杀选择出现")
+            storyChoice(1) -- 超度路线
             phase_ = 10
         else
             stepOne()
@@ -238,6 +270,8 @@ function HandleUpdate(eventType, eventData)
         local inv = app_:GetInventory()
         if inv and inv:HasItem("bjo_usb")
             and session():GetFlagValue("clue_hat_recruit") == true then
+            check(inv:HasItem("old_stethoscope"),
+                "C10 超度路线获得陈旧的听诊器")
             check(session():GetFlagValue("current_scene") == "ch03_street_corner",
                 "C10 set_scene ch03_street_corner 生效")
             check(true, "C10 U 盘入背包 + 拉拢线索")
@@ -292,12 +326,12 @@ function HandleUpdate(eventType, eventData)
         return
     end
 
-    -- C14：赵叶同意去大雁山对话 → 深夜匿名短信 phone 覆盖层
+    -- C14：赵叶同意去大雁山对话 → 深夜匿名短信剧情旁白
     if phase_ == 14 then
-        local kind = storyOverlayKind()
-        if kind == "phone" then
-            check(true, "C14 深夜匿名短信 phone 覆盖层")
-            confirmStoryOverlay()
+        local line = story():GetCurrentLine()
+        if line and line.text:find("大雁山有我们的人", 1, true) then
+            check(true, "C14 深夜匿名短信作为普通剧情旁白")
+            stepOne()
             phase_ = 15
         else
             stepOne()

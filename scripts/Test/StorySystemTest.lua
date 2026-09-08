@@ -26,6 +26,7 @@
 
 local GameApp = require("GameApp")
 local GameSession = require("Core/GameSession")
+local DialogueView = require("UI/DialogueView")
 
 local app_ = nil
 local phase_ = 0
@@ -286,7 +287,7 @@ function HandleUpdate(eventType, eventData)
         return
     end
 
-    -- ===== 端到端：经 STORY 状态走完整测试树（含调查/手机/文档/检查点） =====
+    -- ===== 端到端：经 STORY 状态走完整测试树（含调查/短信旁白/文档/检查点） =====
     if phase_ == 1 then
         app_:StartStoryTreeTest()
         lastConsumed_ = nil
@@ -422,12 +423,10 @@ function HandleUpdate(eventType, eventData)
         return
     end
 
-    -- 手机消息
+    -- 手机内容只作剧情旁白
     if phase_ == 19 then
-        local st = app_:GetStates():GetState("STORY")
-        if st.overlayActive_ then
-            check(true, "手机消息覆盖层已打开")
-            confirmOverlay()
+        if tryAdvance("别再查雾桥案了") then
+            check(true, "手机内容以普通剧情旁白显示")
             phase_ = 20
         end
         return
@@ -556,6 +555,11 @@ function HandleUpdate(eventType, eventData)
 end
 
 function Start()
+    local paged = DialogueView.SplitTextPages(
+        "这是第一个需要保留完整语意的句子。这是第二个用来验证对话框自动分页的较长句子！", 20)
+    check(#paged >= 2, "超长句子自动拆分为多个对话页")
+    check(table.concat(paged, "") == "这是第一个需要保留完整语意的句子。这是第二个用来验证对话框自动分页的较长句子！",
+        "对话分页不丢失原文字符")
     app_ = GameApp.New()
     app_:Start()
     print("[StoryTest] 启动数据驱动剧情系统全链路测试")

@@ -137,7 +137,6 @@ text: |
 | `return` | — | 从子节点返回调用处 |
 | `condition` | flag=..., op=..., value=..., then=..., else=... | op: exists/is_true/is_false/eq/ne/lt/gt/le/ge |
 | `system_message` | mode=toast/banner/modal, text=... | 一般直接用 toast/banner/tutorial 类型即可 |
-| `phone` | text=..., sender=..., anonymous=true/false | 手机消息（映射 show_phone）；匿名短信 `anonymous=true` |
 | `document` | doc_id=..., title=..., body=... | 单页文档（映射 show_document；body 长文建议拆节点或块标量） |
 | `checkpoint` | — | 自动存档检查点（复用现有 SaveSystem auto 槽） |
 | `enter_state` | state=..., node=..., terminal=true/false | 进入状态；默认非终止（跨状态暂停）；`terminal=true` = 结束剧情并切换（进自由探索用这个） |

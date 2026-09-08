@@ -1,15 +1,15 @@
 -- ============================================================================
 -- !!! 自动生成文件（Tools/StoryTxtConverter），禁止人工直接修改 !!!
 -- 内容修改请回到规范化剧情 TXT（story/ 目录）后重新运行转换工具。
--- 来源: docs/story_原始文案_UTF8.txt
+-- 来源: story2.docx（用户提供）
 -- 章节: ch04
--- 生成时间: 2026-09-06 16:17:45
+-- 生成时间: 2026-09-08 07:46:26
 -- ============================================================================
 
 local M = {}
 
 M.chapter = "ch04"
-M.source_file = "docs/story_原始文案_UTF8.txt"
+M.source_file = "story2.docx（用户提供）"
 M.ENTRY_NODE = "ch04_garden_enter"
 
 M.nodes = {}
@@ -469,7 +469,7 @@ M.nodes["ch04_alley_zy1"] = {
 M.nodes["ch04_alley_alert"] = {
     cmds = {
             {
-                text = "张风霆立刻警觉，手伸向腰间的短刀。周愿安退后一步，从口袋里掏出那张赵叶给她的三角黄符。阴气凝聚成一个人形——一个穿着旧风衣的男人亡魂，手里攥着一个笔记本，脸上的表情扭曲而痛苦。他的胸口有一个金蛇纹章的刻印，和宝聚永的标记一样。",
+                text = "张风霆立刻警觉，手伸向腰间的短刀。周愿安退后一步，从口袋里掏出那张赵叶给她的三角黄符。阴气凝聚成一个人形——一个穿着旧风衣的男人亡魂，胸口口袋露出笔记本的一角，右手始终攥紧，指节发白。他的脸很模糊，但能看出四十岁上下，眉头紧锁，像在为什么事焦虑。",
                 type = "narration",
             },
             {
@@ -484,7 +484,7 @@ M.nodes["ch04_alley_zy_think"] = {
     cmds = {
             {
                 speaker = "赵叶",
-                text = "这是……李建国！？宝聚永杀了他，还把他的亡魂驱策成了守卫。他在这儿，是因为宝聚永知道我们会来图书馆。",
+                text = "李建国……那个失踪的私家侦探。他不是被宝聚永驱策的，他是自己留在这儿的。",
                 type = "thought",
             },
             {
@@ -504,17 +504,32 @@ M.nodes["ch04_alley_identity_clue"] = {
                 type = "give_clue",
             },
             {
-                node = "ch04_alley_roar",
+                node = "ch04_alley_mutter",
                 type = "goto",
             },
         },
     id = "ch04_alley_identity_clue",
 }
 
+M.nodes["ch04_alley_mutter"] = {
+    cmds = {
+            {
+                speaker = "李建国",
+                text = "不够……不够……",
+                type = "say",
+            },
+            {
+                node = "ch04_alley_roar",
+                type = "goto",
+            },
+        },
+    id = "ch04_alley_mutter",
+}
+
 M.nodes["ch04_alley_roar"] = {
     cmds = {
             {
-                text = "侦探亡魂发出一声不属于人声的嘶吼，朝赵叶冲过来。张风霆拔刀上前，一刀斩在侦探亡魂的肩膀上——刀光闪过，亡魂的肩膀被劈开一道口子，但很快又愈合了。张风霆退到赵叶身后。",
+                text = "亡魂猛地朝赵叶冲来。张风霆拔刀上前，一刀斩在亡魂的肩膀上——刀光闪过，肩膀被劈开一道口子，但很快又愈合了。张风霆退到赵叶身后。",
                 type = "narration",
             },
             {
@@ -529,7 +544,7 @@ M.nodes["ch04_alley_zft1"] = {
     cmds = {
             {
                 speaker = "张风霆",
-                text = "这家伙不简单。",
+                text = "这家伙不简单，打不动。",
                 type = "say",
             },
             {
@@ -543,7 +558,7 @@ M.nodes["ch04_alley_zft1"] = {
 M.nodes["ch04_alley_zft1b"] = {
     cmds = {
             {
-                text = "张风霆的开场攻击已经见了效——亡魂的身形比刚才淡了一分。周愿安在后方握紧黄符，随时准备辅助，但她的符法只能防御，无法主动攻击。",
+                text = "周愿安在后方握紧黄符，随时准备辅助，但她的符法只能防御，无法主动攻击。赵叶甩出一张封灵符，黄符命中亡魂的胸口；他又甩出两张符，一张封灵，一张镇魂。亡魂的动作慢了下来，但身上的阴气依然浓稠——他的血量被锁在一半，所有攻击都无法造成有效伤害。",
                 type = "narration",
             },
             {
@@ -585,15 +600,203 @@ M.nodes["ch04_alley_battle_stub"] = {
 M.nodes["ch04_alley_shield"] = {
     cmds = {
             {
-                text = "知情人身上的伤口不再流血——一层黑色鳞片状的护盾将他整个包裹起来，所有攻击落上去都无声无息地滑开。怨气盾。赵叶进入「思维聚焦」，把今天收集到的线索一一摆开：灵灵的借阅记录、大雁山尸体报道、李建国失踪记录、文件袋上的金蛇划痕。",
+                text = "怨气护盾已触发。目标 HP 锁定 50%，所有攻击伤害为 0。赵叶收起符纸，闭上眼睛，将灵力注入双眼——溯魂。他的意识侵入了亡魂的残魂。",
                 type = "narration",
+            },
+            {
+                node = "ch04_li_observations",
+                type = "goto",
+            },
+        },
+    id = "ch04_alley_shield",
+}
+
+M.nodes["ch04_li_observations"] = {
+    cmds = {
+            {
+                mode = "modal",
+                text = "【观察线索】\n1. 旧风衣与笔记本——胸口口袋露出笔记本一角，风衣肘部磨得发亮。\n2. 攥紧的右手——始终像抓着一张纸，指节发白。\n3. 相机与录音笔——侦探标配，但相机镜头已经碎了。\n4. 念叨「不够」——攻击时反复念叨，声音里有焦虑和绝望。",
+                type = "system_message",
+            },
+            {
+                node = "ch04_li_obs_1",
+                type = "goto",
+            },
+        },
+    id = "ch04_li_observations",
+}
+
+M.nodes["ch04_li_obs_1"] = {
+    cmds = {
+            {
+                action = "add",
+                clue_id = "li_obs_old_coat",
+                title = "旧风衣与笔记本",
+                type = "give_clue",
+            },
+            {
+                node = "ch04_li_obs_2",
+                type = "goto",
+            },
+        },
+    id = "ch04_li_obs_1",
+}
+
+M.nodes["ch04_li_obs_2"] = {
+    cmds = {
+            {
+                action = "add",
+                clue_id = "li_obs_clenched_hand",
+                title = "攥紧的右手",
+                type = "give_clue",
+            },
+            {
+                node = "ch04_li_obs_3",
+                type = "goto",
+            },
+        },
+    id = "ch04_li_obs_2",
+}
+
+M.nodes["ch04_li_obs_3"] = {
+    cmds = {
+            {
+                action = "add",
+                clue_id = "li_obs_camera_recorder",
+                title = "相机与录音笔",
+                type = "give_clue",
+            },
+            {
+                node = "ch04_li_obs_4",
+                type = "goto",
+            },
+        },
+    id = "ch04_li_obs_3",
+}
+
+M.nodes["ch04_li_obs_4"] = {
+    cmds = {
+            {
+                action = "add",
+                clue_id = "li_obs_muttering_not_enough",
+                title = "念叨「不够」",
+                type = "give_clue",
+            },
+            {
+                node = "ch04_li_existing_clues",
+                type = "goto",
+            },
+        },
+    id = "ch04_li_obs_4",
+}
+
+M.nodes["ch04_li_existing_clues"] = {
+    cmds = {
+            {
+                mode = "modal",
+                text = "【已有线索】\n1. 灵灵的借阅记录。\n2. 三年前大雁山不明尸体报道。\n3. 私家侦探李建国失踪记录。\n4. 侦探事务所文件袋，内壁有金蛇纹章划痕。\n5. 灵灵刻在桌面的符纹分析：「起手偏左，收笔带钩。不是师父。」",
+                type = "system_message",
+            },
+            {
+                node = "ch04_li_traces",
+                type = "goto",
+            },
+        },
+    id = "ch04_li_existing_clues",
+}
+
+M.nodes["ch04_li_traces"] = {
+    cmds = {
+            {
+                mode = "modal",
+                text = "【溯魂线索】\n1. 医院的长椅——他攥着数额很高的缴费单，捂着脸，肩膀在发抖。\n2. 灵灵的委托——灵灵让他查清宝聚永，并说自己怀疑他们杀了人。\n3. 戴帽男子的交易——更厚的信封换取灵灵的行踪；对方知道他女儿需要钱。\n4. 大雁山的陷阱——他发现被骗，想逃却被宝聚永包围，最后喊的是「我女儿——」。",
+                type = "system_message",
+            },
+            {
+                node = "ch04_li_trace_1",
+                type = "goto",
+            },
+        },
+    id = "ch04_li_traces",
+}
+
+M.nodes["ch04_li_trace_1"] = {
+    cmds = {
+            {
+                action = "add",
+                clue_id = "li_trace_hospital_bench",
+                title = "医院的长椅",
+                type = "give_clue",
+            },
+            {
+                node = "ch04_li_trace_2",
+                type = "goto",
+            },
+        },
+    id = "ch04_li_trace_1",
+}
+
+M.nodes["ch04_li_trace_2"] = {
+    cmds = {
+            {
+                action = "add",
+                clue_id = "li_trace_lingling_commission",
+                title = "灵灵的委托",
+                type = "give_clue",
+            },
+            {
+                node = "ch04_li_trace_3",
+                type = "goto",
+            },
+        },
+    id = "ch04_li_trace_2",
+}
+
+M.nodes["ch04_li_trace_3"] = {
+    cmds = {
+            {
+                action = "add",
+                clue_id = "li_trace_hat_deal",
+                title = "戴帽男子的交易",
+                type = "give_clue",
+            },
+            {
+                node = "ch04_li_trace_4",
+                type = "goto",
+            },
+        },
+    id = "ch04_li_trace_3",
+}
+
+M.nodes["ch04_li_trace_4"] = {
+    cmds = {
+            {
+                action = "add",
+                clue_id = "li_trace_mountain_trap",
+                title = "大雁山的陷阱",
+                type = "give_clue",
+            },
+            {
+                node = "ch04_li_reasoning_text",
+                type = "goto",
+            },
+        },
+    id = "ch04_li_trace_4",
+}
+
+M.nodes["ch04_li_reasoning_text"] = {
+    cmds = {
+            {
+                mode = "modal",
+                text = "【推理连线】\n第 1 次：旧风衣与笔记本 + 李建国失踪记录——他就是失踪的私家侦探李建国。\n第 2 次：攥紧的右手 + 医院的长椅——他攥着女儿的缴费单，急需一大笔手术费。\n第 3 次：相机与录音笔 + 戴帽男子的交易——他拿灵灵的钱调查宝聚永，又拿宝聚永的钱出卖灵灵行踪。\n第 4 次：念叨「不够」+ 大雁山的陷阱 + 大雁山不明尸体报道 + 全部关联——他想勒索更多钱带女儿离开，却被宝聚永在大雁山设局杀害。他不是恶鬼，而是在绝境中做出错误选择的父亲。",
+                type = "system_message",
             },
             {
                 node = "ch04_alley_reasoning_stub",
                 type = "goto",
             },
         },
-    id = "ch04_alley_shield",
+    id = "ch04_li_reasoning_text",
 }
 
 M.nodes["ch04_alley_reasoning_stub"] = {
@@ -614,7 +817,7 @@ M.nodes["ch04_alley_reasoning_stub"] = {
 M.nodes["ch04_alley_reasoning_result"] = {
     cmds = {
             {
-                text = "线索在赵叶脑中连成了一条线：灵灵雇佣李建国调查宝聚永，李建国查到了宝聚永在大雁山的据点，被宝聚永灭口，尸体在大雁山被发现，亡魂被驱策成守卫。他攻击人，是因为宝聚永的禁术控制，不是他的本意。",
+                text = "四次连线全部正确，怨气护盾进度达到 100%。李建国的执念是女儿的手术费还没凑够：他接受灵灵的委托调查宝聚永，又收下宝聚永的钱出卖灵灵行踪；当他发现宝聚永要杀灵灵后，又想勒索更多钱带女儿离开，最终在大雁山被设局杀害。",
                 type = "narration",
             },
             {
@@ -684,7 +887,7 @@ M.nodes["ch04_alley_lose_fallback"] = {
 M.nodes["ch04_alley_win"] = {
     cmds = {
             {
-                text = "黑色鳞片护盾崩散，知情人发出一声痛苦的呜咽。他的表情从扭曲变得茫然，像是恢复了一丝自我意识。",
+                text = "怨气护盾已经破除。亡魂身上的阴气开始消散，露出他真实的脸——一张疲惫、焦虑的脸，眼睛里没有恶意，只有走投无路的茫然。",
                 type = "narration",
             },
             {
@@ -698,7 +901,7 @@ M.nodes["ch04_alley_win"] = {
 M.nodes["ch04_alley_soulsight"] = {
     cmds = {
             {
-                text = "赵叶使用溯魂，看到碎片化的生前记忆——画面一：一个中年男人在办公室里打电话，桌上放着一叠照片，照片里是大雁山后山的瀑布和石门。",
+                text = "他看着赵叶，嘴唇动了动。",
                 type = "narration",
             },
             {
@@ -712,8 +915,9 @@ M.nodes["ch04_alley_soulsight"] = {
 M.nodes["ch04_alley_soulsight2"] = {
     cmds = {
             {
-                text = "画面二：他在电话里说：「王女士，我查到了，他们在大雁山——」电话被打断，门被撞开。画面三：他被两个人按在地上，一个戴帽男子站在他面前，说：「你查了不该查的东西。」最后一句：「我女儿……还在等我回家……」",
-                type = "narration",
+                speaker = "李建国",
+                text = "钱……还没凑够……我女儿……",
+                type = "say",
             },
             {
                 node = "ch04_alley_memory_clue",
@@ -726,10 +930,9 @@ M.nodes["ch04_alley_soulsight2"] = {
 M.nodes["ch04_alley_memory_clue"] = {
     cmds = {
             {
-                action = "add",
-                clue_id = "informed_memory",
-                title = "李建国的生前记忆",
-                type = "give_clue",
+                key = "ch04_li_memories_complete",
+                type = "set_flag",
+                value = true,
             },
             {
                 node = "ch04_alley_mercy_choice",
@@ -746,12 +949,12 @@ M.nodes["ch04_alley_mercy_choice"] = {
                         {
                             ["goto"] = "ch04_alley_mercy",
                             id = "opt_mercy",
-                            text = "超度（消耗灵力20，让他释然离去，消散前提供额外信息）",
+                            text = "超度（安抚他的执念，告诉他女儿会有人照顾）",
                         },
                         {
                             ["goto"] = "ch04_alley_slay",
                             id = "opt_slay",
-                            text = "灭杀（继续攻击快速结束战斗，获得灵力恢复15）",
+                            text = "灭杀（直接打散他的残魂）",
                         },
                     },
                 type = "choice",
@@ -763,7 +966,7 @@ M.nodes["ch04_alley_mercy_choice"] = {
 M.nodes["ch04_alley_mercy"] = {
     cmds = {
             {
-                text = "赵叶收起攻击的符纸，把灵力缓缓注入知情人的眉心，安抚他残存的执念。",
+                text = "赵叶沉默了几秒，看着李建国疲惫的脸。",
                 type = "narration",
             },
             {
@@ -778,7 +981,7 @@ M.nodes["ch04_alley_mercy_zy"] = {
     cmds = {
             {
                 speaker = "赵叶",
-                text = "你的女儿……会有人照顾的。杀害你的人，最终都会得到惩罚。",
+                text = "你女儿……会有人照顾的。杀害你的人，最终都会得到惩罚。你不用再撑着了。",
                 type = "say",
             },
             {
@@ -793,7 +996,7 @@ M.nodes["ch04_alley_mercy_li"] = {
     cmds = {
             {
                 speaker = "李建国",
-                text = "笔记本……藏在……大雁山……第三块石头……",
+                text = "那就好。我还以为……没人管她了。笔记本……我把笔记本……藏在大雁山……山涧左转……第三块石头下面……灵灵的事……都在里面……",
                 type = "say",
             },
             {
@@ -824,7 +1027,7 @@ M.nodes["ch04_alley_mercy_toast"] = {
     cmds = {
             {
                 mode = "toast",
-                text = "超度完成：知情人的执念已安抚，灵力 -20。获得临终线索。",
+                text = "高级鬼怪已超度。灵力恢复 15。获得关键线索：李建国的临终遗言——笔记本藏在大雁山山涧左转第三块石头下面。",
                 type = "system_message",
             },
             {
@@ -838,7 +1041,7 @@ M.nodes["ch04_alley_mercy_toast"] = {
 M.nodes["ch04_alley_mercy_gone"] = {
     cmds = {
             {
-                text = "知情人的亡魂渐渐消散，脸上的痛苦一点点松开，最后彻底消失。巷子恢复了平静。",
+                text = "李建国的身体开始变得透明。消散前，他慢慢松开右手——手心里是一张皱巴巴的病历单，上面写着「手术费：还差八万」。然后他彻底消散了。",
                 type = "narration",
             },
             {
@@ -867,7 +1070,7 @@ M.nodes["ch04_alley_mercy_flag"] = {
 M.nodes["ch04_alley_slay"] = {
     cmds = {
             {
-                text = "赵叶没有收手。知情人怨气盾已破，残存的执念却让他爆发出最后的力量——暗红色的怨气从他胸口喷涌而出。赵叶咬破拇指，血符脱手飞出，正正贴在他的额心。",
+                text = "赵叶没有说话，直接甩出一张镇魂符。黄符命中亡魂的眉心，亡魂的身体猛地一震，然后开始碎裂。他发出一声凄厉的惨叫——不是怨恨，是绝望，像是在喊一个人的名字。",
                 type = "narration",
             },
             {
@@ -881,7 +1084,7 @@ M.nodes["ch04_alley_slay"] = {
 M.nodes["ch04_alley_slay_gone"] = {
     cmds = {
             {
-                text = "知情人的身形猛地一僵，随即从边缘开始崩解，化作灰白色的碎屑，被巷子里的风吹散。他攥着的那个笔记本虚影，也一起散了。",
+                text = "「我女儿——」他的身体化为灰白色的灰烬，散落在地。灰烬中，一张皱巴巴的病历单飘了出来，上面写着「手术费：还差八万」，然后也化为了灰烬。",
                 type = "narration",
             },
             {
@@ -896,7 +1099,7 @@ M.nodes["ch04_alley_slay_toast"] = {
     cmds = {
             {
                 mode = "toast",
-                text = "灭杀完成：知情人已消散，灵力恢复 15。（错过了他的临终线索）",
+                text = "高级鬼怪已灭杀。灵力恢复 25。获得负面状态：怨念反噬——灵力上限 -20%，生命值上限 -10%，持续到返回安全屋并完整休息一次。（无法获得李建国的临终遗言）",
                 type = "system_message",
             },
             {
@@ -955,15 +1158,59 @@ M.nodes["ch04_alley_zy6"] = {
     cmds = {
             {
                 speaker = "赵叶",
-                text = "宝聚永杀了他，把他的亡魂驱策成守卫。他在查大雁山的据点。",
+                text = "李建国。灵灵雇他查宝聚永，他两头吃，最后被宝聚永在大雁山杀了。",
                 type = "say",
+            },
+            {
+                node = "ch04_alley_zft_question",
+                type = "goto",
+            },
+        },
+    id = "ch04_alley_zy6",
+}
+
+M.nodes["ch04_alley_zft_question"] = {
+    cmds = {
+            {
+                speaker = "张风霆",
+                text = "两头吃？",
+                type = "say",
+            },
+            {
+                node = "ch04_alley_zy_explain",
+                type = "goto",
+            },
+        },
+    id = "ch04_alley_zft_question",
+}
+
+M.nodes["ch04_alley_zy_explain"] = {
+    cmds = {
+            {
+                speaker = "赵叶",
+                text = "他拿了灵灵的钱调查宝聚永，又拿宝聚永的钱出卖灵灵的行踪。他女儿重病，需要手术费，灵灵给的钱不够。",
+                type = "say",
+            },
+            {
+                node = "ch04_alley_after_silence",
+                type = "goto",
+            },
+        },
+    id = "ch04_alley_zy_explain",
+}
+
+M.nodes["ch04_alley_after_silence"] = {
+    cmds = {
+            {
+                text = "张风霆沉默了。周愿安走过来，看着李建国消散的方向，没有说话，但她的手攥紧了——她想起了自己的母亲。",
+                type = "narration",
             },
             {
                 node = "ch04_alley_stone_gate",
                 type = "goto",
             },
         },
-    id = "ch04_alley_zy6",
+    id = "ch04_alley_after_silence",
 }
 
 M.nodes["ch04_alley_stone_gate"] = {
@@ -985,37 +1232,8 @@ M.nodes["ch04_alley_stone_gate"] = {
 M.nodes["ch04_alley_stone_dialog"] = {
     cmds = {
             {
-                text = "周愿安走过来，看着知情人消散的方向，轻声说。",
-                type = "narration",
-            },
-            {
-                node = "ch04_alley_stone_ya",
-                type = "goto",
-            },
-        },
-    id = "ch04_alley_stone_dialog",
-}
-
-M.nodes["ch04_alley_stone_ya"] = {
-    cmds = {
-            {
-                speaker = "周愿安",
-                text = "他最后提到了第三块石头。",
-                type = "say",
-            },
-            {
-                node = "ch04_alley_stone_zy",
-                type = "goto",
-            },
-        },
-    id = "ch04_alley_stone_ya",
-}
-
-M.nodes["ch04_alley_stone_zy"] = {
-    cmds = {
-            {
                 speaker = "赵叶",
-                text = "我知道。灵灵的门票背面也写了——山涧左转，第三块石头下面。",
+                text = "他说他把笔记本藏在大雁山，山涧左转，第三块石头下面。灵灵的事，都在里面。",
                 type = "say",
             },
             {
@@ -1023,14 +1241,15 @@ M.nodes["ch04_alley_stone_zy"] = {
                 type = "goto",
             },
         },
-    id = "ch04_alley_stone_zy",
+    id = "ch04_alley_stone_dialog",
 }
 
 M.nodes["ch04_alley_stone_skip"] = {
     cmds = {
             {
-                text = "周愿安走过来，看了一眼亡魂消散的地方，没有说话。",
-                type = "narration",
+                speaker = "赵叶",
+                text = "他没来得及说什么。但他是在大雁山死的，笔记本大概率也藏在大雁山。我们得去一趟。",
+                type = "say",
             },
             {
                 node = "ch04_alley_stare",

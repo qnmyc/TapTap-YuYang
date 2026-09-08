@@ -52,7 +52,6 @@ local KNOWN_COMMANDS = {
     ["return"] = {},
     condition = { "flag", "then" },
     system_message = { "mode", "text" },
-    phone = { "text" },
     document = { "doc_id", "title", "body" },
     checkpoint = {},
     enter_state = { "state" },
@@ -920,17 +919,6 @@ function M.RecordToCmds(rec, globals, registry)
             cmds[#cmds + 1] = cmd
         elseif command == "system_message" then
             cmds[#cmds + 1] = { type = "system_message", mode = p.mode, text = p.text }
-        elseif command == "phone" then
-            local cmd = {
-                type = "show_phone",
-                text = p.text,
-                anonymous = p.anonymous == "true",
-                requireConfirm = true,
-            }
-            if p.sender then
-                cmd.sender = p.sender
-            end
-            cmds[#cmds + 1] = cmd
         elseif command == "document" then
             cmds[#cmds + 1] = {
                 type = "show_document",

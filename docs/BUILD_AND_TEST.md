@@ -39,7 +39,7 @@
 | Test/ExplorationProbeTest | 物品点击真实鼠标链路/分支两路/重复调查/回主菜单 | 0 FAIL（18 断言） |
 | Test/ClickTest | 挂载层子树点击兜底（HUD 暂停→PAUSE→ESC） | 0 FAIL（3） |
 | Test/ClickTest2 | 主菜单书脊热区→对话推进→PAUSE 全点击链路 | 0 FAIL（5） |
-| Test/StorySystemTest | 剧情系统 16 项验收（分支/汇合/call/enter_state/三形态/手机/文档/检查点/报错夹具/历史/序列化往返） | 78 PASS / 0 FAIL |
+| Test/StorySystemTest | 剧情系统验收（分支/汇合/call/enter_state/三形态/短信剧情旁白/文档/检查点/报错夹具/历史/序列化往返） | 以当前测试输出为准 |
 | Test/AutoTest（经 main.lua -autotest） | BOOT→菜单→新游戏→探索→剧情→调查→存/重启/读→损坏/版本/缺失→选择 | **44 PASS / 0 FAIL** |
 | Test/ExplorationShot | 截图辅助（-state / -mode / -loadtest） | 截图 2 张验证渲染 |
 
@@ -47,7 +47,7 @@
 
 ## 5. 已验证功能（headless + 截图）
 
-启动→BOOT→主菜单；新游戏→IN_GAME+EXPLORATION（场景/摇杆/HUD/对话同屏）；八方向移动与暂停冻结；暂停/恢复；PAUSE 栈（设置占位、存读档入口、退出主菜单）；存 16 槽 + 确认条文案（空/覆盖）；读档恢复（节点/指令下标/flags/调查/HP-SP/历史）；损坏/版本/缺失存档安全拒绝；剧情：逐字两次点击、样式区分、分支汇合、call/return、enter_state 调查后「继续剧情」、toast/banner/modal、手机/文档、checkpoint 自动存档、历史 H；主菜单设置页三滑杆 + 偏好持久化 + 亮度蒙层；16:9 黑边不响应。
+启动→BOOT→主菜单；新游戏→IN_GAME+EXPLORATION（场景/摇杆/HUD/对话同屏）；八方向移动与暂停冻结；暂停/恢复；PAUSE 栈（设置占位、存读档入口、退出主菜单）；存 16 槽 + 确认条文案（空/覆盖）；读档恢复（节点/指令下标/flags/调查/HP-SP/历史）；损坏/版本/缺失存档安全拒绝；剧情：逐字两次点击、样式区分、分支汇合、call/return、enter_state 调查后「继续剧情」、toast/banner/modal、短信普通旁白、文档、checkpoint 自动存档、历史 H；主菜单设置页三滑杆 + 偏好持久化 + 亮度蒙层；16:9 黑边不响应。
 
 ## 6. 未验证 / 无法在本环境验证
 

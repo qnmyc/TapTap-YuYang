@@ -25,7 +25,7 @@
 | GameSceneView | `UI/GameSceneView.lua` | 2D 正俯视世界（2400×1350 网格占位）；跟随相机（边缘钳制，确定性公式 `GetCameraOffset`）；剧情调查物品按 `current_scene` flag 显隐（`RefreshStoryItems`，含旧短 ID 归一化）；屏幕命中（story item / 阴阳眼方块 / 测试物品，命中半径放大 1.5×）；`DistanceToBlock` 距离判定；场景色板（17 场景配色已登记） |
 | HudView + BottomModeView | `UI/HudView.lua` 等 | 摇杆（MovementModeView，全局 UI.Input 指针机制）；MENU 三入口（背包→INVENTORY 真实覆盖层；线索推理/世界观→PLACEHOLDER）；阴阳眼按钮三态（普通/开/竭）；MENU 模式禁用移动 |
 | YinYangSystem | `Core/YinYangSystem.lua` | 阴阳眼开关状态机（TryEnable/Disable/Toggle）；SP 持续消耗（唯一配置出处 CONFIG.spCostPerSecond=5/s，栈顶驱动、覆盖层自然停耗）；对象显隐注册（NORMAL / YINYANG_ONLY / NORMAL_ONLY / BOTH_DIFFERENT）；场景可用性开关；瞬时状态不进存档（ResetForSession）；flag `yinyang_active` 同步供剧情 condition 使用 |
-| StoryRunner + 指令集 | `Core/StoryRunner.lua`、`Data/FormalStoryCommands.lua`、`Data/YinYangStoryCommands.lua` | 数据驱动剧情：line/choice/phone/document/modal/topic_menu/condition/checkpoint/goto/call/enter_state + give_item/give_clue/unlock_lore/set_scene/safehouse/auto_reload/battle_stub/set_yinyang(_available)/require_yinyang；存档不变量（阻塞指令回退下标）已验证 |
+| StoryRunner + 指令集 | `Core/StoryRunner.lua`、`Data/FormalStoryCommands.lua`、`Data/YinYangStoryCommands.lua` | 数据驱动剧情：line/choice/document/modal/topic_menu/condition/checkpoint/goto/call/enter_state + give_item/give_clue/unlock_lore/set_scene/safehouse/auto_reload/battle_stub/set_yinyang(_available)/require_yinyang；手机与短信仅作普通剧情旁白；存档不变量（阻塞指令回退下标）已验证 |
 | OfficialStoryData | `Data/OfficialStoryData.lua` | 章节模块挂载（ch01–ch04 全部已导入）；`IDLE_NODES` 场景→待命节点解析（11 键）；`ResolveIdleNode`（STORY end→回探索待命） |
 | StoryRegistry | `Data/StoryRegistry.lua` | 稳定 ID 注册表：speakers 12 / clues 41（含 locked 战斗线索 8）/ lore 2 / documents 7 / scenes 19（+alias 兼容）/ items 13 / investigate_items 32 / shop_reserved（SHOP 接口数据）/ battle_data（ch02_wall_climber 接口数据） |
 | GameSession | `Core/GameSession.lua` | HP/SP、flags（支持 bool/number/string 原始值）、investigatedTargets、dialogueHistory、背包 v3 序列化；阴阳眼不进存档（既定规则） |
@@ -140,7 +140,7 @@
 | room_candle 蜡烛 | 同上 | first/repeat 独白 | 可选 | ch01_room_candle_first / _repeat |
 | 出口→楼道 | 屋内调查无硬性门控（原文未要求） | set_scene ch01_apartment_corridor + 进入楼道段 | 主线 | ch01_corridor 段（enter_state STORY 切入，含 modal 教程） |
 
-首次进入触发：开场噩梦→醒来→匿名短信（phone）→灵力教程（tutorial）后解锁移动（当前以 STORY 全屏段实现，经 enter_state 回到探索）。
+首次进入触发：开场噩梦→醒来→匿名短信剧情旁白→灵力教程（tutorial）后解锁移动（当前以 STORY 全屏段实现，经 enter_state 回到探索）。
 
 #### 场景 `ch01_apartment_corridor` 楼道（探索型；ch01_corr_idle）
 
@@ -168,7 +168,7 @@
 | shed_shadow 蛇形虚影 | 需阴阳眼（同上） | unlock_lore baojuyong（世界观·宝聚永） | 可选（世界观产出） | ch01_shed_shadow_first / _repeat |
 | shed_scrap 烧焦纸角 | 需阴阳眼（同上） | give_item burned_letter_fragment（关键物品，max_stack=1 不可弃；线索 burnt_letter 双轨） | **主线载体**（第三/五幕伏笔） | ch01_shed_scrap_first / _repeat |
 | 五问题提问（topic_menu） | 获得烧焦纸角后 | 五问任意顺序（女儿/铁盒/抽烟/收尸者/真正死因）；flag topic_q1..q5_done；「结束提问」由转换器自动生成 enabledIf=all(topic_qX_done is_true) 门控；第五问后周大伟消散 → 主线线索 zhou_death 更新 | **主线** | ch01 topic_menu 段 |
-| 出口→返回出租屋 | 五问完成 | 匿名短信「问完了吗？」（phone）→ set_scene ch01_safehouse（复用出租屋） | 主线 | 返回段 |
+| 出口→返回出租屋 | 五问完成 | 匿名短信剧情旁白「问完了吗？」→ set_scene ch01_safehouse（复用出租屋） | 主线 | 返回段 |
 
 #### 场景 `ch01_safehouse` 安全屋（复用出租屋资源；ch01_room_idle）
 

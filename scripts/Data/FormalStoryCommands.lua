@@ -1,7 +1,7 @@
 -- ============================================================================
--- FormalStoryCommands：正式剧情占位指令（通过 StoryRunner.RegisterCommand 接入）
--- 职责：为规范化剧情 TXT 转换出的指令提供运行时实现。本轮全部为占位行为
---   （toast + flag），正式系统（线索/世界观/安全屋/战斗）接入后只改这里，
+-- FormalStoryCommands：正式剧情指令（通过 StoryRunner.RegisterCommand 接入）
+-- 职责：为规范化剧情 TXT 转换出的指令提供运行时实现。线索、世界观、安全屋
+--   与已登记战斗走正式逻辑；尚未开发的接口继续保留明确占位，
 --   剧情数据不变（正式接口保留）。与 YinYangStoryCommands 同一机制：
 --   GameApp 在 StoryRunner.New 之前 require，静态注册表创建时自动合并。
 --
@@ -9,17 +9,20 @@
 --   give_clue    { clue_id, title, action=add/update }  线索获得/更新（占位）
 --   unlock_lore  { lore_id, title }                     世界观解锁（占位）
 --   give_item    { item_id, count? }                    获得剧情物品（背包正式入口）
---   safehouse    { action=meditate/use_item/save/interrogate/rest } 安全屋
+--   safehouse    { action=meditate/use_item/save/interrogate_fragment/rest } 安全屋
 --                （meditate=SP 即时回满可配置；save=打开 SAVE_LOAD(SAVE) 界面；
---                  use_item/interrogate=占位接口）
+--                  interrogate_fragment=第三幕既定残片审讯结算）
 --   set_scene    { scene }                              探索场景标记（规格全名）
 --   auto_reload  {}                                     死亡回退检查点
---   battle_stub  { battle_id, result=win/lose }         战斗（占位接口）
+--   battle       { battle_id }                          正式战斗入口
+--   battle_stub  { battle_id, result=win/lose }         尚未开发章节的兼容占位
 -- 副作用：require 本模块时把 StoryRegistry.items 注册进背包模型（正式剧情物品）。
 -- ============================================================================
 
+---@type any
 local StoryRunner = require("Core/StoryRunner")
 local StoryRegistry = require("Data/StoryRegistry")
+local BattleData = require("Data/BattleData")
 local InventoryModel = require("Core/InventoryModel")
 local UI = require("urhox-libs/UI")
 
@@ -64,14 +67,14 @@ StoryRunner.RegisterCommand("give_clue", function(runner, cmd)
     else
         showToast("获得线索：" .. title)
     end
-    if cmd.clue_id then
-        setFlag(runner, "clue_" .. cmd.clue_id, true)
+    if cmd.clue_id and runner.app and runner.app.GrantClue then
+        runner.app:GrantClue(cmd.clue_id, { title = title, silent = true, source = "story" })
     end
     return nil -- 非阻塞
 end)
 
 -- unlock_lore { lore_id, title }
--- 占位：toast 提示 + flag「lore_<lore_id>」。世界观系统接入后替换。
+-- 写入稳定 flag「lore_<lore_id>」；世界观页面直接据此解锁对应词条。
 StoryRunner.RegisterCommand("unlock_lore", function(runner, cmd)
     local title = cmd.title or cmd.lore_id or "未知条目"
     showToast("世界观解锁：" .. title)
@@ -85,7 +88,8 @@ end)
 -- 打坐恢复 = SP 回满（实际效果：文案「灵力完全恢复」对应数值层 SP）；恢复方式
 -- 走 SAFEHOUSE_CONFIG 配置（本轮 instant_full 即时回满；未来可改 timed/演出）。
 -- save = 打开现有存读档界面（PushState SAVE_LOAD mode=SAVE，覆盖层关闭 PopState
--- 回剧情，复用已验证链路）；use_item / interrogate = 占位接口（正式系统后替换）。
+-- 回剧情，复用已验证链路）；use_item = 打开背包；interrogate_fragment 只实现
+-- 第三幕规格明确的 15 SP 门槛、残片消耗与剧情标记。
 local SAFEHOUSE_CONFIG = {
     -- meditate 恢复模式：instant_full = 即时回满（数值层 SP 立即 =maxSp，决策1）
     meditate_mode = "instant_full",
@@ -121,11 +125,51 @@ StoryRunner.RegisterCommand("safehouse", function(runner, cmd)
         end
         return nil -- 非阻塞
     end
-    local actionTexts = {
-        use_item = "使用道具",
-        interrogate = "审讯鬼物残片",
-        rest = "直接休息",
-    }
+    if action == "use_item" then
+        local states = app and app:GetStates()
+        if states then
+            states:PushState("INVENTORY", { source = "safehouse" })
+        end
+        return nil -- 非阻塞；关闭背包后继续安全屋后的剧情
+    end
+    if action == "interrogate_fragment" then
+        local session = app and app:GetSession()
+        local inventory = app and app:GetInventory()
+        local spCost = tonumber(cmd.sp_cost) or 15
+        local itemId = cmd.item_id or "sealed_wall_climber_fragment"
+        local retryNode = cmd.insufficient_node or "ch03_interrogate_choice"
+        if not session or session.sp < spCost then
+            showToast("灵力不足，审讯需要 " .. tostring(spCost) .. " 点灵力")
+            runner:LoadNode(retryNode, 1)
+            return nil
+        end
+        if not inventory or not inventory:HasItem(itemId) then
+            showToast("没有可审讯的封存残片")
+            runner:LoadNode(retryNode, 1)
+            return nil
+        end
+        session:SetSp(session.sp - spCost)
+        inventory:RemoveItem(itemId, 1)
+        session:SetFlagValue("ch03_fragment_interrogated", true)
+        print("[FormalStory] 安全屋·审讯残片：SP -" .. tostring(spCost)
+            .. "，消耗 " .. tostring(itemId))
+        return nil
+    end
+    if action == "rest" then
+        local session = app and app:GetSession()
+        if session then
+            local cleared = session:ClearTemporaryMaxPenalties()
+            session:SetHp(session.maxHp)
+            session:SetSp(session.maxSp)
+            if cleared > 0 then
+                showToast("完整休息：生命与灵力恢复，怨念反噬已解除")
+            else
+                showToast("完整休息：生命与灵力已恢复")
+            end
+        end
+        return nil -- 非阻塞
+    end
+    local actionTexts = {}
     showToast("安全屋·" .. (actionTexts[action] or ("未知动作: " .. tostring(action))) .. "（占位）")
     return nil -- 非阻塞
 end)
@@ -206,29 +250,34 @@ StoryRunner.RegisterCommand("auto_reload", function(runner, cmd)
     return nil -- 非阻塞
 end)
 
+-- battle { battle_id }
+-- 正式阻塞入口：复用 enter_state 的外层剧情停放/存档协议，BATTLE 完成后
+-- ResumeOuterStory 回到战后节点。战斗数据和画面均不写入剧情指令。
+local function enterBattle(runner, cmd)
+    local battleId = cmd.battle_id
+    if not BattleData.Get(battleId) then
+        runner:FailStory("未登记正式战斗: " .. tostring(battleId))
+        return nil
+    end
+    return runner:ExecEnterState({
+        state = "BATTLE",
+        params = { battle_id = battleId },
+    })
+end
+
+StoryRunner.RegisterCommand("battle", enterBattle)
+
 -- battle_stub { battle_id, result }
--- 占位接口：正式战斗系统接入后替换（本轮不实现战斗）。
+-- 第三、四幕尚未纳入本轮战斗范围，继续保留占位；若旧数据仍以 stub 调用已经
+-- 登记的第二幕战斗，则自动转发正式入口，避免旧章节缓存绕过战斗系统。
 StoryRunner.RegisterCommand("battle_stub", function(runner, cmd)
+    if BattleData.Get(cmd.battle_id) then
+        return enterBattle(runner, cmd)
+    end
     showToast("战斗占位：" .. tostring(cmd.battle_id)
         .. " → " .. tostring(cmd.result or "win"))
     if cmd.battle_id then
         setFlag(runner, "battle_" .. cmd.battle_id, cmd.result or "win")
-    end
-    -- 现阶段 stub 代表整段车棚战已经结算。把本应在战斗观察/溯魂中依次
-    -- 获得的记录写入存档，使战后因果簿保留完整历史。正式战斗上线后改为
-    -- 各回合触发点逐条 give_clue，并移除本兼容分支。
-    if cmd.battle_id == "ch02_wall_climber" and (cmd.result or "win") == "win" then
-        local battleDef = StoryRegistry.battle_data and StoryRegistry.battle_data.ch02_wall_climber
-        setFlag(runner, "clue_spine_root_pattern", true)
-        if battleDef then
-            for _, clue in ipairs(battleDef.observation_clues or {}) do
-                setFlag(runner, "clue_" .. clue.id, true)
-            end
-            for _, clue in ipairs(battleDef.soul_trace_clues or {}) do
-                setFlag(runner, "clue_" .. clue.id, true)
-            end
-        end
-        showToast("战斗记录已写入因果簿：观察 4 条，溯魂 4 段")
     end
     return nil -- 非阻塞
 end)

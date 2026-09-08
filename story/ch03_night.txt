@@ -476,11 +476,11 @@ next: ch03_night_phone
 
 --- node
 id: ch03_night_phone
-type: command
-command: phone
-params: text=大雁山有我们的人。你去了，就别想走。——宝聚永, anonymous=true
+type: narration
 source_index: ni-46
-notes: 深夜结尾匿名短信（PHONE_DOCUMENT.add_message，show_phone anonymous）。规格「第三章·安全屋（深夜）」结尾。
+notes: 深夜结尾匿名短信；手机仅作为剧情描写，不使用独立手机系统或覆盖层。
+text: |
+  手机屏幕忽然亮起。一条没有号码的短信写着：「大雁山有我们的人。你去了，就别想走。——宝聚永」
 next: ch03_night_zy_think2
 --- end
 

@@ -237,11 +237,11 @@ next: ch02_wh_battle_stub
 --- node
 id: ch02_wh_battle_stub
 type: command
-command: battle_stub
-params: battle_id=ch02_wall_climber, result=win
+command: battle
+params: battle_id=ch02_wall_climber
 source_index: wh-16
-notes: 爬壁鬼群战斗（符阵·墙/门、所属标记、近身符击）。BATTLE 占位：正式回合制/技能/敌人 AI 未实现（规格「先留接口」）。
-next: ch02_wh_battle_reasoning
+notes: 第一、二幕唯一正式回合制战斗。数值来自策划最新《行疆1_第一二幕_战斗与数值.json》；战斗内完成怨气盾、溯魂、四次推理与超度/灭杀结算。
+next: ch02_wh_battle_win_item
 --- end
 
 --- node

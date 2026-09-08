@@ -151,7 +151,7 @@ local function clickChoice(i)
     return true
 end
 
---- 确认当前覆盖层（手机/文档/模态框）
+--- 确认当前覆盖层（文档/模态框）
 local function confirmOverlay()
     local ss = stState()
     if ss and ss.overlayActive_ then
@@ -387,13 +387,11 @@ function HandleUpdate(eventType, eventData)
     end
 
     -- ==================================================================
-    -- toast/banner → 手机 → 对白 → 文档 → modal → checkpoint → 结束
+    -- toast/banner → 手机剧情旁白 → 对白 → 文档 → modal → checkpoint → 结束
     -- ==================================================================
     if phase_ == 25 then
-        local ss = stState()
-        if ss.overlayActive_ then
-            check(sr:GetWaitingFor() == "phone", "手机消息出现（show_phone）")
-            confirmOverlay()
+        if waitLineAndAdvance("手机屏幕上显示：『别再查雾桥案了。有人在看着你。』") then
+            check(true, "手机内容作为普通剧情旁白出现")
             beginPhase(26)
         end
         return

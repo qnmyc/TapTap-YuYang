@@ -9,12 +9,13 @@
 --   存档=SAVE_LOAD 覆盖层/打坐=SP 回满/张风霆短信）→睡着→衔接次日段。
 -- 覆盖：多场景 set_scene 显隐（统一规格全名）、调查物品 first/repeat、待命节点
 --   场景解析、enter_state terminal 切 STORY、死亡回退（auto_reload）、
---   topic_menu 自由顺序+完成门控、safehouse save/meditate、phone/document 覆盖层、
+--   topic_menu 自由顺序+完成门控、safehouse save/meditate、短信剧情旁白/document 覆盖层、
 --   give_item 关键物品入背包。次日段全链路由 Test/Act1FlowTest 覆盖。
 -- ============================================================================
 
 local GameApp = require("GameApp")
 local UI = require("urhox-libs/UI")
+local HudLayout = require("UI/HudLayout")
 
 local app_ = nil
 local phase_ = 0
@@ -116,9 +117,10 @@ local function clickStoryItem(itemId)
         ex.controller_.y = it.y + 60
     end
     local safe = app_:GetUI():GetSafeRect()
+    local view = HudLayout.ResolveRect(safe, HudLayout.SCENE_VIEW)
     local camX, camY = sv:GetCameraOffset(safe)
-    local x = safe.x + (it.x - camX)
-    local y = safe.y + (it.y - camY)
+    local x = safe.x + view.x + (it.x - camX)
+    local y = safe.y + view.y + (it.y - camY)
     clickScreen(x, y)
     return true
 end
@@ -181,10 +183,8 @@ function HandleUpdate(eventType, eventData)
         return
     end
     if phase_ == 7 then
-        local st = app_:GetStates():GetState("STORY")
-        if st and st.overlayActive_ then
-            check(story():GetWaitingFor() == "phone", "P1 匿名短信覆盖层")
-            confirmOverlay()
+        if tryAdvance("我们一直在看着你") then
+            check(true, "P1 匿名短信作为普通剧情旁白")
             phase_ = 8
         end
         return
@@ -611,6 +611,7 @@ function HandleUpdate(eventType, eventData)
             if not topicFirstSeen_ then
                 topicFirstSeen_ = true
                 check(#choices == 6, "P10 topic_menu 6 选项（5 问题 + 结束提问）")
+                ---@type any
                 local fin = nil
                 for _, c in ipairs(choices) do
                     if c.id == "finish_topics" then
@@ -658,16 +659,14 @@ function HandleUpdate(eventType, eventData)
         return
     end
 
-    -- P11：收束（匿名短信→回安全屋→存档/打坐→张风霆短信→睡着→衔接次日段）
+    -- P11：收束（匿名短信旁白→回安全屋→存档/打坐→张风霆短信旁白→睡着→衔接次日段）
     if phase_ == 87 then
         if tryAdvance("没有号码显示") then phase_ = 88 end
         return
     end
     if phase_ == 88 then
-        local st = app_:GetStates():GetState("STORY")
-        if st and st.overlayActive_ then
-            check(story():GetWaitingFor() == "phone", "P11 收束匿名短信覆盖层")
-            confirmOverlay()
+        if tryAdvance("问完了吗") then
+            check(true, "P11 收束匿名短信作为普通剧情旁白")
             phase_ = 89
         end
         return
@@ -695,6 +694,10 @@ function HandleUpdate(eventType, eventData)
         local sr = story()
         if sr:GetChoices() then
             check(#sr:GetChoices() == 4, "P11 安全屋 4 个行动选项")
+            local safe = app_:GetUI():GetSafePanel()
+            local panel = safe and safe:FindById("safehousePanel")
+            check(panel ~= nil and panel.props.width == 720 and panel.props.height == 500,
+                "P11 安全屋使用小于游戏画面的剧情专用面板")
             selectChoice(3) -- 存档 → PushState SAVE_LOAD(mode=SAVE)
             phase_ = 93
         end
@@ -742,10 +745,8 @@ function HandleUpdate(eventType, eventData)
         return
     end
     if phase_ == 99 then
-        local st = app_:GetStates():GetState("STORY")
-        if st and st.overlayActive_ then
-            check(story():GetWaitingFor() == "phone", "P11 张风霆具名短信")
-            confirmOverlay()
+        if tryAdvance("在吗，我想找时间跟你聊聊") then
+            check(true, "P11 张风霆短信作为普通剧情旁白")
             phase_ = 100
         end
         return

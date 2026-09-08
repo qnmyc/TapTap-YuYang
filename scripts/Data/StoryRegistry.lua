@@ -6,6 +6,8 @@
 -- 新增角色/条目时只改这里；禁止在剧情 TXT 里使用未登记的 ID。
 -- ============================================================================
 
+local LoreBookData = require("Data/LoreBookData")
+
 local M = {}
 
 -- 说话人：稳定 speaker_id → 显示名
@@ -26,6 +28,7 @@ M.speakers = {
     old_sun = { display_name = "老孙" },               -- 第二幕：传达室保安（周大伟旧工友）
     -- 第三幕（试探与监视记录）
     hat_man = { display_name = "戴帽男子" },           -- 宝聚永执行者（巷口街角交付 U 盘）
+    old_doctor = { display_name = "老医生" },          -- 第三幕新版巷战：被锚点扰动的社区医生亡魂
     -- 第四幕（图书馆与知情人）
     li_jianguo = { display_name = "李建国" },          -- 私家侦探亡魂（知情人；归途小巷 PvE，超度路线临终遗言）
 }
@@ -65,6 +68,16 @@ M.clues = {
     yuanan_confess = { title = "周愿安的坦白" },         -- 返回坦白：母亲是王灵灵，等了半年，知道赵叶与母死有关
     hat_recruit = { title = "戴帽男子的拉拢" },          -- 巷口街角：戴帽男子知赵叶是解封术真凶，代表宝聚永拉拢
     dayan_quest = { title = "前往大雁山" },             -- 深夜收束：主线任务（寻找灵灵留下的线索）
+    -- 第三幕新版老医生亡魂战（story2.docx）：四条观察 + 四条溯魂 + 结论。
+    doctor_white_coat = { title = "洗白的白大褂" },
+    doctor_stethoscope = { title = "攥着听诊器" },
+    doctor_avoids_vitals = { title = "不瞄准要害" },
+    doctor_muttering_patient = { title = "念叨「病人」" },
+    doctor_clinic_light = { title = "诊所的灯" },
+    doctor_midnight_knock = { title = "半夜的敲门声" },
+    doctor_bloodless_wound = { title = "不流血的伤口" },
+    doctor_last_stitch = { title = "最后一针" },
+    doctor_truth = { title = "老医生的执念" },
     -- 第四幕（图书馆与知情人）：线索池 A-E（怨气盾推理连线用）+ 坦白/知情人线索
     ch04_clue_a = { title = "灵灵的借阅记录" },         -- 图书馆探索·借阅登记册（推理连线A）
     ch04_clue_b = { title = "大雁山不明尸体报道" },     -- 图书馆探索·旧报纸合订本（推理连线B）
@@ -73,29 +86,36 @@ M.clues = {
     ch04_clue_e = { title = "灵灵刻在桌面的符纹" },     -- 图书馆探索·灵灵的座位（「起手偏左，收笔带钩。不是师父。」）
     zhang_confess = { title = "张风霆的大雁山坦白" },   -- 小花园：三年前被派去劝阻灵灵、争执后离开、灵灵遇害
     lingling_doubt = { title = "灵灵的怀疑" },          -- 小花园：灵灵说解封术的人不是黄静淑
-    informed_identity = { title = "知情人的身份" },     -- 归途小巷：亡魂是私家侦探李建国（宝聚永灭口驱策成守卫）
-    li_truth = { title = "李建国遇害真相" },            -- 推理连线4结论：灵灵雇佣李建国查宝聚永→大雁山灭口→驱策守卫
-    informed_memory = { title = "李建国的生前记忆" },   -- 怨气盾破除后溯魂（办公室电话/大雁山照片/被灭口）
+    informed_identity = { title = "知情人的身份" },     -- 归途小巷：亡魂是私家侦探李建国，自己滞留于此
+    li_truth = { title = "李建国遇害真相" },            -- 推理结论：为女儿筹款两头收钱，最终被宝聚永设局灭口
+    informed_memory = { title = "李建国的生前记忆", legacy_only = true }, -- 旧存档兼容聚合 ID；新版拆成下列四条溯魂线索，不再显示
     informed_dying = { title = "知情人的临终遗言" },    -- 超度路线专属：「笔记本……藏在……大雁山……第三块石头……」
     dayan_stronghold = { title = "前往大雁山据点" },    -- 第四幕收束：寻找灵灵日记与宝聚永据点（同行赵叶/周愿安/张风霆）
+    -- 第四幕新版李建国亡魂战（story2.docx）。
+    li_obs_old_coat = { title = "旧风衣与笔记本" },
+    li_obs_clenched_hand = { title = "攥紧的右手" },
+    li_obs_camera_recorder = { title = "相机与录音笔" },
+    li_obs_muttering_not_enough = { title = "念叨「不够」" },
+    li_trace_hospital_bench = { title = "医院的长椅" },
+    li_trace_lingling_commission = { title = "灵灵的委托" },
+    li_trace_hat_deal = { title = "戴帽男子的交易" },
+    li_trace_mountain_trap = { title = "大雁山的陷阱" },
     -- ------------------------------------------------------------------
-    -- 第二幕车棚战斗·观察线索（读表三：战斗中即时获得，无需操作）。
-    -- 🔴 source="battle" + locked=true：当前线索 UI 不显示（决策3），正式战斗
-    --   系统实现后按 battle_data.ch02_wall_climber.observation_clues 触发获得
-    --   （届时置 locked=false 并经 give_clue 解锁）。id 与 battle_data 一致。
-    obs_broken_nails = { title = "断裂的指甲", source = "battle", locked = true },
-    obs_always_climbing = { title = "总是向上爬", source = "battle", locked = true },
-    obs_not_aiming_vitals = { title = "不瞄准要害", source = "battle", locked = true },
-    obs_muttering_child = { title = "念叨「孩子」", source = "battle", locked = true },
+    -- 第二幕车棚战斗·观察线索（战斗中按触发条件经统一线索接口获得）。
+    -- battle 规则现已接入，旧式线索列表不再屏蔽这些记录；因果簿仍以
+    -- clue_<id> 剧情旗标判断玩家是否真正获得。id 与 BattleData 一致。
+    obs_broken_nails = { title = "断裂的指甲", source = "battle", locked = false },
+    obs_always_climbing = { title = "总是向上爬", source = "battle", locked = false },
+    obs_not_aiming_vitals = { title = "不瞄准要害", source = "battle", locked = false },
+    obs_muttering_child = { title = "念叨「孩子」", source = "battle", locked = false },
     -- 第二幕车棚战斗·溯魂线索（读表四：战斗中使用溯魂技能逐次获得）。
-    trace_smoking_building = { title = "冒烟的旧楼", source = "battle", locked = true },
-    trace_climbing_woman = { title = "攀爬的女人", source = "battle", locked = true },
-    trace_heart_rending_cry = { title = "撕心裂肺的喊声", source = "battle", locked = true },
-    trace_the_fall = { title = "坠落", source = "battle", locked = true },
+    trace_smoking_building = { title = "冒烟的旧楼", source = "battle", locked = false },
+    trace_climbing_woman = { title = "攀爬的女人", source = "battle", locked = false },
+    trace_heart_rending_cry = { title = "撕心裂肺的喊声", source = "battle", locked = false },
+    trace_the_fall = { title = "坠落", source = "battle", locked = false },
 }
 
---- 旧式列表的可见性过滤。因果簿不调用本函数：它会为 locked=true 的未来战斗
---- 记录保留剧情顺序槽位，并在实际获得前显示无标题锁位。
+--- 旧式列表的可见性过滤。因果簿不调用本函数；它按实际获得旗标显示内容。
 ---@param clueId string
 ---@return boolean
 function M.IsClueVisible(clueId)
@@ -119,11 +139,8 @@ function M.GetVisibleClueIds()
     return ids
 end
 
--- 世界观条目：lore_id → 描述（unlock_lore 指令引用）
-M.lore = {
-    baojuyong = { title = "宝聚永" },                  -- 序号94（后续导入用）
-    chisha = { title = "大雁山蚩煞" },                 -- 第二幕：报废扫帚下锚点石刻【世界观解锁】
-}
+-- 世界观条目：lore_id → 完整词条（unlock_lore 指令与世界观页面共用）。
+M.lore = LoreBookData.byId
 
 -- 文档：doc_id → 描述（document 指令引用）
 M.documents = {
@@ -266,6 +283,24 @@ M.items = {
         usable = false,
         droppable = true,
     },
+    old_stethoscope = {
+        name = "陈旧的听诊器",
+        description = "第三幕巷战中，社区老医生亡魂被超度后留下的听诊器。",
+        icon = "card",
+        max_stack = 1,
+        category = "key",
+        usable = false,
+        droppable = false,
+    },
+    broken_stethoscope = {
+        name = "碎裂的听诊器",
+        description = "第三幕巷战中，社区老医生亡魂被灭杀后留下的碎裂听诊器。",
+        icon = "card",
+        max_stack = 1,
+        category = "key",
+        usable = false,
+        droppable = false,
+    },
     -- 第四幕（图书馆与知情人）关键物品
     borrow_record_paper = {
         name = "灵灵借阅记录（纸质）",
@@ -400,7 +435,8 @@ M.shop_reserved = {
 --   🔴 决策3：observation_clues / soul_trace_clues 已登记进 M.clues（source=battle,
 --   locked=true），当前线索 UI 不显示；战斗实现后按 trigger 顺序解锁（置 locked=false）。
 -- ---------------------------------------------------------------------------
-M.battle_data = {
+-- 旧读表结构仅保留作迁移对照；运行时正式数据在 Data/BattleData.lua。
+local legacyBattleData = {
     -- 第二幕·旧仓库车棚：爬壁鬼群 + 折叠鬼（怨气护盾）
     ch02_wall_climber = {
         battle_id = "ch02_wall_climber",
@@ -447,6 +483,10 @@ M.battle_data = {
         },
     },
 }
+
+-- 对外战斗接口始终返回策划最新数值，不再暴露上面的旧占位定义。
+M.battle_data = require("Data/BattleData").battles
+M.legacy_battle_data = legacyBattleData
 
 -- 调查物品（数据驱动；与测试「旧档案盒」并存互不影响）：
 --   id = 稳定机器 ID；scene = 所在场景；label = 场景内标签；

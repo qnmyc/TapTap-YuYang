@@ -148,6 +148,7 @@ function GameApp:RegisterStates()
     self.states_:RegisterState("EXPLORATION", require("States/ExplorationState"))
     self.states_:RegisterState("BATTLE", require("States/BattleState"))
     self.states_:RegisterState("REASONING", require("States/ReasoningState"))
+    self.states_:RegisterState("LORE", require("States/LoreState"))
     self.states_:RegisterState("PAUSE", require("States/PauseState"))
     self.states_:RegisterState("SAVE_LOAD", require("States/SaveLoadState"))
     self.states_:RegisterState("PLACEHOLDER", require("States/PlaceholderState"))
@@ -268,6 +269,43 @@ function GameApp:AddItem(itemId, count)
     end
     local ok, err, code = self.inventory_:AddItem(itemId, count)
     return InventoryModel.ReportAddResult(ok, err, code)
+end
+
+--- 统一线索写入入口。剧情调查、战斗观察与溯魂都只调用这里，避免各系统
+--- 各自拼 flag；线索簿继续以 clue_<id> 作为稳定存档协议。
+---@param clueId string
+---@param options table|nil { title?, silent?, source? }
+---@return boolean newlyGranted
+function GameApp:GrantClue(clueId, options)
+    local session = self.session_
+    if not (session and type(clueId) == "string" and clueId ~= "") then
+        return false
+    end
+    local registry = require("Data/StoryRegistry")
+    local def = registry.clues and registry.clues[clueId]
+    if not def then
+        print("[GameApp][WARN] GrantClue 未登记线索: " .. tostring(clueId))
+        return false
+    end
+    local key = "clue_" .. clueId
+    local existed = session:GetFlag(key)
+    session:SetFlag(key, true)
+    if not existed then
+        local title = options and options.title or def.title or clueId
+        print("[GameApp] 获得线索 " .. clueId .. "（" .. tostring(title) .. "）"
+            .. (options and options.source and (" source=" .. tostring(options.source)) or ""))
+        if not (options and options.silent) then
+            UI.Toast.Show("获得线索：" .. tostring(title), { duration = 2.5, variant = "info" })
+        end
+    end
+    return not existed
+end
+
+---@param clueId string
+---@return boolean
+function GameApp:HasClue(clueId)
+    local session = self.session_ --[[@as GameSession?]]
+    return session ~= nil and session:GetFlag("clue_" .. tostring(clueId))
 end
 
 --- 游戏是否正在进行（IN_GAME 在栈中）

@@ -61,7 +61,7 @@ local function stepOne()
     end
 end
 
---- STORY 覆盖层确认（document/phone/modal）
+--- STORY 覆盖层确认（document/modal）
 local function confirmStoryOverlay()
     local st = app_:GetStates():GetState("STORY")
     if st then
@@ -412,8 +412,12 @@ function HandleUpdate(eventType, eventData)
         return
     end
 
-    -- D17：知情人战 + 怨气盾推理占位 → 真相线索 → 结算选择
+    -- D17：新版李建国战 + 观察/溯魂文字 + 推理占位 → 结算选择
     if phase_ == 29 then
+        if storyOverlayKind() == "modal" then
+            confirmStoryOverlay()
+            return
+        end
         local choices = story():GetChoices()
         if choices and #choices == 2 then
             check(session():GetFlagValue("battle_ch04_informed_fight") ~= nil,
@@ -422,6 +426,16 @@ function HandleUpdate(eventType, eventData)
                 "D17 怨气盾推理占位 battle_stub（flag）")
             check(session():GetFlagValue("clue_li_truth") == true,
                 "D17 推理连线4结论 → 线索 li_truth")
+            check(session():GetFlagValue("clue_li_obs_old_coat") == true
+                and session():GetFlagValue("clue_li_obs_clenched_hand") == true
+                and session():GetFlagValue("clue_li_obs_camera_recorder") == true
+                and session():GetFlagValue("clue_li_obs_muttering_not_enough") == true,
+                "D17 新版李建国四条观察线索写入剧情")
+            check(session():GetFlagValue("clue_li_trace_hospital_bench") == true
+                and session():GetFlagValue("clue_li_trace_lingling_commission") == true
+                and session():GetFlagValue("clue_li_trace_hat_deal") == true
+                and session():GetFlagValue("clue_li_trace_mountain_trap") == true,
+                "D17 新版李建国四条溯魂线索写入剧情")
             phase_ = 30
         else
             stepOne()
@@ -429,7 +443,7 @@ function HandleUpdate(eventType, eventData)
         return
     end
 
-    -- D18：结算选择「胜利并继续」→ 溯魂记忆线索 → 超度/灭杀选择
+    -- D18：结算选择「胜利并继续」→ 最后交流 → 超度/灭杀选择
     if phase_ == 30 then
         storyChoice(1)
         phase_ = 31
@@ -438,8 +452,8 @@ function HandleUpdate(eventType, eventData)
     if phase_ == 31 then
         local choices = story():GetChoices()
         if choices and #choices == 2 then
-            check(session():GetFlagValue("clue_informed_memory") == true,
-                "D18 溯魂 → 线索 informed_memory")
+            check(session():GetFlagValue("ch04_li_memories_complete") == true,
+                "D18 新版李建国溯魂记忆展示完成")
             check(true, "D18 超度/灭杀选择出现")
             phase_ = 32
         else

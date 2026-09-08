@@ -23,7 +23,7 @@ GameSession.__index = GameSession
 ---@field storyOuterIndex number|nil 外层剧情恢复时的下一条指令下标
 ---@field storyOuterSource string|nil 外层剧情自己的来源状态（子剧情不污染）
 ---@field storyOuterFrames table[]|nil 外层剧情暂停时的 call 调用栈快照
----@field pendingStoryUI string|nil 存档时等待中的剧情界面类型（dialogue/choice/phone/document/system_modal/none）
+---@field pendingStoryUI string|nil 存档时等待中的剧情界面类型（dialogue/choice/document/system_modal/none）
 ---@field currentBackgroundId string|nil
 ---@field hp number 当前 HP（钳制在 0 ~ maxHp）
 ---@field maxHp number
@@ -36,11 +36,12 @@ GameSession.__index = GameSession
 ---@field playTime number
 ---@field inventory table[] 背包堆叠列表 { item_id, quantity }（v3 新增；旧存档无此字段 = 空背包）
 ---@field inventoryVersion number 背包数据版本号
+---@field currentBattle table|nil 正在进行的战斗纯数据快照（v4；UI/函数不入存档）
 
 -- 存档结构版本：
---   v3 = 增加背包字段（inventory / inventoryVersion）。v1/v2 旧存档缺少
---        背包字段时按空背包恢复（兼容），版本号校验仍要求一致。
-GameSession.SAVE_VERSION = 3
+--   v3 = 增加背包字段（inventory / inventoryVersion）。
+--   v4 = 增加 currentBattle，允许从战斗回合中恢复；v1-v3 缺失时按 nil。
+GameSession.SAVE_VERSION = 4
 GameSession.MAX_HISTORY = 100
 
 function GameSession.New()
@@ -77,6 +78,7 @@ function GameSession:Reset()
     self.playTime = 0.0
     self.inventory = {}
     self.inventoryVersion = InventoryModel.INVENTORY_SAVE_VERSION
+    self.currentBattle = nil
 end
 
 --- 开始新游戏（测试默认值）
@@ -177,6 +179,53 @@ function GameSession:SetSp(value)
     self.sp = math.max(0, math.min(self.maxSp, value))
 end
 
+--- 应用可被完整休息解除的临时上限惩罚。实际扣减值写入 flags，因而无需新增
+--- 存档对象或 UI 依赖；同 id 重复调用不会叠加。
+---@param penaltyId string
+---@param maxHpLossPercent number
+---@param maxSpLossPercent number
+---@return boolean applied
+function GameSession:ApplyTemporaryMaxPenalty(penaltyId, maxHpLossPercent, maxSpLossPercent)
+    local prefix = "temporary_max_penalty_" .. tostring(penaltyId)
+    if self:GetFlag(prefix .. "_active") then return false end
+    local hpLoss = math.max(0, math.floor(self.maxHp * (maxHpLossPercent or 0) + 0.5))
+    local spLoss = math.max(0, math.floor(self.maxSp * (maxSpLossPercent or 0) + 0.5))
+    self:SetFlag(prefix .. "_active", true)
+    self:SetFlagValue(prefix .. "_hp_loss", hpLoss)
+    self:SetFlagValue(prefix .. "_sp_loss", spLoss)
+    self.maxHp = math.max(1, self.maxHp - hpLoss)
+    self.maxSp = math.max(1, self.maxSp - spLoss)
+    self:SetHp(self.hp)
+    self:SetSp(self.sp)
+    return true
+end
+
+--- 清除全部临时上限惩罚。调用方决定恢复当前值还是只恢复上限。
+---@return integer clearedCount
+function GameSession:ClearTemporaryMaxPenalties()
+    local prefix = "temporary_max_penalty_"
+    local suffix = "_active"
+    local ids = {}
+    for key, value in pairs(self.flags) do
+        if value == true and key:sub(1, #prefix) == prefix and key:sub(-#suffix) == suffix then
+            ids[#ids + 1] = key:sub(#prefix + 1, #key - #suffix)
+        end
+    end
+    for _, penaltyId in ipairs(ids) do
+        local base = prefix .. penaltyId
+        local hpLoss = tonumber(self:GetFlagValue(base .. "_hp_loss")) or 0
+        local spLoss = tonumber(self:GetFlagValue(base .. "_sp_loss")) or 0
+        self.maxHp = self.maxHp + hpLoss
+        self.maxSp = self.maxSp + spLoss
+        self.flags[base .. "_active"] = nil
+        self.flags[base .. "_hp_loss"] = nil
+        self.flags[base .. "_sp_loss"] = nil
+    end
+    self:SetHp(self.hp)
+    self:SetSp(self.sp)
+    return #ids
+end
+
 --- 序列化为纯数据表（可安全写入存档）。
 --- 只保存稳定数据：剧情进度保存为「下一条待执行指令」位置（安全完成点），
 --- 不保存逐字动画进度 / UI 节点 / 回调对象。
@@ -209,6 +258,7 @@ function GameSession:ToSaveData()
         playTime = self.playTime,
         inventory = self.inventory,
         inventoryVersion = self.inventoryVersion,
+        currentBattle = self.currentBattle,
     }
 end
 
@@ -252,6 +302,7 @@ function GameSession:RestoreFromSaveData(data)
     self.inventory = InventoryModel.ValidateSavedSlots(data.inventory)
     self.inventoryVersion = type(data.inventoryVersion) == "number"
         and data.inventoryVersion or InventoryModel.INVENTORY_SAVE_VERSION
+    self.currentBattle = type(data.currentBattle) == "table" and data.currentBattle or nil
     return true, nil
 end
 

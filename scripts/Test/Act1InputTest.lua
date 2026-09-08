@@ -261,7 +261,7 @@ function HandleUpdate(eventType, eventData)
         return
     end
     if phase_ == 2 then
-        -- 开场链逐句推进（不绑定中间文本），到短信句时消费并进入覆盖层处理
+        -- 开场链逐句推进（不绑定中间文本），到短信提示句后进入短信旁白
         local line = story():GetCurrentLine()
         if line and line.text:find("手机突然震动", 1, true) then
             if tryAdvance("手机突然震动") then phase_ = 4 end
@@ -275,9 +275,7 @@ function HandleUpdate(eventType, eventData)
         return
     end
     if phase_ == 4 then
-        local st = app_:GetStates():GetState("STORY")
-        if st and st.overlayActive_ then
-            confirmOverlay() -- 匿名短信
+        if tryAdvance("我们一直在看着你") then
             phase_ = 5
         end
         return
@@ -514,9 +512,7 @@ function HandleUpdate(eventType, eventData)
         return
     end
     if phase_ == 35 then
-        local st = app_:GetStates():GetState("STORY")
-        if st and st.overlayActive_ then
-            confirmOverlay() -- 匿名短信
+        if tryAdvance("问完了吗") then
             phase_ = 36
         end
         return
@@ -645,12 +641,8 @@ function HandleUpdate(eventType, eventData)
         return
     end
     if phase_ == 48 then
-        local st = app_:GetStates():GetState("STORY")
-        if st and st.overlayActive_ then
-            confirmOverlay() -- 张风霆短信
+        if tryAdvance("在吗，我想找时间跟你聊聊") then
             phase_ = 49
-        else
-            tryAdvance(nil) -- 打坐后收束台词推进到短信覆盖层
         end
         return
     end

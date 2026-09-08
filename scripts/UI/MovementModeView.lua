@@ -14,17 +14,15 @@
 local UI = require("urhox-libs/UI")
 local Display = require("Core/Display")
 local InputDebug = require("Core/InputDebug")
+local HudLayout = require("UI/HudLayout")
 
+---@class MovementModeView
+---@field onMove fun(x:number, y:number)|nil
 local MovementModeView = {}
 MovementModeView.__index = MovementModeView
----@class MovementModeView
 
--- 视觉尺寸（基准像素）
-local BASE_RADIUS = 88
-local KNOB_RADIUS = 34
-local MOVE_RADIUS = 58
-local CAPTURE_RADIUS = 132
 local DEAD_ZONE = 0.05
+local HUD_DIR = "image/Assets/HUD/"
 
 ---@return MovementModeView
 function MovementModeView.New()
@@ -50,53 +48,33 @@ end
 --- 构建摇杆 UI（左下角）。返回根容器。
 ---@return Widget
 function MovementModeView:Build()
-    local size = BASE_RADIUS * 2
+    local rootStyle = HudLayout.RectStyle(HudLayout.BOTTOM_MOVE_FRAME)
     self.knob_ = UI.Panel {
         id = "movementJoystickKnob",
         position = "absolute",
-        left = BASE_RADIUS - KNOB_RADIUS,
-        top = BASE_RADIUS - KNOB_RADIUS,
-        width = KNOB_RADIUS * 2,
-        height = KNOB_RADIUS * 2,
-        backgroundColor = { 255, 255, 255, 190 },
-        borderColor = { 255, 255, 255, 255 },
-        borderWidth = 1,
-        borderRadius = KNOB_RADIUS,
+        left = "28.9%",
+        top = "33.9%",
+        width = "42.1%",
+        height = "36.3%",
+        backgroundImage = HUD_DIR .. "HUD_0014_摇杆键.png",
+        backgroundFit = "fill",
         pointerEvents = "none",
     }
-    self.root_ = UI.Panel {
-        id = "movementJoystick",
-        position = "absolute",
-        left = 28,
-        bottom = 28,
-        width = size,
-        height = size,
-        pointerEvents = "box-none",
-        children = {
-            -- 底盘
-            UI.Panel {
-                position = "absolute",
-                left = 0, top = 0, right = 0, bottom = 0,
-                backgroundColor = { 0, 0, 0, 110 },
-                borderColor = { 255, 255, 255, 120 },
-                borderWidth = 2,
-                borderRadius = BASE_RADIUS,
-                pointerEvents = "none",
-            },
-            -- 内圈指示
-            UI.Panel {
-                position = "absolute",
-                left = BASE_RADIUS * 0.5 - 1, top = BASE_RADIUS * 0.5 - 1,
-                width = BASE_RADIUS, height = BASE_RADIUS,
-                borderColor = { 255, 255, 255, 70 },
-                borderWidth = 1,
-                borderRadius = BASE_RADIUS * 0.5,
-                pointerEvents = "none",
-            },
-            -- 摇杆头
-            self.knob_,
+    rootStyle.id = "movementJoystick"
+    rootStyle.position = "absolute"
+    rootStyle.pointerEvents = "box-none"
+    rootStyle.children = {
+        UI.Panel {
+            position = "absolute",
+            left = "2.5%", top = "12.7%",
+            width = "95.0%", height = "78.5%",
+            backgroundImage = HUD_DIR .. "HUD_0015_摇杆边框.png",
+            backgroundFit = "fill",
+            pointerEvents = "none",
         },
+        self.knob_,
     }
+    self.root_ = UI.Panel(rootStyle)
     self:RegisterInput()
     return self.root_
 end
@@ -194,7 +172,9 @@ function MovementModeView:OnPointerDown(event)
     local cx, cy = self:GetCenter()
     local dx = bx - cx
     local dy = by - cy
-    if math.sqrt(dx * dx + dy * dy) > CAPTURE_RADIUS then
+    local l = self.root_:GetAbsoluteLayout()
+    local captureRadius = math.min(l.w, l.h) * 0.52
+    if math.sqrt(dx * dx + dy * dy) > captureRadius then
         return
     end
     self.capturedPointerId_ = event.pointerId
@@ -237,24 +217,30 @@ function MovementModeView:UpdateFromPointer(px, py)
     local dx = px - cx
     local dy = py - cy
     local dist = math.sqrt(dx * dx + dy * dy)
-    if dist > MOVE_RADIUS then
-        dx = dx * (MOVE_RADIUS / dist)
-        dy = dy * (MOVE_RADIUS / dist)
+    local rootLayout = self.root_:GetAbsoluteLayout()
+    local moveRadius = math.min(rootLayout.w, rootLayout.h) * 0.25
+    if dist > moveRadius then
+        dx = dx * (moveRadius / dist)
+        dy = dy * (moveRadius / dist)
     end
 
     -- 摇杆头位置
     if self.knob_ then
-        self.knob_:SetStyle({ left = BASE_RADIUS - KNOB_RADIUS + dx, top = BASE_RADIUS - KNOB_RADIUS + dy })
+        local knobLayout = self.knob_:GetAbsoluteLayout()
+        self.knob_:SetStyle({
+            left = rootLayout.w * 0.5 - knobLayout.w * 0.5 + dx,
+            top = rootLayout.h * 0.5 - knobLayout.h * 0.5 + dy,
+        })
     end
 
     -- 向量 = 偏移 / 最大行程，夹在 0~1（摇杆偏移量控制移动速度）
-    local magnitude = math.min(dist / MOVE_RADIUS, 1)
+    local magnitude = math.min(dist / moveRadius, 1)
     local vx, vy = 0, 0
     if magnitude > DEAD_ZONE then
         -- 死区外重映射到 0~1
         local remap = (magnitude - DEAD_ZONE) / (1 - DEAD_ZONE)
-        vx = (dx / MOVE_RADIUS) * remap
-        vy = (dy / MOVE_RADIUS) * remap
+        vx = (dx / moveRadius) * remap
+        vy = (dy / moveRadius) * remap
     end
     self.vecX_ = vx
     self.vecY_ = vy
@@ -269,7 +255,7 @@ function MovementModeView:Release()
     self.vecX_ = 0
     self.vecY_ = 0
     if self.knob_ then
-        self.knob_:SetStyle({ left = BASE_RADIUS - KNOB_RADIUS, top = BASE_RADIUS - KNOB_RADIUS })
+        self.knob_:SetStyle({ left = "28.9%", top = "33.9%" })
     end
     if self.onMove then
         self.onMove(0, 0)

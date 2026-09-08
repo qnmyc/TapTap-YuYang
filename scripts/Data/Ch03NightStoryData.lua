@@ -3,7 +3,7 @@
 -- 内容修改请回到规范化剧情 TXT（story/ 目录）后重新运行转换工具。
 -- 来源: docs/story_原始文案_UTF8.txt
 -- 章节: ch03
--- 生成时间: 2026-09-06 16:17:46
+-- 生成时间: 2026-09-08 08:13:31
 -- ============================================================================
 
 local M = {}
@@ -687,10 +687,8 @@ M.nodes["ch03_night_meditate"] = {
 M.nodes["ch03_night_phone"] = {
     cmds = {
             {
-                anonymous = true,
-                requireConfirm = true,
-                text = "大雁山有我们的人。你去了，就别想走。——宝聚永",
-                type = "show_phone",
+                text = "手机屏幕忽然亮起。一条没有号码的短信写着：「大雁山有我们的人。你去了，就别想走。——宝聚永」",
+                type = "narration",
             },
             {
                 node = "ch03_night_zy_think2",

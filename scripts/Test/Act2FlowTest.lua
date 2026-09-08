@@ -7,12 +7,12 @@
 --   → 校门/教务处陈蓉起疑 → 感应阴气 → set_scene 校园 + end→EXPLORATION
 --   → 校园待命（ch02_campus_idle）→ 调查物（旧通知栏/报废扫帚锚点石刻）
 --   → 校园待命 opt_to_wh → 旧仓库（set_scene wh）→ 旧仓库待命
---   → opt_back_window → 战斗确认 modal → 战斗/推理占位 → 结算选择（胜利并继续）
+--   → opt_back_window → 战斗确认 modal → 正式文字战斗（技能/溯魂/推理/超度）
 --   → 封存爬壁鬼残片（物品）+ 护身符线索 → 周愿安对话 → 老孙支线（名片+最后行踪）
 --   → 走出校门 → set_scene 安全屋当晚 → 第二幕完成 banner + checkpoint
 --   → end→EXPLORATION 停在 ch02_night_idle（第三幕入口预留）。
 -- 覆盖：跨章节 enter_state、三种文本类型、document/modal 覆盖层、give_clue/unlock_lore/
---   give_item/battle_stub 占位指令、EXPLORATION 调查物 first/repeat、待命节点解析、
+--   give_item/battle 正式指令、EXPLORATION 调查物 first/repeat、待命节点解析、
 --   章节完成收束语义（与第一幕一致，不回主菜单）。
 -- ============================================================================
 
@@ -422,11 +422,9 @@ function HandleUpdate(eventType, eventData)
         return
     end
     if phase_ == 23 then
-        -- checkpoint + 战斗场景旁白 + battle_stub ×2（非阻塞）→ 结算选择
-        local choices = story():GetChoices()
-        if choices and #choices >= 2 then
-            check(session():GetFlagValue("battle_ch02_wall_climber") ~= nil,
-                "B23 战斗占位 battle_stub 执行（flag）")
+        -- checkpoint + 战斗场景旁白 → battle 正式阻塞入口
+        if active() == "BATTLE" then
+            check(true, "B23 正式战斗状态 BATTLE 已进入")
             phase_ = 24
         else
             stepOne()
@@ -434,9 +432,37 @@ function HandleUpdate(eventType, eventData)
         return
     end
     if phase_ == 24 then
-        -- 结算选择：opt_battle_win = option 1
-        storyChoice(1)
-        phase_ = 25
+        -- 自动驱动一条合法的超度路线：防御→封灵→压血→四次溯魂推理→超度。
+        local battleState = app_:GetStates():GetState("BATTLE")
+        local model = battleState and battleState:GetModel()
+        if not model then return end
+        local bs = model:GetState()
+        if bs.result == "win" then
+            check(bs.resolution == "chaodu", "B24 战斗超度路线胜利")
+            check(bs.shield_progress == 100, "B24 怨气盾四次推理达到100%")
+            battleState:OnContinue()
+            phase_ = 25
+        elseif bs.phase == "resolution" then
+            battleState:OnResolution("chaodu")
+        elseif bs.phase == "reasoning" then
+            local options = model:GetReasoningOptions()
+            for _, option in ipairs(options) do
+                if option.correct then
+                    battleState:OnReasoning(option.id)
+                    break
+                end
+            end
+        elseif bs.phase == "player" then
+            if bs.tutorial_stage == 1 then
+                battleState:OnUseSkill("skill_yinhunzhen")
+            elseif not bs.shield_active and not bs.clues.obs_muttering_child then
+                battleState:OnUseSkill("skill_fulingfu")
+            elseif not bs.shield_active then
+                battleState:OnUseSkill("skill_normal_attack")
+            else
+                battleState:OnUseSkill("skill_suhun")
+            end
+        end
         return
     end
     if phase_ == 25 then
@@ -533,23 +559,23 @@ function HandleUpdate(eventType, eventData)
             "B32 空白黄符 flag（不入背包，遵守黄符规则）")
         check(inv ~= nil and not inv:HasItem("blank_yellow_talisman"),
             "B32 空白黄符确未入背包")
-        -- 决策3：8 条战斗线索 source=battle + locked=true，当前线索 UI 不显示
-        check(StoryRegistry.IsClueVisible("obs_broken_nails") == false
-            and StoryRegistry.IsClueVisible("trace_the_fall") == false,
-            "B32 决策3 战斗观察/溯魂线索 locked（IsClueVisible=false）")
+        -- 正式战斗已接入：8 条观察/溯魂记录必须获得，并向旧式线索列表开放。
+        check(StoryRegistry.IsClueVisible("obs_broken_nails") == true
+            and StoryRegistry.IsClueVisible("trace_the_fall") == true,
+            "B32 战斗观察/溯魂线索已向线索 UI 开放")
         check(StoryRegistry.IsClueVisible("anchor") == true
             and StoryRegistry.IsClueVisible("zhou_workorder") == true,
             "B32 决策3 普通线索可见（IsClueVisible=true）")
-        local battleLocked = 0
+        local battleGranted = 0
         for _, id in ipairs({ "obs_broken_nails", "obs_always_climbing",
             "obs_not_aiming_vitals", "obs_muttering_child", "trace_smoking_building",
             "trace_climbing_woman", "trace_heart_rending_cry", "trace_the_fall" }) do
             local def = StoryRegistry.clues[id]
-            if def and def.source == "battle" and def.locked == true then
-                battleLocked = battleLocked + 1
+            if def and def.source == "battle" and session():GetFlag("clue_" .. id) then
+                battleGranted = battleGranted + 1
             end
         end
-        check(battleLocked == 8, "B32 决策3 战斗线索共 8 条 source=battle+locked")
+        check(battleGranted == 8, "B32 战斗线索共 8 条，均已通过统一接口获得")
         phase_ = 33
         return
     end

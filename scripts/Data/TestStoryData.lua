@@ -24,7 +24,6 @@
 --   call { node }                        子节点调用（结束后返回调用位置）
 --   return {}                            子节点结束，返回调用位置
 --   system_message { mode, text }        mode: toast(短暂) / modal(需确认) / banner(重要)
---   show_phone { sender?, anonymous?, text, requireConfirm? }
 --   show_document { docId, title, body, pages? }   pages 预留多页（v1 只显示 body）
 --   checkpoint {}                        调用现有存档系统创建检查点
 --   enter_state { state }                暂停剧情并进入指定状态
@@ -213,7 +212,7 @@ M.nodes = {
 
     -- 分支选项1：继续追查线索 → 进入 STORY 完整剧情流程（test_opening 测试树，
     -- 覆盖全部对话功能：旁白/对白/独白/选项/条件/分支/汇合/call/enter_state/
-    -- 系统提示/手机/文档/检查点），流程结束 end source 回到探索待命。
+    -- 系统提示/短信剧情旁白/文档/检查点），流程结束 end source 回到探索待命。
     -- 修复 v0.15.1：原实现 jump 回 exploration_idle 造成「继续追查线索」无限
     -- 待命循环，流程无法前进。
     exploration_item_advance = {
@@ -378,18 +377,12 @@ M.nodes = {
         },
     },
 
-    -- 系统提示（三形态）+ 手机 + 文档 + 检查点
+    -- 系统提示（三形态）+ 手机剧情旁白 + 文档 + 检查点
     test_phone_doc = {
         id = "test_phone_doc",
         cmds = {
             { type = "system_message", mode = "toast", text = "手机屏幕亮起：一条没有存号码的消息。" },
-            {
-                type = "show_phone",
-                sender = "陌生号码",
-                anonymous = false,
-                text = "别再查雾桥案了。有人在看着你。",
-                requireConfirm = true,
-            },
+            { type = "narration", text = "手机屏幕上显示：『别再查雾桥案了。有人在看着你。』" },
             { type = "say", speaker = "陈默", text = "我盯着屏幕，拇指悬在键盘上方，迟迟没有按下回复。" },
             {
                 type = "show_document",

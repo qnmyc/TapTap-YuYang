@@ -1,6 +1,6 @@
 -- ============================================================================
 -- BottomModeView：左下角双状态容器（MOVEMENT 移动 / MENU 功能入口）
--- 职责：构建一次两个子视图（不重复创建），通过两个页签按钮切换模式，
+-- 职责：构建一次两个子视图（不重复创建），通过两张边框素材自带的页签切换模式，
 --       切换时保证同一时刻只有一种模式响应输入。
 -- 移动输入门控：
 --   MOVEMENT 模式 → 摇杆可用，功能入口隐藏
@@ -11,10 +11,15 @@
 local UI = require("urhox-libs/UI")
 local MovementModeView = require("UI/MovementModeView")
 local MenuModeView = require("UI/MenuModeView")
+local HudLayout = require("UI/HudLayout")
 
+local HUD_DIR = "image/Assets/HUD/"
+
+---@class BottomModeView
+---@field movementView_ MovementModeView
+---@field menuView_ MenuModeView
 local BottomModeView = {}
 BottomModeView.__index = BottomModeView
----@class BottomModeView
 
 BottomModeView.MODE_MOVEMENT = "MOVEMENT"
 BottomModeView.MODE_MENU = "MENU"
@@ -32,9 +37,13 @@ function BottomModeView.New()
     ---@type Widget|nil
     self.menuRoot_ = nil
     ---@type Widget|nil
-    self.movementTab_ = nil
+    self.movementFrame_ = nil
     ---@type Widget|nil
-    self.menuTab_ = nil
+    self.menuFrame_ = nil
+    ---@type Widget|nil
+    self.movementSwitch_ = nil
+    ---@type Widget|nil
+    self.menuSwitch_ = nil
     self.hudEnabled_ = false
     return self
 end
@@ -47,21 +56,22 @@ function BottomModeView:Build()
     -- 初始处于 MOVEMENT 模式：隐藏功能入口，避免两个模式同时可见/响应
     self.menuRoot_:SetVisible(false)
 
-    local tabGroup = UI.Panel {
-        id = "bottomModeTabs",
-        position = "absolute",
-        left = 0,
-        right = 0,
-        bottom = 30,
-        flexDirection = "row",
-        justifyContent = "center",
-        gap = 0,
-        pointerEvents = "box-none",
-    }
-    self.movementTab_ = self:MakeTab("移动", true)
-    self.menuTab_ = self:MakeTab("功能", false)
-    tabGroup:AddChild(self.movementTab_)
-    tabGroup:AddChild(self.menuTab_)
+    self.movementFrame_ = self:MakeFrame(
+        "movementModeFrame", "HUD_0021_左下边框(遥感）.png",
+        HudLayout.BOTTOM_MOVE_FRAME, 1.0)
+    self.menuFrame_ = self:MakeFrame(
+        "menuModeFrame", "HUD_0020_左下边框（物品）.png",
+        HudLayout.BOTTOM_ITEM_FRAME, 0.42)
+
+    -- 两张边框同时显示；只有各自自带的彩色页签负责模式切换。
+    self.movementSwitch_ = self:MakeSwitch("movementFrameSwitch",
+        { x = 68, y = 1151, w = 234, h = 72 }, function()
+            self:SetMode(BottomModeView.MODE_MOVEMENT)
+        end)
+    self.menuSwitch_ = self:MakeSwitch("itemFrameSwitch",
+        { x = 706, y = 1147, w = 234, h = 75 }, function()
+            self:SetMode(BottomModeView.MODE_MENU)
+        end)
 
     self.root_ = UI.Panel {
         id = "bottomMode",
@@ -69,40 +79,53 @@ function BottomModeView:Build()
         left = 0, top = 0, right = 0, bottom = 0,
         pointerEvents = "box-none",
         children = {
-            tabGroup,
+            self.movementFrame_,
+            self.menuFrame_,
             self.movementRoot_,
             self.menuRoot_,
+            self.movementSwitch_,
+            self.menuSwitch_,
         },
     }
     return self.root_
 end
 
----@param text string
----@param active boolean
+---@param id string
+---@param image string
+---@param rect table
+---@param opacity number
 ---@return Widget
-function BottomModeView:MakeTab(text, active)
-    local tab = UI.Button {
-        text = text,
-        width = 96,
-        height = 40,
-        fontSize = 14,
-        paddingHorizontal = 4,
-        borderRadius = 0,
-        borderWidth = 1,
-        borderColor = { 255, 255, 255, 140 },
-        backgroundColor = active and { 90, 120, 180, 220 } or { 30, 34, 48, 200 },
-        hoverBackgroundColor = { 110, 140, 200, 240 },
-        pressedBackgroundColor = { 70, 95, 150, 240 },
-        boxShadow = false,
-    }
-    tab.props.onClick = function()
-        if tab == self.movementTab_ then
-            self:SetMode(BottomModeView.MODE_MOVEMENT)
-        else
-            self:SetMode(BottomModeView.MODE_MENU)
-        end
-    end
-    return tab
+function BottomModeView:MakeFrame(id, image, rect, opacity)
+    local style = HudLayout.RectStyle(rect)
+    style.id = id
+    style.position = "absolute"
+    style.backgroundImage = HUD_DIR .. image
+    style.backgroundFit = "fill"
+    style.opacity = opacity
+    style.pointerEvents = "none"
+    return UI.Panel(style)
+end
+
+---@param id string
+---@param rect table
+---@param onClick function
+---@return Widget
+function BottomModeView:MakeSwitch(id, rect, onClick)
+    local style = HudLayout.RectStyle(rect)
+    style.id = id
+    style.text = ""
+    style.position = "absolute"
+    style.padding = 0
+    style.paddingHorizontal = 0
+    style.minWidth = 0
+    style.minHeight = 0
+    style.backgroundColor = { 0, 0, 0, 0 }
+    style.hoverBackgroundColor = { 255, 255, 255, 18 }
+    style.pressedBackgroundColor = { 0, 0, 0, 18 }
+    style.borderWidth = 0
+    style.boxShadow = false
+    style.onClick = onClick
+    return UI.Button(style)
 end
 
 -- ---------------------------------------------------------------------------
@@ -133,25 +156,20 @@ function BottomModeView:SetMode(mode)
         self.menuRoot_:SetVisible(false)
         self.movementRoot_:SetVisible(true)
         self.movementView_:SetEnabled(self.hudEnabled_)
-        self:RefreshTab()
     else
         self.movementRoot_:SetVisible(false)
         self.menuRoot_:SetVisible(true)
-        self:RefreshTab()
     end
+    self:RefreshFrames()
 end
 
-function BottomModeView:RefreshTab()
+function BottomModeView:RefreshFrames()
     local isMove = self.mode_ == BottomModeView.MODE_MOVEMENT
-    if self.movementTab_ then
-        self.movementTab_:SetStyle({
-            backgroundColor = isMove and { 90, 120, 180, 220 } or { 30, 34, 48, 200 },
-        })
+    if self.movementFrame_ then
+        self.movementFrame_:SetOpacity(isMove and 1.0 or 0.42)
     end
-    if self.menuTab_ then
-        self.menuTab_:SetStyle({
-            backgroundColor = isMove and { 30, 34, 48, 200 } or { 90, 120, 180, 220 },
-        })
+    if self.menuFrame_ then
+        self.menuFrame_:SetOpacity(isMove and 0.42 or 1.0)
     end
 end
 

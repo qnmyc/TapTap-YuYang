@@ -14,7 +14,7 @@
 --      不会出现「新文件影子遮住旧文件」的错位。
 --   2. 不批量改名、不删除旧存档。
 --   3. slot17 ～ slot32 一律使用规范文件名；无存档时显示空槽。
---   4. 存档版本号向前兼容：v1 ～ v3 均可读取（缺失字段走默认值），
+--   4. 存档版本号向前兼容：v1 ～ v4 均可读取（缺失字段走默认值），
 --      高于当前版本视为不兼容拒绝。
 -- ============================================================================
 
@@ -24,7 +24,7 @@ local SaveSystem = {}
 SaveSystem.__index = SaveSystem
 ---@class SaveSystem
 
--- 存档结构版本跟随 GameSession（v3 = 背包字段）。
+-- 存档结构版本跟随 GameSession（v4 = 战斗回合快照）。
 SaveSystem.SAVE_VERSION = GameSession.SAVE_VERSION
 SaveSystem.SAVE_DIR = "saves"
 SaveSystem.SLOT_COUNT = 32

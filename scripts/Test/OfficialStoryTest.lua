@@ -351,12 +351,10 @@ function HandleUpdate(eventType, eventData)
         return
     end
 
-    -- E2：匿名短信覆盖层
+    -- E2：匿名短信作为普通剧情旁白
     if phase_ == 8 then
-        local st = storyState()
-        if st and st.overlayActive_ then
-            check(story():GetWaitingFor() == "phone", "E2 匿名短信触发手机覆盖层")
-            confirmOverlay()
+        if tryAdvance("我们一直在看着你") then
+            check(true, "E2 匿名短信作为普通剧情旁白")
             phase_ = 9
         end
         return

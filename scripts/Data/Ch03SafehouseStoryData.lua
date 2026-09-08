@@ -3,7 +3,7 @@
 -- 内容修改请回到规范化剧情 TXT（story/ 目录）后重新运行转换工具。
 -- 来源: docs/story_原始文案_UTF8.txt
 -- 章节: ch03
--- 生成时间: 2026-09-06 12:03:24
+-- 生成时间: 2026-09-08 06:50:07
 -- ============================================================================
 
 local M = {}
@@ -76,7 +76,7 @@ M.nodes["ch03_interrogate_choice"] = {
             {
                 options = {
                         {
-                            ["goto"] = "ch03_interrogate_cast",
+                            ["goto"] = "ch03_interrogate_commit",
                             id = "opt_interrogate_now",
                             text = "审讯残片（消耗灵力15，获取信息）",
                         },
@@ -113,11 +113,28 @@ M.nodes["ch03_meditate_02"] = {
                 type = "narration",
             },
             {
-                node = "ch03_interrogate_cast",
+                node = "ch03_interrogate_commit",
                 type = "goto",
             },
         },
     id = "ch03_meditate_02",
+}
+
+M.nodes["ch03_interrogate_commit"] = {
+    cmds = {
+            {
+                action = "interrogate_fragment",
+                insufficient_node = "ch03_interrogate_choice",
+                item_id = "sealed_wall_climber_fragment",
+                sp_cost = 15,
+                type = "safehouse",
+            },
+            {
+                node = "ch03_interrogate_cast",
+                type = "goto",
+            },
+        },
+    id = "ch03_interrogate_commit",
 }
 
 M.nodes["ch03_interrogate_cast"] = {

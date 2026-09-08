@@ -3,7 +3,7 @@
 -- 内容修改请回到规范化剧情 TXT（story/ 目录）后重新运行转换工具。
 -- 来源: docs/对话(1).txt
 -- 章节: ch01
--- 生成时间: 2026-09-06 00:52:14
+-- 生成时间: 2026-09-08 08:13:30
 -- ============================================================================
 
 local M = {}
@@ -103,10 +103,8 @@ M.nodes["ch01_message_01"] = {
 M.nodes["ch01_message_02"] = {
     cmds = {
             {
-                anonymous = true,
-                requireConfirm = true,
-                text = "我们一直在看着你。",
-                type = "show_phone",
+                text = "屏幕上没有号码，只显示一句：「我们一直在看着你。」",
+                type = "narration",
             },
             {
                 node = "ch01_tutorial_sp",

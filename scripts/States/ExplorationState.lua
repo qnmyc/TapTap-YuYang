@@ -25,6 +25,7 @@ local YinYangSystem = require("Core/YinYangSystem")
 local CenterSnapSelector = require("UI/CenterSnapSelector")
 local Registry = require("Data/StoryRegistry")
 local OfficialStory = require("Data/OfficialStoryData")
+local HudLayout = require("UI/HudLayout")
 
 local ExplorationState = BaseState.New()
 ExplorationState.stateId = "EXPLORATION"
@@ -65,8 +66,7 @@ function ExplorationState:EnterExploration(params)
     -- choiceModal=false：待命选项「穿透」——与自由探索同屏共存（可边探索边对话），
     -- 选项只捕获落在其上的点击，其余点击放行给世界交互/移动。
     self.dialogue_ = DialogueView.New({ choiceModal = false })
-    local dialogueBox = self.dialogue_:Build({ bottom = 16, height = 140 })
-    dialogueBox:SetStyle({ left = 230, right = 16 })
+    local dialogueBox = self.dialogue_:Build()
     self.dialogue_:SetVisible(false)
     self.dialogue_.onClick = function()
         self:OnDialogueClick()
@@ -379,7 +379,9 @@ function ExplorationState:OnPointerDown(x, y, safeX, safeY)
         return false
     end
     local safe = self.app:GetUI():GetSafeRect()
-    if safeX >= 230 and safeX <= safe.w - 16 and safeY >= safe.h - 156 then
+    local rect = HudLayout.ResolveRect(safe, HudLayout.DIALOGUE)
+    if safeX >= rect.x and safeX <= rect.x + rect.w
+        and safeY >= rect.y and safeY <= rect.y + rect.h then
         self:OnDialogueClick()
         return true
     end
@@ -841,6 +843,9 @@ function ExplorationState:OnDialogueClick()
     end
     if self.dialogue_:IsTyping() then
         self.dialogue_:CompleteText()
+        return
+    end
+    if self.dialogue_:AdvancePage() then
         return
     end
     self:ApplyDialogueEvent(story:Advance())

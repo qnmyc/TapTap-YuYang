@@ -1,14 +1,13 @@
 # ============================================================================
-# 规范化剧情 TXT —— 第三章·巷战（两只低阶鬼 PvE）+ 戴帽男子交付 U 盘
-# 来源：docs/story_原始文案_UTF8.txt「第三幕 三、巷战 / 四、戴帽男子」
-#   + docs/行疆1_第三四章_读表数据_UTF8.txt「第三章·小区楼下小巷 / 巷口街角」
-#   （人工整理；原始文件不改动）。
-# 覆盖：小巷引跟踪者（阴阳眼发现两只低阶爬壁鬼）→ 战前 checkpoint →
-#   巷战（BATTLE 占位 battle_stub）→ 占位结算选择（胜利并继续 / 失败并回退检查点）→
-#   胜利：灰烬金蛇纹章残留 + 低阶爬壁鬼残片（give_item）→ 走出巷子（巷口街角）→
+# 规范化剧情 TXT —— 第三章·老医生亡魂战 + 戴帽男子交付 U 盘
+# 来源：用户提供 story2.docx「第三幕 三、巷战 / 四、戴帽男子」
+#   （对比 docs/story_原始文案_UTF8.txt 后，仅替换新版战斗段；原始文件不改动）。
+# 覆盖：小巷引跟踪者（阴阳眼发现高阶老医生亡魂）→ 战前 checkpoint →
+#   BATTLE 占位 battle_stub → 观察/溯魂线索与四次推理结果按剧情文字呈现 →
+#   超度/灭杀分支与听诊器奖励 → 走出巷子（巷口街角）→
 #   戴帽男子正式接触 → 交付「12-25」U 盘（give_item bjo_usb）→ 解封术真凶 / 拉拢 /
 #   提醒小心周愿安（关键对话）→ 拉拢线索 → 戴帽男子消失 → 跨文件 goto 返回段。
-# 巷战为占位（规格「先留接口」）：battle_stub + 结算选择，不实现正式回合制。
+# 巷战与推理仍为占位接口：battle_stub + 结算选择，不实现正式回合制或战内连线。
 #   失败回退经 auto_reload 读检查点（安全锚点=巷战前）；无存档兜底重遇敌。
 # 第三幕为纯 STORY 线性流程（巷口街角作小巷事件的镜头区域，set_scene 切换配色）。
 # 文本类型：仅 zhao_ye / other_character / narration 三种（统一规格）。
@@ -17,10 +16,10 @@
 chapter: ch03
 data_name: Ch03AlleyStoryData
 entry: ch03_alley_enter
-source_file: docs/story_原始文案_UTF8.txt
+source_file: story2.docx（用户提供）
 extern: ch03_night_enter
 
-# ---- A. 小巷引跟踪者（阴阳眼发现两只低阶鬼） ----
+# ---- A. 小巷引跟踪者（阴阳眼发现高阶老医生亡魂） ----
 
 --- node
 id: ch03_alley_enter
@@ -46,7 +45,7 @@ id: ch03_alley_sense
 type: narration
 source_index: al-03
 text: |
-  他没有回头，但他的阴阳眼已经看到了——身后的阴影里，有两团灰白色的阴气在蠕动。两只爬壁鬼从墙壁上爬下来，四肢反折，脖子拧成一个诡异的角度，朝上的脸正对着赵叶。和市一中车棚里的那些一样——被禁术「定魂」固定的傀儡。
+  他没有回头，但他的阴阳眼已经看到了——巷子深处的阴影里，有一团灰白色的阴气，比普通游魂浓得多，正在慢慢蠕动。
 next: ch03_alley_think
 --- end
 
@@ -57,7 +56,54 @@ delivery: thought
 speaker: zhao_ye
 source_index: al-04
 text: |
-  两只。低阶。有人在控制他们。
+  不是跟踪者。是鬼。高阶的。
+next: ch03_doctor_appearance
+--- end
+
+--- node
+id: ch03_doctor_appearance
+type: narration
+source_index: al-05
+text: |
+  赵叶转过身。一个老人从阴影里走出来。他穿着一件洗得发白的白大褂，口袋里插着钢笔和手电筒，脖子上挂着听诊器。他的脸很模糊，像被一层雾气罩着，但能看出年纪很大——六十多岁，背微驼。他的左手始终握着听诊器，右手垂在身侧，指尖有暗红色的血迹。
+next: ch03_doctor_encounter
+--- end
+
+--- node
+id: ch03_doctor_encounter
+type: tutorial
+source_index: al-06
+text: |
+  遭遇高级鬼怪。
+next: ch03_doctor_mutter
+--- end
+
+--- node
+id: ch03_doctor_mutter
+type: other_character
+speaker: old_doctor
+source_index: al-07
+text: |
+  病人……病人……
+next: ch03_doctor_attack
+--- end
+
+--- node
+id: ch03_doctor_attack
+type: narration
+source_index: al-08
+text: |
+  赵叶没有犹豫，抬手甩出一张封灵符。黄符命中老人的胸口，爆发出一团灵光。老人被震得后退一步，但身上的灰白色阴气只是晃了晃，没有消散。赵叶又甩出两张符，一张封灵，一张镇魂。老人的动作慢了下来，但阴气依然浓稠——他的血量被锁在一半，所有攻击都无法造成有效伤害。
+next: ch03_doctor_shield_notice
+--- end
+
+--- node
+id: ch03_doctor_shield_notice
+type: tutorial
+source_index: al-09
+text: |
+  怨气护盾已触发。目标 HP 锁定 50%，所有攻击伤害为 0。
+  破解方式：使用「溯魂」读取目标生前记忆，通过推理连线破除怨气护盾。
 next: ch03_alley_battle_cp
 --- end
 
@@ -67,7 +113,7 @@ next: ch03_alley_battle_cp
 id: ch03_alley_battle_cp
 type: command
 command: checkpoint
-source_index: al-05
+source_index: al-10
 notes: 巷战前检查点（auto 槽）：失败回退的安全锚点。规格「失败条件：玩家HP≤0→自动返回上次存档点（安全屋）」。[接口：SAVE_CHECKPOINT.set_checkpoint]
 next: ch03_alley_battle_stub
 --- end
@@ -77,15 +123,163 @@ id: ch03_alley_battle_stub
 type: command
 command: battle_stub
 params: battle_id=ch03_alley_fight, result=win
-source_index: al-06
-notes: 巷战（爬壁鬼A HP30/ATK10、爬壁鬼B HP30/ATK10，赵叶 solo）。BATTLE 占位：正式回合制/技能（符阵·墙门/所属标记/近身符击/血符·灭杀/阴阳眼）未实现（规格「先留接口」）。胜利奖励：灵力恢复10、爬壁鬼残片×2。
+source_index: al-11
+notes: 新版第三幕老医生亡魂战。BATTLE 只保留接口；战斗观察、溯魂、推理与分支结果在后续剧情节点呈现。
+next: ch03_doctor_soul_cast
+--- end
+
+--- node
+id: ch03_doctor_soul_cast
+type: narration
+source_index: al-12
+text: |
+  赵叶收起符纸，闭上眼睛，将灵力注入双眼——溯魂。他的意识侵入了老人的残魂。
+next: ch03_doctor_observations
+--- end
+
+--- node
+id: ch03_doctor_observations
+type: tutorial
+source_index: al-13
+text: |
+  【观察线索】
+  1. 洗白的白大褂——口袋里插着钢笔和手电筒，袖口有陈旧药渍。
+  2. 攥着听诊器——攻击时也不松开，像在抓着救命的东西。
+  3. 不瞄准要害——手术刀和针管只划手臂和肩膀，像在做手术而不是杀人。
+  4. 念叨「病人」——攻击时反复轻声念叨，像在自言自语。
+next: ch03_doctor_obs_1
+--- end
+
+--- node
+id: ch03_doctor_obs_1
+type: command
+command: give_clue
+params: clue_id=doctor_white_coat, title=洗白的白大褂, action=add
+source_index: al-14
+next: ch03_doctor_obs_2
+--- end
+
+--- node
+id: ch03_doctor_obs_2
+type: command
+command: give_clue
+params: clue_id=doctor_stethoscope, title=攥着听诊器, action=add
+source_index: al-15
+next: ch03_doctor_obs_3
+--- end
+
+--- node
+id: ch03_doctor_obs_3
+type: command
+command: give_clue
+params: clue_id=doctor_avoids_vitals, title=不瞄准要害, action=add
+source_index: al-16
+next: ch03_doctor_obs_4
+--- end
+
+--- node
+id: ch03_doctor_obs_4
+type: command
+command: give_clue
+params: clue_id=doctor_muttering_patient, title=念叨「病人」, action=add
+source_index: al-17
+next: ch03_doctor_traces
+--- end
+
+--- node
+id: ch03_doctor_traces
+type: tutorial
+source_index: al-18
+text: |
+  【溯魂线索】
+  1. 诊所的灯——极小的诊所挂着「医者仁心」，门牌写着「24 小时应诊」。
+  2. 半夜的敲门声——深夜有人急促敲门，他披衣出来，说「来了来了，别急」。
+  3. 不流血的伤口——针线穿过病人的皮肤，却没有血渗出来；病人在笑。
+  4. 最后一针——他剪断缝线后被扼住喉咙，倒地时仍说「还有病人……没看完……」。
+next: ch03_doctor_trace_1
+--- end
+
+--- node
+id: ch03_doctor_trace_1
+type: command
+command: give_clue
+params: clue_id=doctor_clinic_light, title=诊所的灯, action=add
+source_index: al-19
+next: ch03_doctor_trace_2
+--- end
+
+--- node
+id: ch03_doctor_trace_2
+type: command
+command: give_clue
+params: clue_id=doctor_midnight_knock, title=半夜的敲门声, action=add
+source_index: al-20
+next: ch03_doctor_trace_3
+--- end
+
+--- node
+id: ch03_doctor_trace_3
+type: command
+command: give_clue
+params: clue_id=doctor_bloodless_wound, title=不流血的伤口, action=add
+source_index: al-21
+next: ch03_doctor_trace_4
+--- end
+
+--- node
+id: ch03_doctor_trace_4
+type: command
+command: give_clue
+params: clue_id=doctor_last_stitch, title=最后一针, action=add
+source_index: al-22
+next: ch03_doctor_reasoning_text
+--- end
+
+--- node
+id: ch03_doctor_reasoning_text
+type: tutorial
+source_index: al-23
+text: |
+  【推理连线】
+  第 1 次：洗白的白大褂 + 诊所的灯——他是医生，死在仍亮着灯的诊所里。
+  第 2 次：攥着听诊器 + 半夜的敲门声——他半夜应诊，死时仍握着职业象征。
+  第 3 次：不瞄准要害 + 不流血的伤口——他不是在攻击，而是在「治疗」。
+  第 4 次：念叨「病人」+ 最后一针 + 全部关联——他是社区老医生，半夜救治宝聚永成员时发现伤口异常而被灭口。死后仍认为还有病人没看完；他把人当成需要处理的伤口，并无恶意。
+next: ch03_doctor_reasoning_stub
+--- end
+
+--- node
+id: ch03_doctor_reasoning_stub
+type: command
+command: battle_stub
+params: battle_id=ch03_doctor_reasoning, result=win
+source_index: al-24
+notes: REASONING 接口占位；新版四次正确连线已用剧情文字完整呈现，暂不实现战内连线交互。
+next: ch03_doctor_truth
+--- end
+
+--- node
+id: ch03_doctor_truth
+type: narration
+source_index: al-25
+text: |
+  四次连线全部正确，怨气护盾进度达到 100%。赵叶终于明白：老人一辈子救人，半夜应诊时发现宝聚永成员的伤口异常而被灭口；他死后仍在等待下一个病人。
+next: ch03_doctor_truth_clue
+--- end
+
+--- node
+id: ch03_doctor_truth_clue
+type: command
+command: give_clue
+params: clue_id=doctor_truth, title=老医生的执念, action=add
+source_index: al-26
 next: ch03_alley_battle_settle
 --- end
 
 --- node
 id: ch03_alley_battle_settle
 type: choice
-source_index: al-07
+source_index: al-27
 choices: |
   opt_alley_win  | 胜利并继续         | ch03_alley_win
   opt_alley_lose | 失败并回退检查点   | ch03_alley_lose
@@ -96,7 +290,7 @@ notes: 战斗占位结算界面（规格：只留入口/成功出口/失败出�
 id: ch03_alley_lose
 type: command
 command: auto_reload
-source_index: al-08
+source_index: al-28
 notes: 失败回退：读 auto 检查点存档，回到巷战前的安全完成点（复用现有 SaveSystem 死亡回退语义）。
 next: ch03_alley_lose_fallback
 --- end
@@ -106,18 +300,169 @@ id: ch03_alley_lose_fallback
 type: command
 command: goto
 params: node=ch03_alley_sense
-source_index: al-08
+source_index: al-28
 notes: 兜底：若无 auto 存档（auto_reload 未触发重载），回到巷战遭遇前重新准备（第三幕小巷无 EXPLORATION 待命，不走 end→EXPLORATION）。
 --- end
 
-# ---- C. 胜利结算 → 低阶残片 → 走出巷子 ----
+# ---- C. 破盾结算 → 超度/灭杀 → 听诊器奖励 ----
 
 --- node
 id: ch03_alley_win
 type: narration
-source_index: al-09
+source_index: al-29
 text: |
-  两只爬壁鬼化为灰白色的灰烬，被巷子里的风吹散。赵叶甩了甩手腕，刚才近身符击的时候被其中一只的爪子擦了一下，胳膊上多了一道浅浅的白痕。
+  怨气护盾破除。老人身上的灰白色阴气开始消散，露出一张苍老、疲惫的脸。他的眼睛里没有恶意，只有困惑和疲惫。他看着赵叶，嘴唇动了动。
+next: ch03_doctor_patient_line
+--- end
+
+--- node
+id: ch03_doctor_patient_line
+type: other_character
+speaker: old_doctor
+source_index: al-30
+text: |
+  病人……还有吗？
+next: ch03_doctor_mercy_choice
+--- end
+
+--- node
+id: ch03_doctor_mercy_choice
+type: choice
+source_index: al-31
+choices: |
+  opt_doctor_mercy | 超度（告诉他没有病人了，引导他放下执念） | ch03_doctor_mercy
+  opt_doctor_slay  | 灭杀（直接打散他的残魂）                 | ch03_doctor_slay
+notes: 新版第三幕老医生结算选择；数值奖励只作剧情呈现，战斗结算接口继续保留。
+--- end
+
+--- node
+id: ch03_doctor_mercy
+type: zhao_ye
+delivery: spoken
+source_index: al-32
+text: |
+  没有了。今晚没有病人了。你可以休息了。
+next: ch03_doctor_mercy_response
+--- end
+
+--- node
+id: ch03_doctor_mercy_response
+type: narration
+source_index: al-33
+text: |
+  老人愣了一下，像是听懂了。他低头看了看自己的白大褂，又看了看手里的听诊器，忽然笑了——很轻，很释然。
+next: ch03_doctor_mercy_line
+--- end
+
+--- node
+id: ch03_doctor_mercy_line
+type: other_character
+speaker: old_doctor
+source_index: al-34
+text: |
+  那就好。我还以为……还有人等着我。
+next: ch03_doctor_mercy_gone
+--- end
+
+--- node
+id: ch03_doctor_mercy_gone
+type: narration
+source_index: al-35
+text: |
+  他的身体开始变得透明，像一层被风吹散的雾。听诊器从他脖子上滑落，掉在地上，发出清脆的声响，然后也消失了。
+next: ch03_doctor_mercy_item
+--- end
+
+--- node
+id: ch03_doctor_mercy_item
+type: command
+command: give_item
+params: item_id=old_stethoscope
+source_index: al-36
+notes: 新版剧情奖励：陈旧的听诊器。
+next: ch03_doctor_mercy_toast
+--- end
+
+--- node
+id: ch03_doctor_mercy_toast
+type: toast
+source_index: al-37
+text: |
+  高级鬼怪已超度。灵力恢复 15。获得物品：陈旧的听诊器。
+next: ch03_doctor_mercy_flag
+--- end
+
+--- node
+id: ch03_doctor_mercy_flag
+type: command
+command: set_flag
+params: key=ch03_doctor_mercy, value=true
+source_index: al-38
+next: ch03_alley_win_snake
+--- end
+
+--- node
+id: ch03_doctor_slay
+type: narration
+source_index: al-39
+text: |
+  赵叶没有说话，直接甩出一张镇魂符。黄符命中老人的眉心，老人的身体猛地一震，然后开始碎裂。他发出的惨叫不是怨恨，而是困惑，像是不明白为什么。
+next: ch03_doctor_slay_line
+--- end
+
+--- node
+id: ch03_doctor_slay_line
+type: other_character
+speaker: old_doctor
+source_index: al-40
+text: |
+  为什么……我只是……想看完……最后一个病人……
+next: ch03_doctor_slay_gone
+--- end
+
+--- node
+id: ch03_doctor_slay_gone
+type: narration
+source_index: al-41
+text: |
+  他的身体化为灰白色的灰烬，散落在地。
+next: ch03_doctor_slay_item
+--- end
+
+--- node
+id: ch03_doctor_slay_item
+type: command
+command: give_item
+params: item_id=broken_stethoscope
+source_index: al-42
+notes: 新版剧情奖励：碎裂的听诊器。
+next: ch03_doctor_slay_toast
+--- end
+
+--- node
+id: ch03_doctor_slay_toast
+type: toast
+source_index: al-43
+text: |
+  高级鬼怪已灭杀。灵力恢复 25。获得负面状态：怨念反噬——灵力上限 -20%，生命值上限 -10%，持续到返回安全屋并完整休息一次。获得物品：碎裂的听诊器。
+next: ch03_doctor_slay_flag
+--- end
+
+--- node
+id: ch03_doctor_slay_flag
+type: command
+command: set_flag
+params: key=ch03_doctor_slain, value=true
+source_index: al-44
+next: ch03_alley_win_snake
+--- end
+
+--- node
+id: ch03_alley_win_snake
+type: narration
+source_index: al-45
+text: |
+  赵叶蹲下来，用阴阳眼查看地面——老人消散的地方，有一缕极淡的暗红色阴气，和市一中锚点石刻上的纹路同源，但更淡，像是被什么东西吸引过来的。
 next: ch03_alley_win_think
 --- end
 
@@ -126,35 +471,25 @@ id: ch03_alley_win_think
 type: zhao_ye
 delivery: thought
 speaker: zhao_ye
-source_index: al-10
+source_index: al-46
 text: |
-  两只低阶的，用来试探我的实力。宝聚永在评估我——他们想知道我还有多少战斗力，值不值得拉拢。
-next: ch03_alley_win_snake
---- end
-
---- node
-id: ch03_alley_win_snake
-type: narration
-source_index: al-11
-text: |
-  他蹲下来，用阴阳眼查看地面——两只爬壁鬼消失的地方，有淡淡的金蛇纹章残留，和市一中锚点石刻上的纹路一样。赵叶把两片仍在微微蠕动的低阶残片封进符纸，收了起来。
+  锚点的影响。宝聚永的锚点已经布到了这附近，把附近的鬼物都扰动了。这个老医生……本来不该变成这样的。
 next: ch03_alley_win_item
 --- end
 
 --- node
 id: ch03_alley_win_item
 type: command
-command: give_item
-params: item_id=low_wall_climber_fragment, count=2
-source_index: al-12
-notes: 【获得物品：爬壁鬼残片×2（低阶）】（可用于安全屋审讯，信息价值低；max_stack=2）。
+command: set_flag
+params: key=ch03_doctor_battle_resolved, value=true
+source_index: al-47
 next: ch03_alley_win_out
 --- end
 
 --- node
 id: ch03_alley_win_out
 type: narration
-source_index: al-13
+source_index: al-48
 text: |
   赵叶站起来，拍了拍裤子上的灰，继续往巷子外面走。他知道，真正的接触还在后面。
 next: ch03_corner_enter

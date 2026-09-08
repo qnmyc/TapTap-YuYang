@@ -5,20 +5,24 @@
 -- ============================================================================
 
 local UI = require("urhox-libs/UI")
+local HudLayout = require("UI/HudLayout")
 
 local StatusBarsView = {}
 StatusBarsView.__index = StatusBarsView
 ---@class StatusBarsView
 
-local BAR_WIDTH = 240
-local BAR_HEIGHT = 18
--- 名称(30) + 间距(8) + 进度条(240) + 间距(8) + 数值文本(76)
-local BAR_ROW_WIDTH = 30 + 8 + BAR_WIDTH + 8 + 76
-
-local HP_COLOR = { 210, 64, 64, 255 }
-local SP_COLOR = { 70, 140, 230, 255 }
-local BAR_BG = { 15, 15, 20, 200 }
 local TEXT_COLOR = { 255, 255, 255, 255 }
+local HUD_DIR = "image/Assets/HUD/"
+
+local function Image(id, file, rect)
+    local style = HudLayout.RectStyle(rect)
+    style.id = id
+    style.position = "absolute"
+    style.backgroundImage = HUD_DIR .. file
+    style.backgroundFit = "fill"
+    style.pointerEvents = "none"
+    return UI.Panel(style)
+end
 
 ---@return StatusBarsView
 function StatusBarsView.New()
@@ -29,100 +33,82 @@ function StatusBarsView.New()
     self.hpFill_ = nil
     ---@type Widget|nil
     self.spFill_ = nil
-    ---@type Widget|nil
+    ---@type Label|nil
     self.hpText_ = nil
-    ---@type Widget|nil
+    ---@type Label|nil
     self.spText_ = nil
     self.lastHp_ = nil
     self.lastMaxHp_ = nil
     self.lastSp_ = nil
     self.lastMaxSp_ = nil
+    ---@type Widget|nil
+    self.hpMask_ = nil
+    ---@type Widget|nil
+    self.spMask_ = nil
     return self
 end
 
 --- 构建状态条 UI（左上角，两行：HP 红色 / SP 蓝色）
 ---@return Widget
 function StatusBarsView:Build()
-    self.hpFill_ = self:MakeBarFill(HP_COLOR)
-    self.spFill_ = self:MakeBarFill(SP_COLOR)
+    -- hpFill_/spFill_ 保留为比例跟踪节点，便于其他系统和测试读取当前百分比。
+    self.hpFill_ = UI.Panel { position = "absolute", width = "0%", height = 1, pointerEvents = "none" }
+    self.spFill_ = UI.Panel { position = "absolute", width = "0%", height = 1, pointerEvents = "none" }
     self.hpText_ = self:MakeBarText()
     self.spText_ = self:MakeBarText()
+
+    self.hpMask_ = UI.Panel {
+        position = "absolute", backgroundColor = { 25, 25, 31, 235 }, pointerEvents = "none",
+    }
+    self.spMask_ = UI.Panel {
+        position = "absolute", backgroundColor = { 25, 25, 31, 235 }, pointerEvents = "none",
+    }
 
     self.root_ = UI.Panel {
         id = "statusBars",
         position = "absolute",
-        left = 16,
-        top = 14,
-        width = BAR_ROW_WIDTH,
-        flexDirection = "column",
-        gap = 6,
+        left = 0, top = 0, right = 0, bottom = 0,
         pointerEvents = "none",
         children = {
-            self:MakeBarRow("HP", HP_COLOR, self.hpFill_, self.hpText_),
-            self:MakeBarRow("SP", SP_COLOR, self.spFill_, self.spText_),
+            Image("hudLeftFrame", "HUD_0025_坐标大边框.png", HudLayout.LEFT_FRAME),
+            Image("hudPlayerPortrait", "HUD_0012_示例.png", HudLayout.PLAYER_PORTRAIT),
+            Image("hudHsFill", "HUD_0024_HS实体.png", HudLayout.HS_FILL),
+            self.hpMask_, self.spMask_,
+            Image("hudHsFrame", "HUD_0023_HS边框.png", HudLayout.HS_FRAME),
+            Image("hudHsLabels", "HUD_0022_HP-SAN.png", HudLayout.HS_LABELS),
+            self.hpFill_, self.spFill_, self.hpText_, self.spText_,
         },
     }
     return self.root_
 end
 
----@param color table
----@return Widget
-function StatusBarsView:MakeBarFill(color)
-    return UI.Panel {
-        position = "absolute",
-        left = 0, top = 0,
-        width = 0,
-        height = BAR_HEIGHT,
-        backgroundColor = color,
-        pointerEvents = "none",
-    }
-end
-
----@return Widget
+---@return Label
 function StatusBarsView:MakeBarText()
     return UI.Label {
         text = "",
-        fontSize = 13,
+        position = "absolute",
+        fontSize = 12,
         fontWeight = "bold",
         fontColor = TEXT_COLOR,
-        textAlign = "right",
-        width = 76,
+        textAlign = "center",
+        width = "10%",
         pointerEvents = "none",
     }
 end
 
----@param name string
----@param color table
----@param fill Widget
----@param text Widget
----@return Widget
-function StatusBarsView:MakeBarRow(name, color, fill, text)
-    return UI.Panel {
-        flexDirection = "row",
-        alignItems = "center",
-        gap = 8,
-        pointerEvents = "none",
-        children = {
-            UI.Label {
-                text = name,
-                fontSize = 14,
-                fontWeight = "bold",
-                fontColor = color,
-                width = 30,
-                pointerEvents = "none",
-            },
-            UI.Panel {
-                width = BAR_WIDTH,
-                height = BAR_HEIGHT,
-                backgroundColor = BAR_BG,
-                borderRadius = 4,
-                overflow = "hidden",
-                pointerEvents = "none",
-                children = { fill },
-            },
-            text,
-        },
-    }
+---@param mask Widget|nil
+---@param pct number 0~100
+---@param y number
+---@param h number
+local function SetMissingMask(mask, pct, y, h)
+    if not mask then return end
+    local filledW = HudLayout.HS_FILL.w * pct / 100
+    mask:SetStyle(HudLayout.RectStyle({
+        x = HudLayout.HS_FILL.x + filledW,
+        y = y,
+        w = HudLayout.HS_FILL.w - filledW,
+        h = h,
+    }))
 end
 
 --- 从 GameSession 刷新显示（数值/比例变化时才更新）
@@ -146,9 +132,11 @@ function StatusBarsView:Refresh(session)
         if self.hpFill_ then
             local pct = maxHp > 0 and (hp / maxHp) * 100 or 0
             self.hpFill_:SetStyle({ width = string.format("%.1f%%", pct) })
+            SetMissingMask(self.hpMask_, pct, 967, 62)
         end
         if self.hpText_ then
-            self.hpText_:SetText(string.format("HP %d/%d", hpInt, maxHp))
+            self.hpText_:SetStyle({ left = "12.5%", top = "46.0%" })
+            self.hpText_:SetText(string.format("%d/%d", hpInt, maxHp))
         end
     end
 
@@ -157,9 +145,11 @@ function StatusBarsView:Refresh(session)
         if self.spFill_ then
             local pct = maxSp > 0 and (sp / maxSp) * 100 or 0
             self.spFill_:SetStyle({ width = string.format("%.1f%%", pct) })
+            SetMissingMask(self.spMask_, pct, 1054, 54)
         end
         if self.spText_ then
-            self.spText_:SetText(string.format("SP %d/%d", spInt, maxSp))
+            self.spText_:SetStyle({ left = "12.5%", top = "49.5%" })
+            self.spText_:SetText(string.format("%d/%d", spInt, maxSp))
         end
     end
 end

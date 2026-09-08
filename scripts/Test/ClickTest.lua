@@ -1,7 +1,5 @@
 -- ============================================================================
--- ClickTest：新游戏后点击链路测试（HUD 暂停按钮 → PAUSE → ESC 返回）
--- 覆盖：引擎 findWidgetAt 对挂载层子树失效时，StateStack 转发 +
---       BaseState 手动点击命中机制是否正常工作。
+-- ClickTest：新游戏后点击链路测试（双击画面 → 右侧菜单 → 点外部返回）
 -- ============================================================================
 
 local GameApp = require("GameApp")
@@ -11,6 +9,7 @@ local app_ = nil
 local frames_ = 0
 local phase_ = 0
 local fail_ = 0
+local pauseWait_ = 0
 
 local function check(cond, msg)
     if cond then
@@ -65,52 +64,30 @@ function HandleUpdate(eventType, eventData)
         return
     end
     if phase_ == 3 then
-        local w, h = UI.GetViewportSize()
-        click(w - 100, 26) -- HUD 右上角暂停按钮
+        -- 手势识别器确认双击后会把 DoubleTap 冒泡到安全画面。
+        app_:GetUI():GetSafePanel():OnDoubleTap({})
         phase_ = 4
         return
     end
     if phase_ == 4 then
         if active() == "PAUSE" then
-            check(true, "HUD 暂停按钮 → PAUSE 压入")
+            check(true, "双击安全画面 → PAUSE 压入")
             phase_ = 5
         end
         return
     end
     if phase_ == 5 then
-        -- PAUSE 卡片「继续游戏」按钮（卡片居中，第一个按钮）
-        local w, h = UI.GetViewportSize()
-        local sp = app_:GetUI():GetSafePanel()
-        local pauseState = app_:GetStates():GetState("PAUSE")
-        -- 通过 BaseState 手动命中测试：点击卡片第一个按钮中心
-        local hit = false
-        if pauseState and pauseState.layer_ then
-            local function findBtn(widget, depth)
-                if hit or not widget then return end
-                local props = widget.props or {}
-                if props.onClick and props.pointerEvents ~= "none" and props.pointerEvents ~= "box-none" then
-                    local l = widget:GetAbsoluteLayout()
-                    if l and l.w and l.w > 0 then
-                        click(l.x + l.w / 2, l.y + l.h / 2)
-                        hit = true
-                        return
-                    end
-                end
-                for _, c in ipairs(widget:GetChildren()) do
-                    findBtn(c, depth + 1)
-                end
-            end
-            findBtn(pauseState.layer_, 0)
+        pauseWait_ = pauseWait_ + 1
+        if pauseWait_ >= 18 then
+            local safe = app_:GetUI():GetSafeRect()
+            click(safe.x + safe.w * 0.2, safe.y + safe.h * 0.5)
+            phase_ = 6
         end
-        phase_ = 6
         return
     end
     if phase_ == 6 then
         if active() == "EXPLORATION" then
-            check(true, "PAUSE「继续游戏」按钮点击返回 EXPLORATION")
-            phase_ = 7
-        elseif active() == "PAUSE" then
-            print("[ClickTest][DBG] PAUSE 按钮未命中（仍停留 PAUSE）")
+            check(true, "点击四个菜单键以外位置 → 滑出并返回 EXPLORATION")
             phase_ = 7
         end
         return

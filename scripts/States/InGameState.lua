@@ -3,7 +3,7 @@
 -- 职责（本阶段原型）：
 --   1. 常驻内容（与 STORY / EXPLORATION 等玩法子状态共存）：
 --      - 测试场景 + 白块角色（GameSceneView + PlayerController）
---      - HUD 常驻部分（StatusBarsView + 暂停按钮）
+--      - HUD 常驻部分（StatusBarsView；双击安全画面打开右侧菜单）
 --   2. 每帧驱动场景视图（跟随相机 + 角色位置投影）与 HP/SP 状态条刷新。
 -- 归属边界：摇杆 + 【背包/线索/世界观】入口（BottomModeView）不属于本状态，
 --   仅 EXPLORATION 激活时才显示并可控制角色。
@@ -15,6 +15,7 @@ local PlayerController = require("Core/PlayerController")
 local GameSceneView = require("UI/GameSceneView")
 local HudView = require("UI/HudView")
 
+---@type any
 local InGameState = BaseState.New()
 InGameState.stateId = "IN_GAME"
 InGameState.isOverlay = false
@@ -56,7 +57,7 @@ function InGameState:EnterInGame()
     end
     self.sceneLayer_ = self.app:GetUI():MountLayer(self.sceneView_:Build(), "scene")
 
-    -- ---- HUD 层（hudContainer，常驻：状态条 + 暂停按钮；BottomMode 由 EXPLORATION 激活） ----
+    -- ---- HUD 层（hudContainer，常驻：状态条；BottomMode 由 EXPLORATION 激活） ----
     self.hudLayer_ = self.app:GetUI():MountLayer(HudView.CreateRoot(self.app), "hud")
 
     -- ---- 每帧驱动场景视图 + 状态条刷新 ----
@@ -66,6 +67,15 @@ function InGameState:EnterInGame()
         self:OnSceneUpdate(dt)
     end
     self.app:AddUpdateHook(self.updateHook_)
+
+    -- 双击安全画面唤出右侧滑入菜单。PAUSE 入栈后会暂停当前玩法状态；
+    -- 双击发生在其他覆盖层上时不重复打开。
+    self.app:GetUI():SetSafeDoubleTapHandler(function()
+        local top = self.app:GetStates():GetActiveState()
+        if top and not top.isOverlay and top.stateId ~= "IN_GAME" then
+            self.app:GetStates():PushState("PAUSE", { source = "hud_double_tap" })
+        end
+    end)
 end
 
 --- IN_GAME 每帧更新（场景投影 + HP/SP 状态条 + 阴阳眼按钮三态；
@@ -98,6 +108,7 @@ function InGameState:OnExit()
         self.app:RemoveUpdateHook(self.updateHook_)
         self.updateHook_ = nil
     end
+    self.app:GetUI():SetSafeDoubleTapHandler(nil)
     self.controller_ = nil
     -- 场景视图销毁：反注册阴阳眼对象（避免悬挂引用）
     if self.sceneView_ and self.sceneView_.Shutdown then

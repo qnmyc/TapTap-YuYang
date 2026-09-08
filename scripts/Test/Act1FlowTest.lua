@@ -80,7 +80,7 @@ local function confirmOverlay()
     end
 end
 
---- 等待覆盖层出现并返回覆盖类型（phone/document/modal）
+--- 等待覆盖层出现并返回覆盖类型（document/modal）
 ---@return string|nil
 local function overlayKind()
     local st = app_:GetStates():GetState("STORY")

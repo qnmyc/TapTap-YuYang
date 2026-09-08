@@ -32,7 +32,7 @@ local function selectAndSubmit(model, members)
 end
 
 local function RunDataAndModelTests()
-    check(#Data.entries == 51, "完整登记 51 条记录")
+    check(#Data.entries == 67, "完整登记 67 条记录")
     local seen, soulCount, clueCount, lastChapter = {}, 0, 0, 0
     for i, entry in ipairs(Data.entries) do
         check(entry.storyOrder == i, "剧情序号连续 #" .. tostring(i))
@@ -43,14 +43,18 @@ local function RunDataAndModelTests()
         lastChapter = entry.chapter
         if entry.kind == "soul" then soulCount = soulCount + 1 else clueCount = clueCount + 1 end
     end
-    check(clueCount == 46 and soulCount == 5, "46 条普通线索 + 5 段溯魂")
-    for id in pairs(Registry.clues) do check(seen[id] == true, "注册表条目进入线索簿 " .. id) end
+    check(clueCount == 55 and soulCount == 12, "55 条普通线索 + 12 段溯魂")
+    for id, clueDef in pairs(Registry.clues) do
+        if not clueDef.legacy_only then
+            check(seen[id] == true, "注册表条目进入线索簿 " .. id)
+        end
+    end
 
     ---@type any
     local session = GameSession.New()
     local model = Model.New(session)
     local unlocked, total = model:GetUnlockedCounts()
-    check(unlocked == 0 and total == 51, "新档全部记录锁定")
+    check(unlocked == 0 and total == 67, "新档全部记录锁定")
     local first = model:GetEntries("clue")[1]
     check(first.id == "notebook_words" and first.title == nil and first.summary == nil,
         "锁定条目不泄露标题与摘要")
@@ -77,19 +81,19 @@ local function RunDataAndModelTests()
     end
     check(model:IsComplete(), "第二幕推理完成写入状态")
 
-    model:SetCaseIndex(2)
+    model:SetCaseIndex(3)
     ---@type any
     local case4 = Data.caseById.ch04_reasoning_informant
     check(not model:IsCaseAvailable(), "第四幕未收齐时保持锁定")
     unlock(session, case4.required)
-    check(model:IsCaseAvailable(), "第四幕 A-D 收齐后开放")
+    check(model:IsCaseAvailable(), "第四幕必要观察、图书馆与溯魂线索收齐后开放")
     for i, step in ipairs(case4.steps) do
         local result = selectAndSubmit(model, step.members)
         check(result.ok and model:GetProgress() == i, "第四幕正确连线推进 " .. tostring(i) .. "/4")
     end
     ---@type any
     local finalStep = case4.steps[4]
-    check(finalStep ~= nil and #finalStep.members == 4 and model:IsComplete(), "终局保持 A+B+C+D 四点关联")
+    check(finalStep ~= nil and #finalStep.members == 3 and model:IsComplete(), "终局保持三点关联")
     check(not session:GetFlag("clue_li_truth"), "整理推理不会提前发放剧情结论")
 
     local saved = session:ToSaveData()
@@ -97,7 +101,7 @@ local function RunDataAndModelTests()
     local restored = GameSession.New()
     local ok = restored:RestoreFromSaveData(saved)
     local restoredModel = Model.New(restored)
-    restoredModel:SetCaseIndex(2)
+    restoredModel:SetCaseIndex(3)
     check(ok and restoredModel:IsComplete(), "推理进度随存档恢复")
     check(rawget(StateStack.GAMEPLAY_STATES, "REASONING") == nil, "REASONING 不覆盖剧情当前状态")
 end

@@ -129,10 +129,11 @@ function HandleUpdate(eventType, eventData)
         return
     end
     if phase_ == 8 then
-        -- MENU 模式：摇杆被禁用 + 移动向量被清空
+        -- 点遥感边框的页签切到 MENU：摇杆被禁用 + 移动向量被清空
         local hud = HudView.Get()
-        hud:SetBottomMode("MENU")
         local mv = hud.bottomMode_:GetMovementView()
+        hud.bottomMode_.menuSwitch_.props.onClick()
+        check(hud:GetBottomMode() == "MENU", "遥感边框页签切到 MENU")
         check(mv:IsEnabled() == false, "MENU 模式摇杆已禁用")
         check(state.controller_.joystickX == 0 and state.controller_.joystickY == 0, "MENU 模式移动向量已清空")
         mx_ = state.controller_.x
@@ -142,7 +143,8 @@ function HandleUpdate(eventType, eventData)
     if phase_ == 9 then
         if frames_ % 20 == 0 then
             check(math.abs(state.controller_.x - mx_) < 0.01, "MENU 模式角色不移动")
-            HudView.Get():SetBottomMode("MOVEMENT")
+            HudView.Get().bottomMode_.movementSwitch_.props.onClick()
+            check(HudView.Get():GetBottomMode() == "MOVEMENT", "物品边框页签切回 MOVEMENT")
             phase_ = 10
         end
         return

@@ -94,7 +94,7 @@ next: ch01_after_clue
 --- end
 ```
 
-- 非终止指令（set_flag、give_clue、unlock_lore、checkpoint、toast、phone……）
+- 非终止指令（set_flag、give_clue、unlock_lore、checkpoint、toast、document……）
   **必须写 next**。
 - 终止指令（`end`、`enter_state … terminal=true`）**不写 next**。
 - 参数里**不要出现半角逗号**（用下划线或中文）；值含空格请避免。

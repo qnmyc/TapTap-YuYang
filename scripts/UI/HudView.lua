@@ -3,14 +3,14 @@
 -- 职责归属（本阶段原型）：
 --   【IN_GAME 常驻，与 STORY 等玩法子状态共存】
 --     ├── StatusBarsView   （HP/SP 状态条，只读显示 GameSession）
---     └── PauseButton      （右上角「菜单」）
+--     └── 双击安全画面唤出菜单（由 IN_GAME 注册手势，菜单本体为 PAUSE 覆盖层）
 --   【仅 EXPLORATION 激活】
 --     └── BottomModeView   （摇杆 + 背包/线索/世界观 双模式，可控制角色）
 --
 -- 职责边界：HUD 只负责显示与接收按钮输入，把意图发给对应系统。
 --   移动向量 → PlayerController（通过 SetMovementTarget 绑定的移动接口）
 --   暂停     → StateStack.PushState("PAUSE")
---   占位入口 → StateStack.PushState("PLACEHOLDER")
+--   功能入口 → 对应的真实覆盖层状态
 -- HP/SP 真实数据在 GameSession，HUD 只读。
 --
 -- 生命周期：
@@ -103,7 +103,7 @@ function HudView:Build()
         end
     end
 
-    -- 功能入口：背包与线索推理均为真实覆盖层；世界观暂走占位面板。
+    -- 功能入口：背包、线索推理、世界观均为真实覆盖层。
     self.bottomMode_:GetMenuView().onOpenInventory = function()
         self:OpenInventory()
     end
@@ -111,7 +111,7 @@ function HudView:Build()
         self:OpenReasoning()
     end
     self.bottomMode_:GetMenuView().onOpenLore = function()
-        self:OpenPlaceholder("世界观", "世界观功能尚未实现")
+        self:OpenLore()
     end
 
     local bottomRoot = self.bottomMode_:Build()
@@ -149,18 +149,6 @@ function HudView:Build()
         pointerEvents = "box-none",
         children = {
             self.statusBars_:Build(),
-            -- 暂停按钮（HUD 常驻部分，所有玩法子状态可见）
-            UI.Button {
-                id = "hudPause",
-                text = "菜单",
-                position = "absolute",
-                top = 12,
-                right = 12,
-                paddingHorizontal = 18,
-                onClick = function()
-                    self:OpenPause()
-                end,
-            },
             self.yinyangBtn_,
             bottomRoot,
         },
@@ -168,7 +156,7 @@ function HudView:Build()
     -- 初始隐藏：仅 EXPLORATION 激活（SetMovementTarget）时显示
     self.yinyangBtn_:SetVisible(false)
 
-    print("[HudView] 构建完成（常驻：状态条+暂停；BottomMode 与阴阳眼按钮由 EXPLORATION 激活）")
+    print("[HudView] 构建完成（常驻：状态条；双击菜单由 IN_GAME 处理）")
     return self.root_
 end
 
@@ -323,6 +311,14 @@ function HudView:OpenReasoning()
     print("[HudView] 打开线索推理")
     if self.app then
         self.app:GetStates():PushState("REASONING", { source = "feature_menu" })
+    end
+end
+
+--- 打开世界观双页覆盖层；关闭后回到当前探索场景。
+function HudView:OpenLore()
+    print("[HudView] 打开世界观")
+    if self.app then
+        self.app:GetStates():PushState("LORE", { source = "feature_menu" })
     end
 end
 

@@ -20,6 +20,27 @@
 local UI = require("urhox-libs/UI")
 local Registry = require("Data/StoryRegistry")
 local SceneData = require("Data/SceneData")
+local HudLayout = require("UI/HudLayout")
+
+local HUD_DIR = "image/Assets/HUD/"
+
+local function HudArt(path, rect)
+    local style = rect and HudLayout.RectStyle(rect) or {
+        left = 0, top = 0, right = 0, bottom = 0,
+    }
+    return UI.Panel {
+        position = "absolute",
+        left = style.left,
+        top = style.top,
+        right = style.right,
+        bottom = style.bottom,
+        width = style.width,
+        height = style.height,
+        backgroundImage = HUD_DIR .. path,
+        backgroundFit = "fill",
+        pointerEvents = "none",
+    }
+end
 
 local GameSceneView = {}
 GameSceneView.__index = GameSceneView
@@ -77,6 +98,8 @@ function GameSceneView.New(controller)
     self.yinyang_ = nil
     ---@type Widget|nil
     self.worldRoot_ = nil
+    ---@type Widget|nil 右上游戏可视框（裁切现有 graybox）
+    self.viewport_ = nil
     ---@type Widget|nil
     self.decor_ = nil            -- 背景 + 网格 + 边框容器（随场景重建）
     ---@type Widget|nil
@@ -240,15 +263,21 @@ function GameSceneView:Build()
     end
     self:BuildDecor()
 
-    local layer = UI.Panel {
-        id = "gameSceneLayer",
+    local viewStyle = HudLayout.RectStyle(HudLayout.SCENE_VIEW)
+    self.viewport_ = UI.Panel {
+        id = "gameSceneViewport",
         position = "absolute",
-        left = 0, top = 0, right = 0, bottom = 0,
+        left = viewStyle.left,
+        top = viewStyle.top,
+        width = viewStyle.width,
+        height = viewStyle.height,
+        overflow = "hidden",
+        backgroundColor = { 17, 22, 28, 255 },
         pointerEvents = "none",
         children = {
             self.worldRoot_,
             UI.Label {
-                text = "EXPLORATION 场景  移动:WASD/方向键/左下摇杆  调试:F1 HP→50 F2 SP→25 F3 恢复",
+                text = "EXPLORATION  移动:WASD/方向键/左下摇杆",
                 fontSize = 13,
                 fontColor = { 200, 205, 220, 255 },
                 position = "absolute",
@@ -256,6 +285,31 @@ function GameSceneView:Build()
                 textAlign = "center",
                 pointerEvents = "none",
             },
+        },
+    }
+
+    local frameStyle = HudLayout.RectStyle(HudLayout.SCENE_FRAME)
+    local layer = UI.Panel {
+        id = "gameSceneLayer",
+        position = "absolute",
+        left = 0, top = 0, right = 0, bottom = 0,
+        pointerEvents = "none",
+        children = {
+            -- HUD 纸本底板在场景下方；不接入任何正式探索场景/人物/物品素材。
+            HudArt("HUD_0030_背景.png"),
+            HudArt("HUD_0029_笔记本背景.png", { x = 991, y = 33, w = 2821, h = 2104 }),
+            HudArt("HUD_0028_页面.png", { x = 1078, y = 86, w = 2661, h = 1911 }),
+            -- 笔记本中缝属于底层纸本结构，不应覆盖探索画面。
+            HudArt("HUD_0027_笔记本缝.png", { x = 2404, y = 84, w = 66, h = 2020 }),
+            UI.Panel {
+                position = "absolute",
+                left = frameStyle.left, top = frameStyle.top,
+                width = frameStyle.width, height = frameStyle.height,
+                backgroundColor = { 13, 19, 25, 255 },
+                pointerEvents = "none",
+            },
+            self.viewport_,
+            HudArt("HUD_0025_坐标大边框.png", { x = 28, y = 47, w = 947, h = 2077 }),
         },
     }
     return layer
@@ -618,8 +672,9 @@ function GameSceneView:Update(safeRect)
     end
     local c = self.controller_
     if safeRect then
-        local camX = math.max(0, math.min(self.worldW_ - safeRect.w, c.x - safeRect.w * 0.5))
-        local camY = math.max(0, math.min(self.worldH_ - safeRect.h, c.y - safeRect.h * 0.5))
+        local view = HudLayout.ResolveRect(safeRect, HudLayout.SCENE_VIEW)
+        local camX = math.max(0, math.min(self.worldW_ - view.w, c.x - view.w * 0.5))
+        local camY = math.max(0, math.min(self.worldH_ - view.h, c.y - view.h * 0.5))
         self.worldRoot_:SetStyle({ left = -camX, top = -camY })
     end
     local half = GameSceneView.PLAYER_SIZE * 0.5
@@ -634,11 +689,40 @@ function GameSceneView:GetCameraOffset(safeRect)
     if not c then
         return 0, 0
     end
-    local vw = safeRect and safeRect.w or self.worldW_
-    local vh = safeRect and safeRect.h or self.worldH_
+    local view = safeRect and HudLayout.ResolveRect(safeRect, HudLayout.SCENE_VIEW) or nil
+    local vw = view and view.w or self.worldW_
+    local vh = view and view.h or self.worldH_
     local camX = math.max(0, math.min(self.worldW_ - vw, c.x - vw * 0.5))
     local camY = math.max(0, math.min(self.worldH_ - vh, c.y - vh * 0.5))
     return camX, camY
+end
+
+--- 安全画面坐标转换为右上游戏框内的局部坐标。
+---@param safeX number
+---@param safeY number
+---@param safeRect table|nil
+---@return number, number
+function GameSceneView:ToViewportLocal(safeX, safeY, safeRect)
+    -- nil 是既有测试/工具 API 的“已是局部坐标”约定。
+    if not safeRect then
+        return safeX, safeY
+    end
+    local view = HudLayout.ResolveRect(safeRect, HudLayout.SCENE_VIEW)
+    return safeX - view.x, safeY - view.y
+end
+
+--- 判断安全画面坐标是否落在右上游戏可视框内。
+---@param safeX number
+---@param safeY number
+---@param safeRect table|nil
+---@return boolean
+function GameSceneView:IsInsideViewport(safeX, safeY, safeRect)
+    if not safeRect then
+        return true
+    end
+    local view = HudLayout.ResolveRect(safeRect, HudLayout.SCENE_VIEW)
+    return safeX >= view.x and safeX <= view.x + view.w
+        and safeY >= view.y and safeY <= view.y + view.h
 end
 
 --- 当前世界尺寸（动态，随场景）
@@ -667,7 +751,11 @@ function GameSceneView:ScreenHitTest(safeX, safeY, safeRect)
     if not self.testProbeVisible_ then
         return false
     end
+    if not self:IsInsideViewport(safeX, safeY, safeRect) then
+        return false
+    end
     local camX, camY = self:GetCameraOffset(safeRect)
+    safeX, safeY = self:ToViewportLocal(safeX, safeY, safeRect)
     local wx, wy, radius = self:GetProbeWorld()
     local dx = safeX - (wx - camX)
     local dy = safeY - (wy - camY)
@@ -787,7 +875,11 @@ function GameSceneView:HitTestStoryItem(safeX, safeY, safeRect)
     if not (self.controller_ and self.currentScene_) then
         return nil
     end
+    if not self:IsInsideViewport(safeX, safeY, safeRect) then
+        return nil
+    end
     local camX, camY = self:GetCameraOffset(safeRect)
+    safeX, safeY = self:ToViewportLocal(safeX, safeY, safeRect)
     local half = GameSceneView.STORY_ITEM_SIZE * 0.5 * 1.5
     for _, it in ipairs(self.storyItems_) do
         if it.visible and it.investigable then
@@ -853,7 +945,11 @@ function GameSceneView:HitTestExit(safeX, safeY, safeRect)
     if not (self.controller_ and self.currentScene_) then
         return nil
     end
+    if not self:IsInsideViewport(safeX, safeY, safeRect) then
+        return nil
+    end
     local camX, camY = self:GetCameraOffset(safeRect)
+    safeX, safeY = self:ToViewportLocal(safeX, safeY, safeRect)
     for _, ex in ipairs(self.exits_) do
         local hw = GameSceneView.EXIT_W * 0.5 * 1.4
         local hh = GameSceneView.EXIT_H * 0.5 * 1.2
@@ -875,7 +971,11 @@ function GameSceneView:HitTestNpc(safeX, safeY, safeRect)
     if not (self.controller_ and self.currentScene_) then
         return nil
     end
+    if not self:IsInsideViewport(safeX, safeY, safeRect) then
+        return nil
+    end
     local camX, camY = self:GetCameraOffset(safeRect)
+    safeX, safeY = self:ToViewportLocal(safeX, safeY, safeRect)
     local half = GameSceneView.NPC_SIZE * 0.5 * 1.5
     for _, npc in ipairs(self.npcs_) do
         local dx = safeX - (npc.x - camX)
@@ -906,7 +1006,11 @@ function GameSceneView:HitTestYinYangBlock(safeX, safeY, safeRect)
     if not self.controller_ then
         return nil
     end
+    if not self:IsInsideViewport(safeX, safeY, safeRect) then
+        return nil
+    end
     local camX, camY = self:GetCameraOffset(safeRect)
+    safeX, safeY = self:ToViewportLocal(safeX, safeY, safeRect)
     local half = GameSceneView.YY_BLOCK_SIZE * 0.5 * 1.5
     for _, block in ipairs(self.yinYangBlocks_) do
         local dx = safeX - (block.data.x - camX)

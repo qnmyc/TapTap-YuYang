@@ -3,7 +3,7 @@
 -- 内容修改请回到规范化剧情 TXT（story/ 目录）后重新运行转换工具。
 -- 来源: docs/对话(1).txt
 -- 章节: ch01
--- 生成时间: 2026-09-06 22:25:13
+-- 生成时间: 2026-09-08 08:13:32
 -- ============================================================================
 
 local M = {}
@@ -2212,7 +2212,7 @@ M.nodes["ch01_after_questions"] = {
 M.nodes["ch01_after_questions_01"] = {
     cmds = {
             {
-                text = "车棚里重新安静下来。头顶的铁皮被风吹得哐当作响，月光从破洞里漏进来，照在那架断成两截的梯子上。走出车棚的那一刻，手机忽然震了一下。一条新消息。没有号码显示。「问完了吗？」",
+                text = "车棚里重新安静下来。头顶的铁皮被风吹得哐当作响，月光从破洞里漏进来，照在那架断成两截的梯子上。走出车棚的那一刻，手机忽然震了一下。一条新消息，没有号码显示。",
                 type = "narration",
             },
             {
@@ -2226,10 +2226,8 @@ M.nodes["ch01_after_questions_01"] = {
 M.nodes["ch01_after_questions_02"] = {
     cmds = {
             {
-                anonymous = true,
-                requireConfirm = true,
-                text = "问完了吗？",
-                type = "show_phone",
+                text = "屏幕上只有四个字：「问完了吗？」",
+                type = "narration",
             },
             {
                 node = "ch01_after_questions_03",
@@ -2285,7 +2283,7 @@ M.nodes["ch01_safehouse_unlock"] = {
     cmds = {
             {
                 mode = "modal",
-                text = "【安全屋解锁】这里是你的安全屋——出租屋。在此处可以：打坐恢复（灵力完全恢复）、使用道具恢复灵力、存档、审讯收服的鬼物残片。安全屋内的操作不会触发敌袭。",
+                text = "【安全屋解锁】这里是你的安全屋——出租屋。在此处可以：打坐恢复（灵力完全恢复）、使用道具恢复灵力、存档、直接休息。安全屋内的操作不会触发敌袭。",
                 type = "system_message",
             },
             {
@@ -2442,11 +2440,8 @@ M.nodes["ch01_after_safe_02"] = {
 M.nodes["ch01_zhang_msg"] = {
     cmds = {
             {
-                anonymous = false,
-                requireConfirm = true,
-                sender = "张风霆",
-                text = "在吗，我想找时间跟你聊聊。",
-                type = "show_phone",
+                text = "手机忽然又震了一下。这次屏幕显示联系人「张风霆」发来的消息：「在吗，我想找时间跟你聊聊。」",
+                type = "narration",
             },
             {
                 node = "ch01_zhang_msg_02",

@@ -60,9 +60,10 @@ local COLORS = {
     gold = { 205, 165, 88, 255 },
 }
 
-local BOOK_W, BOOK_H = 1220, 690
-local PAGE_W = 584
-local BODY_H, LIST_H = 470, 412
+-- 保留四周游戏画面：线索簿是覆盖弹窗，不再接近整屏尺寸。
+local BOOK_W, BOOK_H = 1040, 600
+local PAGE_W = 496
+local BODY_H, LIST_H = 390, 332
 local CELL_H, CELL_GAP = 62, 7
 local DOUBLE_TAP_FRAMES = 22
 
@@ -138,7 +139,7 @@ end
 function ReasoningNotebookView:BuildHeader()
     self.countLabel_ = UI.Label { text="", fontSize=13, fontColor={220,205,176,255}, pointerEvents="none" }
     return UI.Panel {
-        width="100%", height=42, flexShrink=0, flexDirection="row", alignItems="center", gap=12,
+        width="100%", height=46, flexShrink=0, flexDirection="row", alignItems="center", gap=12,
         pointerEvents="box-none", children={
             UI.Label { text="因果簿 · 线索推理", fontSize=24, fontWeight="bold", fontColor={248,231,190,255}, pointerEvents="none" },
             UI.Label { text="左页为证据 · 右页为溯魂", fontSize=13, fontColor={190,169,139,255}, pointerEvents="none" },
@@ -236,10 +237,10 @@ function ReasoningNotebookView:BuildFooter()
     self.feedback_ = UI.Label { text="", fontSize=11, maxLines=1,
         fontColor={210,220,205,255}, pointerEvents="none" }
 
-    return UI.Panel { width="100%", height=76, flexShrink=0, flexDirection="row", alignItems="center", gap=12,
+    return UI.Panel { width="100%", height=76, flexShrink=0, flexDirection="row", alignItems="center", gap=8,
         paddingHorizontal=10, paddingVertical=7, backgroundColor=COLORS.spine, borderRadius=8,
         borderWidth=1, borderColor={126,83,61,255}, pointerEvents="box-none", children={
-            UI.Panel { width=260, flexShrink=0, gap=3, flexDirection="column", pointerEvents="none", children={
+            UI.Panel { width=270, flexShrink=0, gap=3, flexDirection="column", pointerEvents="none", children={
                 self.caseTitle_, self.caseSubtitle_,
                 UI.Panel { width="100%", height=5, backgroundColor={38,27,25,255}, borderRadius=3,
                     pointerEvents="none", children={self.progressFill_} },
@@ -250,9 +251,9 @@ function ReasoningNotebookView:BuildFooter()
                     fontColor={171,153,129,255}, pointerEvents="none" },
             } },
             self.progressText_,
-            UI.Button { id="reasoningClear", text="清空", width=76, height=36, fontSize=13,
+            UI.Button { id="reasoningClear", text="清空", width=68, height=36, fontSize=13,
                 onClick=function() self.model_:ClearSelection(); self.lastFeedback_="已清空端点"; self.feedbackOk_=true; self:RefreshAll() end },
-            UI.Button { id="reasoningSubmit", text="关联线索", variant="primary", width=150, height=40, fontSize=15,
+            UI.Button { id="reasoningSubmit", text="关联线索", variant="primary", width=132, height=40, fontSize=15,
                 onClick=function() self:Submit() end },
         } }
 end
@@ -265,7 +266,8 @@ function ReasoningNotebookView:BuildDetailLayer()
         fontColor=COLORS.ink, pointerEvents="none" }
     self.detailPageSource_ = UI.Label { text="", fontSize=13, maxLines=1,
         fontColor=COLORS.inkSoft, pointerEvents="none" }
-    self.detailPageText_ = UI.Label { text="", fontSize=16, maxLines=10, lineHeight=1.45,
+    self.detailPageText_ = UI.Label { text="", width="100%", fontSize=16, maxLines=10, lineHeight=1.45,
+        whiteSpace="normal", wordBreak="break-word",
         fontColor=COLORS.ink, pointerEvents="none" }
     return UI.Panel { id="reasoningDetailLayer", position="absolute", left=0, top=0, right=0, bottom=0,
         backgroundColor={0,0,0,180}, justifyContent="center", alignItems="center", visible=false,

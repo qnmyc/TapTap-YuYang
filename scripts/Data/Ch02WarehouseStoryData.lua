@@ -323,11 +323,10 @@ M.nodes["ch02_wh_battle_stub"] = {
     cmds = {
             {
                 battle_id = "ch02_wall_climber",
-                result = "win",
-                type = "battle_stub",
+                type = "battle",
             },
             {
-                node = "ch02_wh_battle_reasoning",
+                node = "ch02_wh_battle_win_item",
                 type = "goto",
             },
         },

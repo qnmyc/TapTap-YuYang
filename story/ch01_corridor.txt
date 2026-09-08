@@ -45,7 +45,7 @@ notes: 【自由探索——楼道】（点击调查）。待命节点 ch01_corr
 
 # ---- 楼道待命节点（EXPLORATION 内嵌对话） ----
 # 主线（异象/游魂/黄符/周大伟…）在 STORY 全屏播放：EXPLORATION 内嵌对话
-# 不支持 modal/phone 覆盖层，含教程/短信的线性段必须走 STORY。
+# 不支持 modal 覆盖层；短信为普通剧情旁白，含教程的线性段必须走 STORY。
 
 --- node
 id: ch01_corr_idle
@@ -1462,7 +1462,7 @@ id: ch01_after_questions
 type: command
 command: enter_state
 params: state=STORY, node=ch01_after_questions_01, terminal=true
-notes: 收束段含匿名短信（phone 覆盖层）→ STORY 全屏播放。
+notes: 收束段含匿名短信剧情旁白 → STORY 全屏播放。
 --- end
 
 --- node
@@ -1470,16 +1470,17 @@ id: ch01_after_questions_01
 type: narration
 source_index: 118
 text: |
-  车棚里重新安静下来。头顶的铁皮被风吹得哐当作响，月光从破洞里漏进来，照在那架断成两截的梯子上。走出车棚的那一刻，手机忽然震了一下。一条新消息。没有号码显示。「问完了吗？」
+  车棚里重新安静下来。头顶的铁皮被风吹得哐当作响，月光从破洞里漏进来，照在那架断成两截的梯子上。走出车棚的那一刻，手机忽然震了一下。一条新消息，没有号码显示。
 next: ch01_after_questions_02
 --- end
 
 --- node
 id: ch01_after_questions_02
-type: command
-command: phone
-params: text=问完了吗？, anonymous=true
+type: narration
 source_index: 118
+notes: 手机仅作为剧情描写，不使用独立手机系统或覆盖层。
+text: |
+  屏幕上只有四个字：「问完了吗？」
 next: ch01_after_questions_03
 --- end
 
@@ -1516,9 +1517,9 @@ next: ch01_safehouse_unlock
 id: ch01_safehouse_unlock
 type: tutorial
 source_index: 121
-notes: 安全屋解锁说明（模态）。四个行动走下一步选择；打坐/存档的实际效果由 FormalStoryCommands + checkpoint 占位。
+notes: 安全屋解锁说明（模态）。四个行动走下一步选择；打坐、背包、存档与休息由 FormalStoryCommands 执行。
 text: |
-  【安全屋解锁】这里是你的安全屋——出租屋。在此处可以：打坐恢复（灵力完全恢复）、使用道具恢复灵力、存档、审讯收服的鬼物残片。安全屋内的操作不会触发敌袭。
+  【安全屋解锁】这里是你的安全屋——出租屋。在此处可以：打坐恢复（灵力完全恢复）、使用道具恢复灵力、存档、直接休息。安全屋内的操作不会触发敌袭。
 next: ch01_safehouse_choice
 --- end
 
@@ -1610,10 +1611,11 @@ next: ch01_zhang_msg
 
 --- node
 id: ch01_zhang_msg
-type: command
-command: phone
-params: text=在吗，我想找时间跟你聊聊。, sender=张风霆, anonymous=false
+type: narration
 source_index: 126
+notes: 手机仅作为剧情描写，不使用独立手机系统或覆盖层。
+text: |
+  手机忽然又震了一下。这次屏幕显示联系人「张风霆」发来的消息：「在吗，我想找时间跟你聊聊。」
 next: ch01_zhang_msg_02
 --- end
 
@@ -1621,7 +1623,7 @@ next: ch01_zhang_msg_02
 id: ch01_zhang_msg_02
 type: narration
 source_index: 127
-notes: 张风霆背景介绍（长旁白）。通讯录具名发件人，正式手机模块接入后建联系人登记（问题清单 #13）。
+notes: 张风霆背景介绍（长旁白）。
 text: |
   赵叶盯着这条消息看了很久，然后吸了一口气，直接关了手机，把它塞进沙发垫子底下。张风霆。行疆旅社第三队的前任队长。他退队之前，队长的位置就是张风霆的。这人话多，爱笑，做起事来却比谁都狠。赵叶亲眼见过他一边笑一边把厉鬼的脑袋砍下来，连眼睛都没眨一下。
 next: ch01_act1_end_01

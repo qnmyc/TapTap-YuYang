@@ -23,7 +23,7 @@
 --   condition                        按 Flag 条件跳转（不执行任意 Lua）
 --   goto / call / return             跳转 / 子节点调用 / 子节点返回
 --   system_message                   toast / modal / banner
---   show_phone / show_document       占位手机消息 / 单页文档
+--   show_document                    单页文档
 --   checkpoint                       调用现有存档系统创建检查点
 --   enter_state                      暂停剧情并进入指定状态
 --   end                              结束（必须显式指定去向：source / state / node）
@@ -36,7 +36,6 @@
 --   { type = "line" }                        等待玩家推进的台词（GetCurrentLine）
 --   { type = "choices" }                     等待玩家选择（GetChoices）
 --   { type = "system_message", mode, text }  modal 需要确认；toast/banner 走 transients
---   { type = "phone", data }                 等待手机消息确认
 --   { type = "document", data }              等待文档关闭
 --   { type = "enterState", state }           请求切换状态（剧情暂停于该状态）
 --   { type = "finished", mode, state?, node? } 剧情结束（去向由数据显式指定）
@@ -77,7 +76,6 @@ local RESERVED_COMMANDS = {
 local WAIT_UI = {
     line = "dialogue",
     choices = "choice",
-    phone = "phone",
     document = "document",
     modal = "system_modal",
 }
@@ -115,7 +113,7 @@ function StoryRunner:Reset()
     self.frames_ = {}
     ---@type string|nil 剧情开始前的来源状态（end source 返回用，不写死）
     self.sourceState_ = nil
-    ---@type string|nil 等待中的输入类型 line/choices/phone/document/modal
+    ---@type string|nil 等待中的输入类型 line/choices/document/modal
     self.waitingFor_ = nil
     ---@type table|nil
     self.currentLine_ = nil
@@ -618,7 +616,7 @@ function StoryRunner:GetCallStackDepth()
     return #self.frames_
 end
 
----@return string|nil line/choices/phone/document/modal
+---@return string|nil line/choices/document/modal
 function StoryRunner:GetWaitingFor()
     return self.waitingFor_
 end
@@ -757,10 +755,6 @@ function StoryRunner:ExecCommand(cmd)
         return self:ExecReturn()
     elseif t == "system_message" then
         return self:ExecSystemMessage(cmd)
-    elseif t == "show_phone" then
-        self.cmdIndex_ = self.cmdIndex_ - 1
-        self.waitingFor_ = "phone"
-        return { type = "phone", data = cmd }
     elseif t == "show_document" then
         self.cmdIndex_ = self.cmdIndex_ - 1
         self.waitingFor_ = "document"
@@ -1005,7 +999,7 @@ function StoryRunner:ExecEnterState(cmd)
     self.paused_ = true
     self.waitingFor_ = nil
     print("[StoryRunner] enter_state → " .. tostring(cmd.state) .. "（剧情暂停，外层恢复点已记录）")
-    return { type = "enterState", state = cmd.state }
+    return { type = "enterState", state = cmd.state, params = cmd.params }
 end
 
 --- return_to_host：旧格式 startInvestigation 的编译产物（不在新数据中使用）。
@@ -1066,7 +1060,7 @@ function StoryRunner:Advance()
         return self.lastEvent_
     end
     if self.paused_ or self.waitingFor_ ~= "line" then
-        -- 打开选项/手机/文档/模态框时，普通继续输入暂停
+        -- 打开选项/文档/模态框时，普通继续输入暂停
         return self.lastEvent_ or { type = "line" }
     end
     self.waitingFor_ = nil
@@ -1140,14 +1134,14 @@ function StoryRunner:SelectChoice(displayIndex)
     return self.lastEvent_
 end
 
---- 关闭/确认覆盖层（手机消息、文档、系统模态框）后继续剧情。
+--- 关闭/确认覆盖层（文档、系统模态框）后继续剧情。
 ---@return table|nil event
 function StoryRunner:ConfirmOverlay()
     if self.paused_ then
         return self.lastEvent_ or { type = "line" }
     end
     local w = self.waitingFor_
-    if w ~= "phone" and w ~= "document" and w ~= "modal" then
+    if w ~= "document" and w ~= "modal" then
         return self.lastEvent_ or { type = "line" }
     end
     self.waitingFor_ = nil

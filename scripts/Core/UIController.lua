@@ -7,6 +7,7 @@
 
 local UI = require("urhox-libs/UI")
 local Display = require("Core/Display")
+local HudLayout = require("UI/HudLayout")
 
 -- 阴阳眼滤色（临时占位表现）：淡蓝紫半透明，正式美术接入时替换
 local YINYANG_TINT_COLOR = { 120, 100, 230, 60 }
@@ -33,6 +34,9 @@ function UIController:Init()
         -- 主题 default-dark 声明 Fonts/NotoSansSC-*.ttf，字体已随项目 assets/Fonts 提供
         scale = UI.Scale.DEFAULT,
     })
+    -- 全局开启文本适配：所有 Label / Button 在明确容器内超出时
+    -- 自动缩小字号（库内下限 8pt），避免中文文案溢出按钮。
+    UI.defaultAutoFitText = true
 
     self.safeRect_ = Display.GetSafeRect()
     local r = self.safeRect_
@@ -55,6 +59,12 @@ function UIController:Init()
         height = r.h,
         overflow = "hidden",
         pointerEvents = "box-none",
+        -- 手势从任意子层冒泡到安全画面；局内处理器由 IN_GAME 生命周期注册。
+        onDoubleTap = function(event)
+            if self.safeDoubleTapHandler_ then
+                self.safeDoubleTapHandler_(event)
+            end
+        end,
     }
     self.root_:AddChild(self.safePanel_)
 
@@ -76,10 +86,14 @@ function UIController:Init()
     self.sceneContainer_ = layerContainer("sceneContainer")
     -- 阴阳眼滤色层：位于 scene 层之上、gameplay 层（对话盒等玩法 UI）之下，
     -- 铺满 16:9 安全画面（不覆盖黑边），pointerEvents=none 不拦截输入。
+    local sceneStyle = HudLayout.RectStyle(HudLayout.SCENE_VIEW)
     self.yinyangTint_ = UI.Panel {
         id = "yinyangTint",
         position = "absolute",
-        left = 0, top = 0, right = 0, bottom = 0,
+        left = sceneStyle.left,
+        top = sceneStyle.top,
+        width = sceneStyle.width,
+        height = sceneStyle.height,
         backgroundColor = YINYANG_TINT_COLOR,
         pointerEvents = "none",
         visible = false,
@@ -111,6 +125,12 @@ function UIController:Init()
     UI.SetRoot(self.root_)
 
     print("[UIController] 16:9 安全画面: x=" .. r.x .. " y=" .. r.y .. " w=" .. r.w .. " h=" .. r.h)
+end
+
+--- 设置安全画面的双击处理器。IN_GAME 进入时注册、退出时清除，避免主菜单响应。
+---@param handler function|nil
+function UIController:SetSafeDoubleTapHandler(handler)
+    self.safeDoubleTapHandler_ = handler
 end
 
 --- 每帧调用：屏幕尺寸变化时重新计算安全画面

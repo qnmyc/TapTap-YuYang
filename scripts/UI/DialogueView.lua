@@ -12,14 +12,28 @@
 
 local UI = require("urhox-libs/UI")
 local InputDebug = require("Core/InputDebug")
+---@type any
 local CenterSnapSelector = require("UI/CenterSnapSelector")
+local HudLayout = require("UI/HudLayout")
 
+local HUD_DIR = "image/Assets/HUD/"
+local DIALOGUE_FRAME = {
+    narration = HUD_DIR .. "HUD_0008_旁白.png",
+    other = HUD_DIR .. "HUD_0009_头像2对话.png",
+    zhaoYe = HUD_DIR .. "HUD_0011_头像1对话框.png",
+}
+
+---@class DialogueView
+---@field choiceModal_ boolean
+---@field onClick fun()|nil
+---@field onChoice fun(index:integer)|nil
+---@field selector_ any
 local DialogueView = {}
 DialogueView.__index = DialogueView
----@class DialogueView
 
 -- 逐字速度（字/秒）
 DialogueView.TYPEWRITER_CPS = 30
+DialogueView.PAGE_CHAR_LIMIT = 62
 
 --- 按 UTF-8 拆成字符表（中文安全）。utf8.codes 返回的是码点数字，
 --- 必须 utf8.char 还原成字符串；直接 concat 码点会把台词拼成「229,174,…」数字串。
@@ -34,6 +48,45 @@ function DialogueView.SplitUtf8Chars(text)
         chars[#chars + 1] = utf8.char(code)
     end
     return chars
+end
+
+-- 按对话框容量分页：优先在句号/问号/感叹号后断开，其次在逗号/分号后断开，
+-- 只有单句本身超长时才按字符数硬分。不改写剧情数据，四章与后续新增文本统一生效。
+---@param text string
+---@param limit integer|nil
+---@return string[]
+function DialogueView.SplitTextPages(text, limit)
+    local chars = DialogueView.SplitUtf8Chars(text or "")
+    limit = math.max(20, limit or DialogueView.PAGE_CHAR_LIMIT)
+    if #chars <= limit then
+        return { text or "" }
+    end
+    local strong = { ["。"] = true, ["！"] = true, ["？"] = true, ["…"] = true, ["\n"] = true }
+    local weak = { ["，"] = true, ["；"] = true, ["："] = true, ["、"] = true }
+    local pages = {}
+    local first = 1
+    while first <= #chars do
+        local last = math.min(#chars, first + limit - 1)
+        if last < #chars then
+            local earliest = first + math.floor(limit * 0.52)
+            local chosen = nil
+            for i = last, earliest, -1 do
+                if strong[chars[i]] then chosen = i break end
+            end
+            if not chosen then
+                for i = last, earliest, -1 do
+                    if weak[chars[i]] then chosen = i break end
+                end
+            end
+            last = chosen or last
+        end
+        pages[#pages + 1] = table.concat(chars, "", first, last)
+        first = last + 1
+        while first <= #chars and (chars[first] == " " or chars[first] == "\n" or chars[first] == "\t") do
+            first = first + 1
+        end
+    end
+    return pages
 end
 
 --- 是否处于无头/自动化测试环境（逐字瞬时完成，保证既有测试链路不变）。
@@ -81,11 +134,11 @@ function DialogueView.New(opts)
     self.choiceModal_ = (opts.choiceModal ~= false)
     ---@type Widget|nil
     self.root_ = nil
-    ---@type Widget|nil
+    ---@type Label|nil
     self.speakerLabel_ = nil
-    ---@type Widget|nil
+    ---@type Label|nil
     self.textLabel_ = nil
-    ---@type Widget|nil
+    ---@type Label|nil
     self.hintLabel_ = nil
     ---@type CenterSnapSelector|nil 剧情分支选择器（中轴滑动，与探索候选共用组件）
     self.selector_ = nil
@@ -104,6 +157,10 @@ function DialogueView.New(opts)
     self.typeAcc_ = 0.0
     ---@type boolean 是否正在逐字显示
     self.typing_ = false
+    ---@type string[]
+    self.pages_ = {}
+    self.pageIndex_ = 1
+    self.currentLineType_ = "narration"
     return self
 end
 
@@ -112,13 +169,13 @@ end
 ---@return Widget 对话盒（宿主状态把它挂进自己的层）
 function DialogueView:Build(opts)
     opts = opts or {}
-    local bottom = opts.bottom or 16
-    local height = opts.height or 150
+    local boxStyle = HudLayout.RectStyle(HudLayout.DIALOGUE)
 
     self.speakerLabel_ = UI.Label {
         id = "dialogueSpeaker",
         text = "",
-        fontSize = 16,
+        fontSize = 13,
+        minFontSize = 10,
         fontWeight = "bold",
         fontColor = { 255, 220, 120, 255 },
         pointerEvents = "none",
@@ -126,7 +183,10 @@ function DialogueView:Build(opts)
     self.textLabel_ = UI.Label {
         id = "dialogueText",
         text = "",
-        fontSize = 17,
+        fontSize = 14,
+        minFontSize = 10,
+        lineHeight = 1.22,
+        maxLines = 3,
         fontColor = { 235, 238, 245, 255 },
         whiteSpace = "normal",
         wordBreak = "break-word",
@@ -138,7 +198,8 @@ function DialogueView:Build(opts)
     self.hintLabel_ = UI.Label {
         id = "dialogueHint",
         text = "",
-        fontSize = 12,
+        fontSize = 9,
+        minFontSize = 8,
         fontColor = { 150, 155, 170, 255 },
         textAlign = "right",
         pointerEvents = "none",
@@ -146,14 +207,17 @@ function DialogueView:Build(opts)
     self.root_ = UI.Panel {
         id = "dialogueBox",
         position = "absolute",
-        left = 16,
-        right = 16,
-        bottom = bottom,
-        height = height,
-        padding = 16,
+        left = boxStyle.left,
+        top = boxStyle.top,
+        width = boxStyle.width,
+        height = boxStyle.height,
+        padding = 12,
         flexDirection = "column",
-        backgroundColor = { 20, 22, 30, 235 },
-        borderRadius = 10,
+        backgroundColor = { 20, 22, 30, 0 },
+        backgroundImage = DIALOGUE_FRAME.narration,
+        backgroundFit = "fill",
+        overflow = "hidden",
+        borderRadius = 0,
         pointerEvents = "auto",
         onClick = function()
             if self.onClick then
@@ -229,6 +293,15 @@ function DialogueView:ShowLine(line)
     local lineType = line.type or "narration"
     local style = LINE_STYLES[lineType] or LINE_STYLES.narration
 
+    -- 美术分配规则：赵叶=头像1对话；其他角色=头像2对话；旁白=旁白。
+    local frame = DIALOGUE_FRAME.other
+    if lineType == "narration" or lineType == "system" then
+        frame = DIALOGUE_FRAME.narration
+    elseif line.speaker == "赵叶" then
+        frame = DIALOGUE_FRAME.zhaoYe
+    end
+    self.root_:SetStyle({ backgroundImage = frame, backgroundFit = "fill" })
+
     -- 说话人：旁白显示「旁白」标签（不是角色名），系统显示「系统提示」
     local speaker
     if lineType == "narration" then
@@ -244,26 +317,36 @@ function DialogueView:ShowLine(line)
     self.speakerLabel_:SetVisible(true)
     self.textLabel_:SetStyle({ fontColor = style.textColor })
 
-    -- 逐字显示：按 UTF-8 拆成字符（中文安全，码点必须转回字符串）
     local fullText = line.text or ""
-    self.chars_ = DialogueView.SplitUtf8Chars(fullText)
+    self.currentLineType_ = lineType
+    self.pages_ = HEADLESS and { fullText }
+        or DialogueView.SplitTextPages(fullText, DialogueView.PAGE_CHAR_LIMIT)
+    self.pageIndex_ = 1
+    self:StartCurrentPage()
+
+    self:SetVisible(true)
+    if self.selector_ then
+        self.selector_:Hide()
+    end
+end
+
+--- 开始显示当前分页。
+function DialogueView:StartCurrentPage()
+    local pageText = self.pages_[self.pageIndex_] or ""
+    self.chars_ = DialogueView.SplitUtf8Chars(pageText)
+    local pagePrefix = #self.pages_ > 1
+        and string.format("%d/%d ", self.pageIndex_, #self.pages_) or ""
     if HEADLESS or #self.chars_ == 0 then
-        -- headless：瞬时完成，测试链路零改动
         self.typing_ = false
         self.shownCount_ = #self.chars_
-        self.textLabel_:SetText(fullText)
-        self.hintLabel_:SetText("[" .. lineType .. "] 点击继续 ▼")
+        self.textLabel_:SetText(pageText)
+        self.hintLabel_:SetText(pagePrefix .. "点击继续 ▼")
     else
         self.typing_ = true
         self.shownCount_ = 0
         self.typeAcc_ = 0.0
         self.textLabel_:SetText("")
-        self.hintLabel_:SetText("[" .. lineType .. "] …")
-    end
-
-    self:SetVisible(true)
-    if self.selector_ then
-        self.selector_:Hide()
+        self.hintLabel_:SetText(pagePrefix .. "…")
     end
 end
 
@@ -281,7 +364,9 @@ function DialogueView:Update(dt)
         self.textLabel_:SetText(table.concat(self.chars_, "", 1, self.shownCount_))
         if self.shownCount_ >= #self.chars_ then
             self.typing_ = false
-            self.hintLabel_:SetText("点击继续 ▼")
+            local prefix = #self.pages_ > 1
+                and string.format("%d/%d ", self.pageIndex_, #self.pages_) or ""
+            self.hintLabel_:SetText(prefix .. "点击继续 ▼")
         end
     end
 end
@@ -300,7 +385,20 @@ function DialogueView:CompleteText()
     self.typing_ = false
     self.shownCount_ = #self.chars_
     self.textLabel_:SetText(table.concat(self.chars_, "", 1, self.shownCount_))
-    self.hintLabel_:SetText("点击继续 ▼")
+    local prefix = #self.pages_ > 1
+        and string.format("%d/%d ", self.pageIndex_, #self.pages_) or ""
+    self.hintLabel_:SetText(prefix .. "点击继续 ▼")
+end
+
+--- 当前句子还有下一页时，在对话框内继续显示，不推进 StoryRunner。
+---@return boolean
+function DialogueView:AdvancePage()
+    if self.typing_ or self.pageIndex_ >= #self.pages_ then
+        return false
+    end
+    self.pageIndex_ = self.pageIndex_ + 1
+    self:StartCurrentPage()
+    return true
 end
 
 -- ---------------------------------------------------------------------------
