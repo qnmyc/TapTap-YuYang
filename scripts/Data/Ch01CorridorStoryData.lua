@@ -35,6 +35,15 @@ M.nodes["ch01_corr_enter_scene"] = {
                 type = "set_scene",
             },
             {
+                text = "头顶的白炽灯管忽明忽暗，发出细微的电流声。",
+                type = "narration",
+            },
+            {
+                speaker = "赵叶",
+                text = "老房子通电时好时坏，经常这样。房东很早就说了要换线路，到现在也没换。",
+                type = "thought",
+            },
+            {
                 node = "ch01_corr_enter_end",
                 type = "goto",
             },
@@ -116,50 +125,10 @@ M.nodes["ch01_shed_approach_direct"] = {
     id = "ch01_shed_approach_direct",
 }
 
-M.nodes["ch01_corr_light_first"] = {
-    cmds = {
-            {
-                text = "灯光闪烁：头顶的白炽灯管忽明忽暗，发出细微的电流声。",
-                type = "narration",
-            },
-            {
-                node = "ch01_corr_light_02",
-                type = "goto",
-            },
-        },
-    id = "ch01_corr_light_first",
-}
-
-M.nodes["ch01_corr_light_02"] = {
-    cmds = {
-            {
-                speaker = "赵叶",
-                text = "老房子通电时好时坏，经常这样。房东很早就说了要换线路，到现在也没换。",
-                type = "thought",
-            },
-            {
-                node = "ch01_corr_light_repeat",
-                type = "goto",
-            },
-        },
-    id = "ch01_corr_light_02",
-}
-
-M.nodes["ch01_corr_light_repeat"] = {
-    cmds = {
-            {
-                mode = "state",
-                state = "EXPLORATION",
-                type = "end",
-            },
-        },
-    id = "ch01_corr_light_repeat",
-}
-
 M.nodes["ch01_corr_door_first"] = {
     cmds = {
             {
-                text = "隔壁大爷家门口：门上倒贴着一个「福」字。红纸已经褪色发白，边缘卷曲。",
+                text = "门上倒贴着一个“福”字。红纸已经褪色发白，边缘卷曲。",
                 type = "narration",
             },
             {
@@ -174,7 +143,7 @@ M.nodes["ch01_corr_door_02"] = {
     cmds = {
             {
                 speaker = "赵叶",
-                text = "上个月也这样贴过。大爷在的时候还挺热闹，他孙子经常在旁边玩。就是人神神叨叨的，整天讲些所谓的「鬼故事」。讲的时候还老往我家门的方向看。",
+                text = "上个月也这样贴过。大爷在的时候还挺热闹，他孙子经常在旁边玩。就是人神神叨叨的，整天讲些所谓的“鬼故事”。讲的时候还老往我家门的方向看。",
                 type = "thought",
             },
             {

@@ -15,16 +15,45 @@ M.ENTRY_NODE = "ch01_room_idle"
 M.nodes = {}
 
 M.nodes["ch01_room_idle"] = {
+    id = "ch01_room_idle",
+    cmds = {
+        { type = "condition", flag = "ch01_room_choice_done", op = "is_true", then_goto = "ch01_room_quiet" },
+        { type = "goto", node = "ch01_room_choice" },
+    },
+}
+
+M.nodes["ch01_room_choose_leave"] = {
+    id = "ch01_room_choose_leave",
+    cmds = {
+        { type = "set_flag", key = "ch01_room_choice_done", value = true },
+        { type = "goto", node = "ch01_corr_enter" },
+    },
+}
+
+M.nodes["ch01_room_choose_stay"] = {
+    id = "ch01_room_choose_stay",
+    cmds = {
+        { type = "set_flag", key = "ch01_room_choice_done", value = true },
+        { type = "goto", node = "ch01_room_stay" },
+    },
+}
+
+M.nodes["ch01_room_quiet"] = {
+    id = "ch01_room_quiet",
+    cmds = { { type = "end", mode = "state", state = "EXPLORATION" } },
+}
+
+M.nodes["ch01_room_choice"] = {
     cmds = {
             {
                 options = {
                         {
-                            ["goto"] = "ch01_corr_enter",
+                            ["goto"] = "ch01_room_choose_leave",
                             id = "opt_leave_room",
                             text = "推门下楼看看",
                         },
                         {
-                            ["goto"] = "ch01_room_stay",
+                            ["goto"] = "ch01_room_choose_stay",
                             id = "opt_stay_room",
                             text = "先留在屋里",
                         },
@@ -32,7 +61,7 @@ M.nodes["ch01_room_idle"] = {
                 type = "choice",
             },
         },
-    id = "ch01_room_idle",
+    id = "ch01_room_choice",
 }
 
 M.nodes["ch01_room_stay"] = {

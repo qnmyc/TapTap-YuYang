@@ -2,7 +2,7 @@
 -- IN_GAME 状态：「游戏是否在进行」的上位容器
 -- 职责（本阶段原型）：
 --   1. 常驻内容（与 STORY / EXPLORATION 等玩法子状态共存）：
---      - 正式/测试场景 + 临时白块角色（GameSceneView + PlayerController）
+--      - 正式/测试场景 + 赵叶方向立绘（GameSceneView + PlayerController）
 --      - 完整 HUD（状态条 + 左下双模式视觉；双击右侧热区打开菜单）
 --   2. 每帧驱动场景视图（跟随相机 + 角色位置投影）与 HP/SP 状态条刷新。
 -- 归属边界：BottomModeView 由本状态常驻显示，但仅 EXPLORATION 激活输入并控制角色。
@@ -73,12 +73,14 @@ function InGameState:EnterInGame()
     -- PAUSE/SAVE_LOAD 等覆盖状态在栈顶时不捕获，保证菜单按钮本身可点击。
     self.app:GetUI():SetSafeDoubleTapHandler(function()
         local top = self.app:GetStates():GetActiveState()
-        if top and not top.isOverlay and top.stateId ~= "IN_GAME" then
+        local cgPlaying = top and top.stateId == "STORY" and top.nightmareActive_ == true
+        if top and not top.isOverlay and top.stateId ~= "IN_GAME" and not cgPlaying then
             self.app:GetStates():PushState("PAUSE", { source = "hud_double_tap" })
         end
     end, HudLayout.PAUSE_MENU_TRIGGER, function()
         local top = self.app:GetStates():GetActiveState()
-        return top ~= nil and not top.isOverlay and top.stateId ~= "IN_GAME"
+        local cgPlaying = top and top.stateId == "STORY" and top.nightmareActive_ == true
+        return top ~= nil and not top.isOverlay and top.stateId ~= "IN_GAME" and not cgPlaying
     end)
 end
 

@@ -15,6 +15,7 @@ local InvestigationController = require("Core/InvestigationController")
 local YinYangSystem = require("Core/YinYangSystem")
 local InventoryModel = require("Core/InventoryModel")
 local StoryData = require("Data/TestStoryData")
+local BACKGROUND_MUSIC = "audio/music/行疆——日常.mp3"
 -- 测试物品定义注册（只注册元数据，不向正式流程注入任何物品实体）
 local TestItemData = require("Data/TestItemData")
 -- 阴阳眼剧情命令注册（必须在 StoryRunner.New 之前 require，
@@ -39,6 +40,10 @@ GameApp.__index = GameApp
 ---@field investigation_ table|nil
 ---@field yinyang_ table|nil
 ---@field inventory_ InventoryModel|nil
+---@field musicScene_ Scene|nil
+---@field musicSource_ SoundSource|nil
+---@field musicSound_ Sound|nil
+---@field musicRetryTimer_ number
 ---@field started_ boolean
 
 function GameApp.New()
@@ -52,6 +57,10 @@ function GameApp.New()
     self.investigation_ = nil
     self.yinyang_ = nil
     self.inventory_ = nil
+    self.musicScene_ = nil
+    self.musicSource_ = nil
+    self.musicSound_ = nil
+    self.musicRetryTimer_ = 0
     self.autoTest_ = nil
     self.updateHooks_ = {}
     self.started_ = false
@@ -70,6 +79,7 @@ function GameApp:Start()
     -- 2. 核心模块
     self.save_ = SaveSystem.New(self)
     self.settings_ = SettingsManager.New(self)
+    self:StartBackgroundMusic()
     -- 阴阳眼能力系统（数据/规则；剧情命令已在 require 时静态注册）
     self.yinyang_ = YinYangSystem.New(self)
     -- 阴阳眼状态变化 → 刷新场景滤色层（UI 层只做视觉，逻辑在 YinYangSystem）
@@ -118,6 +128,7 @@ function GameApp:IsAutotestEnabled()
 end
 
 function GameApp:Stop()
+    self:StopBackgroundMusic()
     if self.states_ then
         self.states_:Shutdown()
         self.states_ = nil
@@ -136,6 +147,66 @@ function GameApp:Stop()
     self.autoTest_ = nil
     self.started_ = false
     print("=== GameApp 已停止 ===")
+end
+
+-- ---------------------------------------------------------------------------
+-- 全局背景音乐
+-- ---------------------------------------------------------------------------
+
+--- 启动贯穿整个游戏生命周期的背景音乐；使用 SOUND_MUSIC，受设置页音乐音量控制。
+function GameApp:StartBackgroundMusic()
+    if self.musicSource_ then
+        return
+    end
+    local sound = cache:GetResource("Sound", BACKGROUND_MUSIC) --[[@as Sound?]]
+    if not sound then
+        print("[GameApp][WARN] 背景音乐加载失败: " .. BACKGROUND_MUSIC)
+        return
+    end
+
+    -- Scene 必须由 GameApp 强引用持有，否则局部 Scene 可能被 Lua GC 回收。
+    local musicScene = Scene()
+    local musicNode = musicScene:CreateChild("BackgroundMusic")
+    local musicSource = musicNode:CreateComponent("SoundSource") --[[@as SoundSource?]]
+    if not musicSource then
+        print("[GameApp][WARN] 无法创建背景音乐播放实例")
+        return
+    end
+
+    sound:SetLooped(true)
+    musicSource:SetSoundType(SOUND_MUSIC)
+    musicSource:Play(sound, 0, 1.0)
+    self.musicScene_ = musicScene
+    self.musicSource_ = musicSource
+    self.musicSound_ = sound
+    self.musicRetryTimer_ = 1.0
+    print("[GameApp] 背景音乐开始循环播放: " .. BACKGROUND_MUSIC)
+end
+
+--- 浏览器首次自动播放受限时低频重试；正常循环期间 IsPlaying 始终为 true。
+---@param dt number
+function GameApp:EnsureBackgroundMusic(dt)
+    local source = self.musicSource_
+    local sound = self.musicSound_
+    if not source or not sound or source:IsPlaying() then
+        return
+    end
+    local remaining = self.musicRetryTimer_ - dt
+    self.musicRetryTimer_ = remaining
+    if remaining <= 0 then
+        source:Play(sound, 0, 1.0)
+        self.musicRetryTimer_ = 1.0
+    end
+end
+
+function GameApp:StopBackgroundMusic()
+    if self.musicSource_ then
+        self.musicSource_:Stop()
+    end
+    self.musicSource_ = nil
+    self.musicSound_ = nil
+    self.musicScene_ = nil
+    self.musicRetryTimer_ = 0
 end
 
 function GameApp:RegisterStates()
@@ -160,6 +231,7 @@ function GameApp:OnUpdate(dt)
     if not self.started_ then
         return
     end
+    self:EnsureBackgroundMusic(dt)
     self.ui_:UpdateSafeRect()
     if self.autoTest_ then
         self.autoTest_:OnUpdate(dt)

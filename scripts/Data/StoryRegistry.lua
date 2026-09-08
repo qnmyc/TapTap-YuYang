@@ -507,9 +507,8 @@ M.investigate_items = {
     room_sofa     = { scene = "ch01_rental_room", label = "沙发",   first_node = "ch01_room_sofa_first",     repeat_node = "ch01_room_sofa_repeat" },
     room_notebook = { scene = "ch01_rental_room", label = "笔记本", first_node = "ch01_room_notebook_first", repeat_node = "ch01_room_notebook_repeat" },
     room_candle   = { scene = "ch01_rental_room", label = "蜡烛",   first_node = "ch01_room_candle_first",   repeat_node = "ch01_room_candle_repeat" },
-    corr_light    = { scene = "ch01_apartment_corridor",    label = "灯光闪烁",     first_node = "ch01_corr_light_first",    repeat_node = "ch01_corr_light_repeat" },
-    corr_door     = { scene = "ch01_apartment_corridor",    label = "隔壁大爷家门口", first_node = "ch01_corr_door_first",   repeat_node = "ch01_corr_door_repeat" },
-    corr_ad       = { scene = "ch01_apartment_corridor",    label = "门上小广告",     first_node = "ch01_corr_ad_first",     repeat_node = "ch01_corr_ad_repeat" },
+    corr_door     = { scene = "ch01_apartment_corridor",    label = "邻居的门", first_node = "ch01_corr_door_first", repeat_node = "ch01_corr_door_repeat" },
+    corr_ad       = { scene = "ch01_apartment_corridor",    label = "传单",     first_node = "ch01_corr_ad_first",   repeat_node = "ch01_corr_ad_repeat" },
     -- 原始文案无重复调查内容：首次调查后再点击安全无操作，不虚构新台词。
     corr_mailbox  = { scene = "ch01_mailbox_landing",      label = "邮箱",         first_node = "ch01_corr_mailbox_first" },
     shed_bike     = { scene = "ch01_abandoned_carport",   label = "自行车",     first_node = "ch01_shed_bike_first",   repeat_node = "ch01_shed_bike_repeat" },

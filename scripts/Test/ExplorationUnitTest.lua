@@ -114,16 +114,24 @@ function Start()
     check(art ~= nil and art.layers[10].depth_y > art.layers[9].depth_y,
         "笔记本/蜡烛/桌面摆件明确高于茶几层")
     check(room and room.exits[1] and room.exits[1].node == "ch01_corr_enter"
-            and room.exits[1].spawn_id == "room_door",
-        "出租屋房门可出去并落到楼道门口")
+            and room.exits[1].spawn_id == "room_door"
+            and room.exits[1].auto_enter == true
+            and room.exits[1].auto_direction == "up",
+        "出租屋房门朝上走入并落到楼道门口")
     check(corridor and corridor.exits[1]
             and corridor.exits[1].to_scene == "ch01_mailbox_landing"
-            and corridor.exits[1].spawn_id == "elevator",
-        "楼道中央电梯通往邮箱所在区域")
+            and corridor.exits[1].spawn_id == "elevator"
+            and corridor.exits[1].auto_enter == true
+            and corridor.exits[1].auto_direction == "up",
+        "楼道中央电梯朝前走入并通往邮箱所在区域")
     check(corridor and corridor.exits[2]
             and corridor.exits[2].to_scene == "ch01_rental_room"
-            and corridor.exits[2].spawn_id == "door",
-        "楼道右端房门可返回出租屋门内")
+            and corridor.exits[2].spawn_id == "door"
+            and corridor.exits[2].auto_enter == true,
+        "楼道右端房门走入后返回出租屋门内")
+    check(corridor and corridor.items.corr_light == nil
+            and corridor.items.corr_door ~= nil and corridor.items.corr_ad ~= nil,
+        "楼道移除灯泡调查，仅保留邻居的门与传单")
     check(corridor and corridor.art and #corridor.art.layers == 4
             and corridor.art.layers[4].file == "4.png",
         "楼道仅接入场景2的 1-4.png（排除 5.png）")

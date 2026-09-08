@@ -36,7 +36,24 @@ end
 function UIController:Init()
     UI.Init({
         theme = "default-dark",
-        -- 主题 default-dark 声明 Fonts/NotoSansSC-*.ttf，字体已随项目 assets/Fonts 提供
+        -- 全局正文使用朝華標題A；开始页书脊选项额外注册 seal 篆书字体。
+        fonts = {
+            {
+                family = "sans",
+                weights = {
+                    normal = "Fonts/ChaoHuaTitleA.ttf",
+                    bold = "Fonts/ChaoHuaTitleA.ttf",
+                },
+            },
+            {
+                family = "seal",
+                weights = {
+                    normal = "Fonts/JFZSKSealScript_V3.ttf",
+                    bold = "Fonts/JFZSKSealScript_V3.ttf",
+                },
+            },
+        },
+        replaceFonts = true,
         scale = UI.Scale.DEFAULT,
     })
     -- 全局开启文本适配：所有 Label / Button 在明确容器内超出时

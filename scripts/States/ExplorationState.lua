@@ -9,7 +9,7 @@
 --   4. 场景交互：调查物 / 出口 / NPC 统一为「交互候选」（靠近才进候选，阴阳眼
 --      门控），玩家点右下「调查」按钮：单候选直接调查，多候选打开中轴滑动选择器
 --      （CenterSnapSelector）。世界坐标直点调查物保留为兼容路径（D-017）。
--- 归属边界：测试场景 / 白块角色 / 跟随相机 / HP-SP 状态条 / 暂停按钮属于 IN_GAME。
+-- 归属边界：测试场景 / 角色立绘 / 跟随相机 / HP-SP 状态条 / 暂停按钮属于 IN_GAME。
 -- 剧情/物品/线索/存档：全部由既有 StoryRunner / StoryRegistry / InventoryModel /
 --   SaveSystem 承载；探索层只触发（BeginDialogue / 出口 node / set_scene），
 --   不复制剧情文本、不新建平行系统。
@@ -27,6 +27,7 @@ local Registry = require("Data/StoryRegistry")
 local OfficialStory = require("Data/OfficialStoryData")
 local SceneData = require("Data/SceneData")
 local HudLayout = require("UI/HudLayout")
+local Display = require("Core/Display")
 
 local ExplorationState = BaseState.New()
 ExplorationState.stateId = "EXPLORATION"
@@ -166,6 +167,34 @@ function ExplorationState:EnterExploration(params)
     }
     self:MountLayer(layer)
 
+    -- 交互按钮位于状态挂载层中，部分运行端的控件命中不会下钻该子树，因此继续
+    -- 使用全局输入做确定性命中。监听优先级高于 StateStack，命中后停止传播，
+    -- 避免同一次点击被状态栈再次处理；剧情/交互选择器的 priority=30 仍优先。
+    self.interactInputEnabled_ = true
+    self.interactPointerListenerId_ = UI.Input.On("PointerDown", function(event)
+        if not self.interactInputEnabled_ then
+            return
+        end
+        if event.pointerType == "mouse" and event.button ~= nil and event.button ~= MOUSEB_LEFT then
+            return
+        end
+        local x, y = event.x, event.y
+        local scale = UI.GetScale()
+        if scale and scale > 0 and scale ~= 1 then
+            x, y = x / scale, y / scale
+        end
+        if not Display.IsPointInSafeArea(x, y) then
+            return
+        end
+        local safeX, safeY = Display.ToSafeLocal(x, y)
+        if self:HitInteractButton(safeX, safeY) then
+            self:OnInteractButton()
+            if event.StopPropagation then
+                event:StopPropagation()
+            end
+        end
+    end, 20)
+
     -- 激活 HUD 的摇杆 + 三入口（BottomModeView）
     HudView.Get():SetMovementTarget(self.controller_)
 
@@ -182,6 +211,11 @@ end
 -- ---------------------------------------------------------------------------
 
 function ExplorationState:OnExit()
+    if self.interactPointerListenerId_ then
+        UI.Input.Off("PointerDown", self.interactPointerListenerId_)
+        self.interactPointerListenerId_ = nil
+    end
+    self.interactInputEnabled_ = false
     HudView.Get():SetMovementTarget(nil)
     local yinyang = self.app:GetYinYang()
     yinyang:Disable(YinYangSystem.REASON.LEAVE_EXPLORATION)
@@ -211,6 +245,7 @@ function ExplorationState:OnExit()
 end
 
 function ExplorationState:OnPause()
+    self.interactInputEnabled_ = false
     HudView.Get():SetInputBlocked(true)
     -- 覆盖层压入：禁用两个选择器全局监听（对话待命选项 + 交互选择器），
     -- 避免其 priority=30 监听拦截覆盖层（PAUSE/SAVE_LOAD/INVENTORY）点击
@@ -223,6 +258,7 @@ function ExplorationState:OnPause()
 end
 
 function ExplorationState:OnResume()
+    self.interactInputEnabled_ = true
     HudView.Get():SetInputBlocked(false)
     if self.dialogue_ and self.dialogue_.SetSelectorEnabled then
         self.dialogue_:SetSelectorEnabled(true)
@@ -287,7 +323,60 @@ function ExplorationState:OnUpdate(dt)
     end
     self:UpdateKeyboardInput()
     self.controller_:Update(dt)
-    self:TryEdgeTransition(sceneView)
+    if not self:TryAutoExit(sceneView) then
+        self:TryEdgeTransition(sceneView)
+    end
+end
+
+--- 门与电梯的“朝前走入”切换。auto_enter 出口不进入交互候选，也不显示右下
+--- 交互键；角色与入口横向/纵向对齐后，持续朝配置方向移动即可触发。
+---@param sceneView table|nil GameSceneView
+---@return boolean transitioned
+function ExplorationState:TryAutoExit(sceneView)
+    local controller = self.controller_
+    local session = self.app:GetSession()
+    if not controller or not session or not sceneView then
+        return false
+    end
+    local sceneId = Registry.ResolveScene(session:GetFlagValue("current_scene"))
+    if self.edgeTransitionScene_ == sceneId then
+        return false
+    end
+    local moveX, moveY, magnitude = controller:GetMoveVector()
+    if magnitude <= 0.05 then
+        return false
+    end
+
+    for _, exit in ipairs(sceneView:GetExits()) do
+        local data = exit.data or {}
+        if data.auto_enter then
+            local direction = data.auto_direction
+            local movingForward = (direction == "up" and moveY < -0.05)
+                or (direction == "down" and moveY > 0.05)
+                or (direction == "left" and moveX < -0.05)
+                or (direction == "right" and moveX > 0.05)
+            local dx = math.abs(controller.x - exit.x)
+            local dy = math.abs(controller.y - exit.y)
+            local radius = exit.radius or SceneData.DEFAULT_INTERACT_RADIUS
+            local aligned
+            if direction == "up" or direction == "down" then
+                aligned = dx <= (data.auto_width or radius * 0.5) and dy <= radius
+            else
+                aligned = dy <= (data.auto_width or radius * 0.5) and dx <= radius
+            end
+            if movingForward and aligned then
+                self.edgeTransitionScene_ = sceneId
+                if self.storyActive_ then
+                    self:EndDialogue()
+                end
+                controller:ClearInput()
+                print("[EXPLORATION] 走入出口: " .. tostring(exit.id))
+                self:TriggerExit(exit)
+                return true
+            end
+        end
+    end
+    return false
 end
 
 --- 角色持续朝已配置的场景边缘移动时自动切场景。边缘连接不进入交互候选，
@@ -466,7 +555,8 @@ function ExplorationState:TryWorldInteract(safeX, safeY)
     local safe = self.app:GetUI():GetSafeRect()
     -- 出口
     local ex = scene:HitTestExit(safeX, safeY, safe)
-    if ex and scene:DistanceToTarget(ex) <= ex.radius then
+    if ex and not (ex.data and ex.data.auto_enter)
+        and scene:DistanceToTarget(ex) <= ex.radius then
         self:ConfirmInteract(ex)
         return true
     end
@@ -578,7 +668,7 @@ function ExplorationState:RefreshInteractCandidates()
     -- 出口
     for _, ex in ipairs(scene:GetExits()) do
         local d = scene:DistanceToTarget(ex)
-        if d <= ex.radius then
+        if not (ex.data and ex.data.auto_enter) and d <= ex.radius then
             candidates[#candidates + 1] = {
                 kind = "exit", target = ex,
                 label = ex.label,

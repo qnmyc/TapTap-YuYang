@@ -147,6 +147,7 @@ local function CreateSpineButton(id, hotspot, textBox, imagePath, label, onClick
                 children = {
                     UI.Label {
                         text = VerticalText(label),
+                        fontFamily = "seal",
                         fontSize = SPINE_FONT_SIZE,
                         fontWeight = "bold",
                         fontColor = CREAM,
@@ -185,11 +186,11 @@ function MainMenuState:OnEnter(params)
                 print("[MainMenu] 点击 退出游戏")
                 app:ExitGame()
             end),
-            CreateSpineButton("startMenuSettings", HOTSPOT.settings, TEXT_BOX.settings, ASSET.settings, "设置", function()
+            CreateSpineButton("startMenuSettings", HOTSPOT.settings, TEXT_BOX.settings, ASSET.settings, "调整", function()
                 print("[MainMenu] 点击 设置")
                 app:GetStates():PushState("SETTINGS")
             end),
-            CreateSpineButton("startMenuLoad", HOTSPOT.load, TEXT_BOX.load, ASSET.load, "读取存档", function()
+            CreateSpineButton("startMenuLoad", HOTSPOT.load, TEXT_BOX.load, ASSET.load, "读取进度", function()
                 print("[MainMenu] 点击 读取存档")
                 -- 主界面入口仅为读档，不提供存档切换交互
                 app:GetStates():PushState("SAVE_LOAD", { mode = "LOAD" })

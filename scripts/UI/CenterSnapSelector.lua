@@ -30,11 +30,20 @@
 
 local UI = require("urhox-libs/UI")
 local Display = require("Core/Display")
+local HudLayout = require("UI/HudLayout")
 local InputDebug = require("Core/InputDebug")
 
 local CenterSnapSelector = {}
 CenterSnapSelector.__index = CenterSnapSelector
 ---@class CenterSnapSelector
+
+local DESIGN_W = HudLayout.DESIGN_W
+local DESIGN_H = HudLayout.DESIGN_H
+local CHOICE_FRAME = "image/Assets/HUD/HUD_0023_选择框.png"
+-- 「对话.png」在透明设计画布中的可见包围框；它就是中心选中项的目标位置。
+local CHOICE_RECT = HudLayout.CHOICE_SELECTED
+local CHOICE_SIDE_SCALE = 0.78
+local CHOICE_STRIDE_DESIGN = 455
 
 -- 统一配置（几何 = safe-local 基准像素；颜色 = RGBA）
 CenterSnapSelector.CONFIG = {
@@ -120,18 +129,40 @@ end
 -- 几何（safe-local 基准像素）
 -- ---------------------------------------------------------------------------
 
---- 中心项的 safe-local 坐标（x 居中，y 按 centerYRatio）
+--- 中心项的 safe-local 坐标（剧情选项遵循美术稿；调查选项沿用配置比例）。
 ---@return number cx, number cy
 function CenterSnapSelector:GetCenterPos()
     local safe = Display.GetSafeRect()
+    if self.kind_ == "choice" then
+        return safe.w * (CHOICE_RECT.x + CHOICE_RECT.w * 0.5) / DESIGN_W,
+            safe.h * (CHOICE_RECT.y + CHOICE_RECT.h * 0.5) / DESIGN_H
+    end
     return safe.w * 0.5, safe.h * self.centerYRatio_
 end
 
 --- 一个项的行进距离（中心项高 + 间隙）
 ---@return number
 function CenterSnapSelector:GetStride()
+    if self.kind_ == "choice" then
+        return Display.GetSafeRect().h * CHOICE_STRIDE_DESIGN / DESIGN_H
+    end
     local cfg = CenterSnapSelector.CONFIG
     return cfg.itemHeight + cfg.itemGap
+end
+
+--- 当前类型的中心/相邻项尺寸（safe-local 基准像素）。
+---@param isCenter boolean
+---@return number w, number h
+function CenterSnapSelector:GetItemSize(isCenter)
+    local cfg = CenterSnapSelector.CONFIG
+    if self.kind_ ~= "choice" then
+        return isCenter and cfg.itemWidth or cfg.sideItemWidth,
+            isCenter and cfg.itemHeight or cfg.sideItemHeight
+    end
+    local safe = Display.GetSafeRect()
+    local scale = isCenter and 1 or CHOICE_SIDE_SCALE
+    return safe.w * CHOICE_RECT.w / DESIGN_W * scale,
+        safe.h * CHOICE_RECT.h / DESIGN_H * scale
 end
 
 -- ---------------------------------------------------------------------------
@@ -240,8 +271,10 @@ function CenterSnapSelector:Build()
             position = "absolute",
             width = cfg.itemWidth,
             height = cfg.itemHeight,
-            backgroundColor = cfg.centerBg,
-            borderRadius = 8,
+            backgroundColor = self.kind_ == "choice" and { 0, 0, 0, 0 } or cfg.centerBg,
+            backgroundImage = self.kind_ == "choice" and CHOICE_FRAME or nil,
+            backgroundFit = "fill",
+            borderRadius = self.kind_ == "choice" and 0 or 8,
             pointerEvents = "none",
             children = { label },
         }
@@ -382,25 +415,38 @@ function CenterSnapSelector:Refresh()
             local isCenter = (off == 0)
             local enabled = item.enabled ~= false
             slot.panel:SetVisible(true)
-            local h = isCenter and cfg.itemHeight or cfg.sideItemHeight
-            local w = isCenter and cfg.itemWidth or cfg.sideItemWidth
+            local w, h = self:GetItemSize(isCenter)
             local px = cx - w * 0.5
-            slot.panel:SetStyle({
+            ---@type table
+            local panelStyle = {
                 left = px,
                 top = py - h * 0.5,
                 width = w,
                 height = h,
-                backgroundColor = isCenter
+            }
+            if self.kind_ == "choice" then
+                panelStyle.backgroundColor = { 0, 0, 0, 0 }
+                panelStyle.borderWidth = 0
+                panelStyle.opacity = isCenter and 1 or 0.48
+                panelStyle.imageTint = enabled
+                    and (isCenter and { 255, 255, 255, 255 } or { 180, 185, 205, 255 })
+                    or { 100, 100, 110, 255 }
+            else
+                panelStyle.backgroundColor = isCenter
                     and (enabled and cfg.centerBg or cfg.centerBgDisabled)
-                    or cfg.sideBg,
-                borderWidth = isCenter and 2 or 0,
-                borderColor = isCenter and cfg.borderColor or cfg.sideBg,
-            })
+                    or cfg.sideBg
+                panelStyle.borderWidth = isCenter and 2 or 0
+                panelStyle.borderColor = isCenter and cfg.borderColor or cfg.sideBg
+                panelStyle.opacity = 1
+            end
+            slot.panel:SetStyle(panelStyle)
             slot.label:SetStyle({
                 left = 0,
-                top = (h - (isCenter and 18 or 14)) * 0.5,
+                top = 0,
                 width = w,
+                height = h,
                 fontSize = isCenter and 17 or 14,
+                verticalAlign = "middle",
                 fontColor = enabled
                     and (isCenter and cfg.textColor or cfg.textColorDim)
                     or cfg.textColorDisabled,
@@ -466,7 +512,6 @@ end
 ---@param index integer 1-based 数据下标
 ---@return table|nil { x, y, w, h }
 function CenterSnapSelector:GetItemRect(index)
-    local cfg = CenterSnapSelector.CONFIG
     local stride = self:GetStride()
     local cx, cy = self:GetCenterPos()
     cy = cy + self.scrollOffset_
@@ -475,8 +520,7 @@ function CenterSnapSelector:GetItemRect(index)
         return nil
     end
     local isCenter = (off == 0)
-    local h = isCenter and cfg.itemHeight or cfg.sideItemHeight
-    local w = isCenter and cfg.itemWidth or cfg.sideItemWidth
+    local w, h = self:GetItemSize(isCenter)
     return { x = cx - w * 0.5, y = cy + off * stride - h * 0.5, w = w, h = h }
 end
 
@@ -626,7 +670,6 @@ end
 ---@param ly number
 ---@return integer|nil
 function CenterSnapSelector:HitTestIndex(lx, ly)
-    local cfg = CenterSnapSelector.CONFIG
     local stride = self:GetStride()
     local cx, cy = self:GetCenterPos()
     cy = cy + self.scrollOffset_
@@ -637,8 +680,7 @@ function CenterSnapSelector:HitTestIndex(lx, ly)
         local dataIndex = self.selectedIndex_ + off
         if dataIndex >= 1 and dataIndex <= #self.items_ then
             local isCenter = (off == 0)
-            local h = isCenter and cfg.itemHeight or cfg.sideItemHeight
-            local w = isCenter and cfg.itemWidth or cfg.sideItemWidth
+            local w, h = self:GetItemSize(isCenter)
             local px = cx - w * 0.5
             local py = cy + off * stride
             if lx >= px and lx <= px + w and ly >= py - h * 0.5 and ly <= py + h * 0.5 then

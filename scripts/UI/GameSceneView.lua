@@ -1,7 +1,7 @@
 -- ============================================================================
 -- GameSceneView：探索场景视图（归属 IN_GAME 状态）
 -- 职责：构建并持续显示探索场景（正式分层场景或 graybox 回退 + 出生点 +
---       临时角色 + 调查物 / 出口 / NPC），每帧把 PlayerController 的位置投影到
+--       角色立绘 + 调查物 / 出口 / NPC），每帧把 PlayerController 的位置投影到
 --       表现层；室内一屏场景适配视口，大场景使用跟随相机。
 -- 数据与表现分离：
 --   · 场景几何（尺寸/出生点/调查物坐标/出口/NPC/配色）全部来自 Data/SceneData.lua
@@ -9,7 +9,7 @@
 --     只改 SceneData，不动这里与玩法代码。
 --   · 调查物「剧情结果」（first/repeat 节点、线索、物品）来自 StoryRegistry +
 --     StoryRunner；本模块只负责显隐/命中/距离，不复制剧情文本。
---   · 位置/移动逻辑在 PlayerController（IN_GAME 持有），白块只是临时表现。
+--   · 位置/移动逻辑在 PlayerController（IN_GAME 持有），本模块只切换角色方向立绘。
 -- 阴阳眼显隐：调查物按 StoryRegistry.interaction_mode 注册进 YinYangSystem
 --   （normal / yinyang_only / yinyang_reveal）；可见性 = 场景归属 AND 阴阳眼显隐，
 --   可调查性 = 场景归属 AND（普通 或 阴阳眼开启）。yinyang_reveal 物理本体常显
@@ -23,6 +23,7 @@ local SceneData = require("Data/SceneData")
 local HudLayout = require("UI/HudLayout")
 
 local HUD_DIR = "image/Assets/HUD/"
+local PLAYER_DIR = "image/Assets/小立绘/"
 
 local function HudArt(path, rect)
     local style = rect and HudLayout.RectStyle(rect) or {
@@ -49,8 +50,17 @@ GameSceneView.__index = GameSceneView
 -- 默认世界尺寸（逻辑像素；未登记场景 / 测试模式回退，与旧 graybox 一致）
 GameSceneView.WORLD_W = 2400
 GameSceneView.WORLD_H = 1350
--- 角色白块尺寸
+-- 角色碰撞参考尺寸仍沿用原白块，立绘仅替换表现，不扩大碰撞体。
 GameSceneView.PLAYER_SIZE = 44
+-- 角色在世界中的统一显示高度（逻辑像素）。1290x790 探索框中约占 23% 高度，
+-- 与门、家具等场景物件尺度相称；其他场景沿用同一世界尺度。
+GameSceneView.PLAYER_HEIGHT = 180
+GameSceneView.PLAYER_FRAMES = {
+    left = { image = PLAYER_DIR .. "赵叶_往左.png", width = 1127, height = 1571 },
+    right = { image = PLAYER_DIR .. "赵叶_往右.png", width = 1096, height = 1528 },
+    up = { image = PLAYER_DIR .. "赵叶_往前.png", width = 1015, height = 1568 },
+    idle = { image = PLAYER_DIR .. "赵叶_待机.png", width = 1119, height = 1570 },
+}
 
 -- 测试「旧档案盒」调查物品（current_scene 未设置时显示；向后兼容既有测试）
 GameSceneView.ITEM_SIZE = 56
@@ -83,7 +93,6 @@ local GRID_CELL = 100
 local BG_COLOR = { 38, 42, 52, 255 }
 local GRID_COLOR = { 56, 62, 76, 255 }
 local BORDER_COLOR = { 214, 132, 60, 255 }
-local PLAYER_COLOR = { 255, 255, 255, 255 }
 local SPAWN_COLOR = { 255, 210, 80, 255 }
 -- 测试「旧档案盒」世界坐标（出生点右方，方便走到）
 local ITEM_WORLD_X = 1360
@@ -110,6 +119,8 @@ function GameSceneView.New(controller)
     self.artVisibility_ = {}
     ---@type Widget|nil
     self.playerWidget_ = nil
+    self.playerFrame_ = "idle"
+    self.lastHorizontalDirection_ = "right"
     ---@type Widget|nil
     self.spawnMarker_ = nil
     ---@type Widget|nil
@@ -148,24 +159,27 @@ end
 -- 构建
 -- ---------------------------------------------------------------------------
 
---- 构建场景层（世界容器 + 装饰 + 出生点 + 白块角色 + 测试对象）。
+--- 构建场景层（世界容器 + 装饰 + 出生点 + 角色立绘 + 测试对象）。
 --- 初始为测试模式（scene=nil，默认尺寸）；首个 RefreshStoryItems 应用真实场景。
 ---@return Widget
 function GameSceneView:Build()
     local world = GameSceneView
-    local size = world.PLAYER_SIZE
     local c = self.controller_
+    local idleFrame = world.PLAYER_FRAMES.idle
+    local playerHeight = world.PLAYER_HEIGHT
+    local playerWidth = playerHeight * idleFrame.width / idleFrame.height
+    local footY = c.GetFootY and c:GetFootY() or c.y + world.PLAYER_SIZE * 0.5
 
     self.playerWidget_ = UI.Panel {
-        id = "playerSquare",
+        id = "playerSprite",
         position = "absolute",
-        left = c.x - size * 0.5,
-        top = c.y - size * 0.5,
-        width = size,
-        height = size,
-        backgroundColor = PLAYER_COLOR,
-        borderRadius = 4,
-        zIndex = math.floor(c.y),
+        left = c.x - playerWidth * 0.5,
+        top = footY - playerHeight,
+        width = playerWidth,
+        height = playerHeight,
+        backgroundImage = idleFrame.image,
+        backgroundFit = "contain",
+        zIndex = math.floor(footY),
         pointerEvents = "none",
     }
     self.spawnMarker_ = UI.Panel {
@@ -789,14 +803,36 @@ function GameSceneView:Update(safeRect)
                 width = self.worldW_, height = self.worldH_ })
         end
     end
+    local moveX, moveY, magnitude = c:GetMoveVector()
+    local nextFrame = "idle"
+    if magnitude > 0 then
+        if moveY < 0 then
+            nextFrame = "up"
+        else
+            if moveX < 0 then
+                self.lastHorizontalDirection_ = "left"
+            elseif moveX > 0 then
+                self.lastHorizontalDirection_ = "right"
+            end
+            -- 向下直走没有独立立绘，沿用最近一次左右朝向；斜向下按 X 方向判断。
+            nextFrame = self.lastHorizontalDirection_
+        end
+    end
+    local frame = GameSceneView.PLAYER_FRAMES[nextFrame]
+    if nextFrame ~= self.playerFrame_ then
+        self.playerFrame_ = nextFrame
+        self.playerWidget_:SetBackgroundImage(frame.image)
+    end
+
     local half = GameSceneView.PLAYER_SIZE * 0.5
     local footY = c.GetFootY and c:GetFootY() or c.y + half
-    local renderSize = GameSceneView.PLAYER_SIZE * math.min(renderScaleX, renderScaleY)
+    local renderHeight = GameSceneView.PLAYER_HEIGHT * math.min(renderScaleX, renderScaleY)
+    local renderWidth = renderHeight * frame.width / frame.height
     self.playerWidget_:SetStyle({
-        left = c.x * renderScaleX - renderSize * 0.5,
-        top = c.y * renderScaleY - renderSize * 0.5,
-        width = renderSize,
-        height = renderSize,
+        left = c.x * renderScaleX - renderWidth * 0.5,
+        top = footY * renderScaleY - renderHeight,
+        width = renderWidth,
+        height = renderHeight,
         zIndex = math.floor(footY),
     })
 end

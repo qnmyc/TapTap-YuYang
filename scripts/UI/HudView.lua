@@ -24,6 +24,7 @@ local UI = require("urhox-libs/UI")
 local StatusBarsView = require("UI/StatusBarsView")
 local BottomModeView = require("UI/BottomModeView")
 local YinYangSystem = require("Core/YinYangSystem")
+local HudLayout = require("UI/HudLayout")
 
 local HudView = {}
 HudView.__index = HudView
@@ -120,22 +121,30 @@ function HudView:Build()
     bottomRoot:SetVisible(true)
 
     -- 阴阳眼按钮（仅探索场景显示；三态：普通 / 开启 / SP不足）。
-    -- 点击只做意图转发（Toggle 内部检查可用性与 SP），不在此硬编码消耗配置。
-    -- 尺寸足够大便于手机点击；不依赖鼠标悬停。
-    self.yinyangBtn_ = UI.Button {
-        id = "hudYinyang",
-        text = "阴阳眼",
-        position = "absolute",
-        top = 60,
-        right = 12,
-        width = 104,
-        height = 52,
-        fontSize = 16,
-        backgroundColor = { 60, 66, 84, 255 },
-        onClick = function()
-            self:ToggleYinYang()
-        end,
-    }
+    -- 裁切资源只去掉透明边，布局仍使用原 3840x2160 画布中的 alpha bbox。
+    local yinyangStyle = HudLayout.RectStyle(HudLayout.YINYANG_BUTTON)
+    yinyangStyle.id = "hudYinyang"
+    yinyangStyle.text = "阴\n阳\n眼"
+    yinyangStyle.position = "absolute"
+    yinyangStyle.padding = 2
+    yinyangStyle.paddingHorizontal = 2
+    yinyangStyle.minWidth = 0
+    yinyangStyle.minHeight = 0
+    yinyangStyle.fontSize = 12
+    yinyangStyle.minFontSize = 8
+    yinyangStyle.textColor = { 31, 37, 48, 255 }
+    yinyangStyle.backgroundImage = "image/Assets/HUD/HUD_0022_阴阳眼.png"
+    yinyangStyle.backgroundFit = "fill"
+    yinyangStyle.backgroundColor = { 0, 0, 0, 0 }
+    yinyangStyle.hoverBackgroundColor = { 255, 255, 255, 22 }
+    yinyangStyle.pressedBackgroundColor = { 20, 26, 36, 30 }
+    yinyangStyle.borderWidth = 0
+    yinyangStyle.borderRadius = 0
+    yinyangStyle.boxShadow = false
+    yinyangStyle.onClick = function()
+        self:ToggleYinYang()
+    end
+    self.yinyangBtn_ = UI.Button(yinyangStyle)
     self.yinyangBtnState_ = nil
 
     self.root_ = UI.Panel {
@@ -234,14 +243,20 @@ function HudView:RefreshYinYangButton()
     end
     self.yinyangBtnState_ = state
     if state == "active" then
-        self.yinyangBtn_:SetText("阴阳眼·开")
-        self.yinyangBtn_:SetStyle({ backgroundColor = { 130, 90, 220, 255 } })
+        self.yinyangBtn_:SetStyle({
+            imageTint = { 165, 255, 225, 255 },
+            backgroundImageOpacity = 1,
+        })
     elseif state == "no_sp" then
-        self.yinyangBtn_:SetText("阴阳眼·竭")
-        self.yinyangBtn_:SetStyle({ backgroundColor = { 84, 60, 60, 255 } })
+        self.yinyangBtn_:SetStyle({
+            imageTint = { 105, 105, 115, 255 },
+            backgroundImageOpacity = 0.72,
+        })
     else
-        self.yinyangBtn_:SetText("阴阳眼")
-        self.yinyangBtn_:SetStyle({ backgroundColor = { 60, 66, 84, 255 } })
+        self.yinyangBtn_:SetStyle({
+            imageTint = { 255, 255, 255, 255 },
+            backgroundImageOpacity = 1,
+        })
     end
 end
 

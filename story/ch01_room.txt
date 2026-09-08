@@ -15,12 +15,43 @@ extern: ch01_corr_enter
 
 --- node
 id: ch01_room_idle
+type: command
+command: condition
+params: flag=ch01_room_choice_done, op=is_true, then=ch01_room_quiet
+next: ch01_room_choice
+--- end
+
+--- node
+id: ch01_room_choice
 type: choice
 source_index: 8
 choices: |
-  opt_leave_room | 推门下楼看看 | ch01_corr_enter
-  opt_stay_room  | 先留在屋里   | ch01_room_stay
+  opt_leave_room | 推门下楼看看 | ch01_room_choose_leave
+  opt_stay_room  | 先留在屋里   | ch01_room_choose_stay
 notes: 场景内调查物品（沙发/笔记本/蜡烛）由点击直接触发，不在此选项里。
+--- end
+
+--- node
+id: ch01_room_choose_leave
+type: command
+command: set_flag
+params: key=ch01_room_choice_done, value=true
+next: ch01_corr_enter
+--- end
+
+--- node
+id: ch01_room_choose_stay
+type: command
+command: set_flag
+params: key=ch01_room_choice_done, value=true
+next: ch01_room_stay
+--- end
+
+--- node
+id: ch01_room_quiet
+type: command
+command: end
+params: mode=state, state=EXPLORATION
 --- end
 
 --- node

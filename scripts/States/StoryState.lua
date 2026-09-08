@@ -15,7 +15,9 @@ local BaseState = require("States/BaseState")
 local UI = require("urhox-libs/UI")
 local DialogueView = require("UI/DialogueView")
 local SafehouseView = require("UI/SafehouseView")
+local NightmareCinematicView = require("UI/NightmareCinematicView")
 local InputDebug = require("Core/InputDebug")
+local HudLayout = require("UI/HudLayout")
 
 ---@type any
 local StoryState = BaseState.New()
@@ -24,6 +26,59 @@ StoryState.stateId = "STORY"
 -- 推进冷却（帧数）：防止快速连点/合成事件在同帧内连续跳过多句。
 -- 用帧数而非时间：headless 环境 dt 可能为 0，时间冷却会永久阻塞。
 local ADVANCE_COOLDOWN_FRAMES = 2
+
+local NIGHTMARE_LINE_1 = "赵叶被两双手死死扣住脸"
+local NIGHTMARE_LINE_2 = "积善之家"
+local NIGHTMARE_LINE_3 = "一只手掌缓缓握成拳头"
+local NIGHTMARE_DISPLAY_1 = "赵叶被两双手死扣住脸，黄符缠住嘴巴，四周画满扭曲诡异的符号。"
+
+local CORRIDOR_CG_IMAGE_CHANGE = "image/Assets/Story/ch01_corridor_door_change.png"
+local CORRIDOR_CG_IMAGE_FACE = "image/Assets/Story/ch01_corridor_door_cg.png"
+local CORRIDOR_CG_DELAY = 1.6
+local CORRIDOR_LINE_1 = "血肉炸开后，灯突然又亮了"
+local CORRIDOR_LINE_2 = "不是邻居大爷"
+local CORRIDOR_LINE_3 = "总之，先离开这儿再说"
+local CORRIDOR_LINE_4 = "他关闭阴阳眼"
+local CORRIDOR_DISPLAY_CHANGE = "血肉炸开后，灯突然又亮了。隔壁大爷的家门不知何时开了一条缝。"
+    .. "原本倒贴的「福」字已经看不清了，歪歪扭扭还在继续蠕动，最后变成了一个「死」字。"
+local CORRIDOR_DISPLAY_FACE = "门缝里，半张脸贴了上来，又像液体一样顺流消失。"
+    .. "屏幕突然扭曲，画面四角出现暗角。一个尖锐的杂音从耳机里划过。"
+
+---@return boolean
+local function IsHeadlessRun()
+    local ok, args = pcall(GetArguments)
+    if not ok or type(args) ~= "table" then return false end
+    for _, arg in ipairs(args) do
+        if arg == "-tool_mode" or arg == "-autotest" or arg == "-validate"
+            or arg == "-graphicsheadless" or arg == "-graphicssurfaceless" then
+            return true
+        end
+    end
+    return false
+end
+
+local HEADLESS = IsHeadlessRun()
+
+---@param line table|nil
+---@return integer|nil
+local function NightmareStageOf(line)
+    local text = line and line.text or ""
+    if text:find(NIGHTMARE_LINE_1, 1, true) then return 1 end
+    if text:find(NIGHTMARE_LINE_2, 1, true) then return 2 end
+    if text:find(NIGHTMARE_LINE_3, 1, true) then return 3 end
+    return nil
+end
+
+---@param line table|nil
+---@return integer|nil
+local function CorridorCgStageOf(line)
+    local text = line and line.text or ""
+    if text:find(CORRIDOR_LINE_1, 1, true) then return 1 end
+    if text:find(CORRIDOR_LINE_2, 1, true) then return 2 end
+    if text:find(CORRIDOR_LINE_3, 1, true) then return 3 end
+    if text:find(CORRIDOR_LINE_4, 1, true) then return 4 end
+    return nil
+end
 
 function StoryState:OnEnter(params)
     local ok, err = xpcall(function()
@@ -54,6 +109,16 @@ function StoryState:EnterStory(params)
     self.frame_ = 0
     self.lastAdvanceFrame_ = nil
     self.exited_ = false -- 状态复用：OnEnter 清除退出标记
+    self.nightmareActive_ = false
+    self.nightmareStage_ = 0
+    self.nightmareView_ = nil
+    self.nightmareLayer_ = nil
+    self.corridorCgActive_ = false
+    self.corridorCgPending_ = false
+    self.corridorCgDelay_ = 0
+    self.corridorCgStage_ = 0
+    self.corridorCgBeat_ = 0
+    self.corridorCgPendingLine_ = nil
 
     -- ---- 构建 UI 层（背景 + DialogueView + 覆盖层容器） ----
     self.backgroundPanel_ = UI.Panel {
@@ -92,8 +157,19 @@ function StoryState:EnterStory(params)
         pointerEvents = "box-none",
     }
 
+    -- 楼道异象 CG 只覆盖右上探索场景画布；普通 HUD 与对话框继续显示在其上。
+    local corridorCgStyle = HudLayout.RectStyle(HudLayout.SCENE_VIEW)
+    corridorCgStyle.id = "ch01CorridorDoorCG"
+    corridorCgStyle.position = "absolute"
+    corridorCgStyle.backgroundImage = CORRIDOR_CG_IMAGE_CHANGE
+    corridorCgStyle.backgroundFit = "fill"
+    corridorCgStyle.pointerEvents = "none"
+    corridorCgStyle.visible = false
+    self.corridorCgPanel_ = UI.Panel(corridorCgStyle)
+
     local children = {
         self.backgroundPanel_,
+        self.corridorCgPanel_,
         dialogueBox,
         safehouseRoot,
         self.overlayContainer_,
@@ -148,6 +224,8 @@ function StoryState:EnterStory(params)
 end
 
 function StoryState:OnExit()
+    self:StopCorridorCg()
+    self:StopNightmareCinematic()
     self:RemoveOverlayWidget()
     self.awaitingChoice_ = false
     self.overlayActive_ = false
@@ -188,6 +266,15 @@ end
 ---@param dt number
 function StoryState:OnUpdate(dt)
     self.frame_ = (self.frame_ or 0) + 1
+    if self.nightmareActive_ and self.nightmareView_ then
+        self.nightmareView_:Update(dt)
+        return
+    end
+    if self.corridorCgPending_ then
+        self.corridorCgDelay_ = self.corridorCgDelay_ - math.max(0, dt or 0)
+        if self.corridorCgDelay_ <= 0 then self:StartPendingCorridorCg() end
+        return
+    end
     if self.dialogue_ then
         self.dialogue_:Update(dt)
         self.dialogue_:UpdateSelector(dt)
@@ -195,6 +282,14 @@ function StoryState:OnUpdate(dt)
 end
 
 function StoryState:OnKeyDown(key)
+    if self.nightmareActive_ then
+        if self.nightmareView_ then self.nightmareView_:SkipCurrentPhase() end
+        return true
+    end
+    if self.corridorCgPending_ then
+        self:StartPendingCorridorCg()
+        return true
+    end
     if key == KEY_ESCAPE then
         self:OpenPause()
         return true
@@ -253,6 +348,14 @@ end
 ---@param safeY number
 ---@return boolean
 function StoryState:OnPointerDown(x, y, safeX, safeY)
+    if self.nightmareActive_ then
+        if self.nightmareView_ then self.nightmareView_:SkipCurrentPhase() end
+        return true
+    end
+    if self.corridorCgPending_ then
+        self:StartPendingCorridorCg()
+        return true
+    end
     -- 历史界面打开时：点击关闭
     if self.historyOpen_ then
         self:CloseHistory()
@@ -363,6 +466,21 @@ function StoryState:ShowLine(line)
         print("[StoryState][WARN] ShowLine 收到 nil 行（事件与数据不一致），跳过")
         return
     end
+    local nightmareStage = not HEADLESS and NightmareStageOf(line) or nil
+    if nightmareStage then
+        self:ShowNightmareStage(nightmareStage, line.text or "")
+        return
+    end
+    local corridorStage = not HEADLESS and CorridorCgStageOf(line) or nil
+    if corridorStage then
+        if corridorStage == 1 and not self.corridorCgActive_ then
+            self:QueueCorridorCg(line)
+        else
+            if not self.corridorCgActive_ then self:StartCorridorCg() end
+            self:ShowCorridorCgLine(corridorStage, line)
+        end
+        return
+    end
     self:RefreshBackground()
     if self.safehouse_ then self.safehouse_:Hide() end
     self.dialogue_:ShowLine(line)
@@ -384,6 +502,14 @@ function StoryState:ShowChoices()
 end
 
 function StoryState:OnDialogueClick()
+    if self.nightmareActive_ then
+        if self.nightmareView_ then self.nightmareView_:SkipCurrentPhase() end
+        return
+    end
+    if self.corridorCgPending_ then
+        self:StartPendingCorridorCg()
+        return
+    end
     if self.overlayActive_ or self.historyOpen_ then
         return
     end
@@ -406,14 +532,159 @@ function StoryState:OnDialogueClick()
     if self.dialogue_:AdvancePage() then
         return
     end
+    -- 合并在同一条数据里的门变化旁白，在这里拆成两个可点击推进的 CG 节拍。
+    if self.corridorCgActive_ and self.corridorCgStage_ == 1
+        and self.corridorCgBeat_ == 1 then
+        self:ShowCorridorFaceBeat()
+        return
+    end
     -- 帧冷却：防止快速连点/同帧重复事件连续跳过多句
     local frame = self.frame_ or 0
     if self.lastAdvanceFrame_ and (frame - self.lastAdvanceFrame_) < ADVANCE_COOLDOWN_FRAMES then
         return
     end
     self.lastAdvanceFrame_ = frame
+    if self.corridorCgActive_ and self.corridorCgStage_ == 4 then
+        local yinyang = self.app.GetYinYang and self.app:GetYinYang() or nil
+        if yinyang then yinyang:Disable("STORY") end
+        self:StopCorridorCg()
+    end
     local event = story:Advance()
     self:ApplyEvent(event)
+end
+
+-- ---------------------------------------------------------------------------
+-- 第一章开场噩梦 CG
+-- ---------------------------------------------------------------------------
+
+---@param stage integer
+---@param text string
+function StoryState:ShowNightmareStage(stage, text)
+    if not self.nightmareView_ then
+        self.nightmareView_ = NightmareCinematicView.New({
+            onStageComplete = function(completedStage)
+                self:AdvanceNightmareStage(completedStage)
+            end,
+        })
+        self.nightmareLayer_ = self.app:GetUI():MountLayer(
+            self.nightmareView_:Build(), "overlay")
+    end
+    self.nightmareActive_ = true
+    self.nightmareStage_ = stage
+    self.awaitingChoice_ = false
+    if self.dialogue_ then self.dialogue_:SetVisible(false) end
+    self.nightmareView_:PlayStage(stage, stage == 1 and NIGHTMARE_DISPLAY_1 or text)
+end
+
+---@param completedStage integer
+function StoryState:AdvanceNightmareStage(completedStage)
+    if not self.nightmareActive_ or completedStage ~= self.nightmareStage_ then return end
+    local story = self.app:GetStory()
+    if completedStage == 3 then
+        -- CG 结束直接进入场景1探索。后续醒来、短信与教程从 ch01_wake_01
+        -- 起改由 EXPLORATION 的普通对话框继续播放，不丢失原剧情内容。
+        local session = self.app:GetSession()
+        if session then
+            session:SetFlagValue("current_scene", "ch01_rental_room")
+            session.currentStoryNode = "ch01_wake_01"
+        end
+        self:StopNightmareCinematic()
+        self.app:GetStates():ReplaceState("EXPLORATION")
+        return
+    end
+    self.lastAdvanceFrame_ = self.frame_ or 0
+    self:ApplyEvent(story:Advance())
+end
+
+function StoryState:StopNightmareCinematic()
+    self.nightmareActive_ = false
+    self.nightmareStage_ = 0
+    if self.nightmareLayer_ and self.app and self.app.GetUI then
+        self.app:GetUI():UnmountLayer(self.nightmareLayer_)
+    end
+    self.nightmareLayer_ = nil
+    self.nightmareView_ = nil
+end
+
+-- ---------------------------------------------------------------------------
+-- 楼道门缝异象：场景2内嵌 CG（HUD / 对话框保持常规布局）
+-- ---------------------------------------------------------------------------
+
+---@param line table
+function StoryState:QueueCorridorCg(line)
+    self.corridorCgPending_ = true
+    self.corridorCgDelay_ = CORRIDOR_CG_DELAY
+    self.corridorCgPendingLine_ = line
+    self.awaitingChoice_ = false
+    if self.dialogue_ then self.dialogue_:SetVisible(false) end
+end
+
+function StoryState:StartPendingCorridorCg()
+    if not self.corridorCgPending_ then return end
+    local line = self.corridorCgPendingLine_
+    self.corridorCgPending_ = false
+    self.corridorCgPendingLine_ = nil
+    self:StartCorridorCg()
+    if line then self:ShowCorridorCgLine(1, line) end
+end
+
+function StoryState:StartCorridorCg()
+    local session = self.app:GetSession()
+    if session then
+        -- 击杀提示结束后强制回到场景2，并使用场景2默认入口重置角色位置。
+        session:SetFlagValue("current_scene", "ch01_apartment_corridor")
+        local ingame = self.app:GetStates():GetState("IN_GAME")
+        local sceneView = ingame and ingame:GetSceneView() or nil
+        if sceneView then
+            sceneView:SetNextSpawn("enter")
+            sceneView:RefreshStoryItems(session)
+        end
+    end
+    self.corridorCgActive_ = true
+    if self.corridorCgPanel_ then
+        self.corridorCgPanel_:SetBackgroundImage(CORRIDOR_CG_IMAGE_CHANGE)
+        self.corridorCgPanel_:SetVisible(true)
+    end
+end
+
+---@param stage integer
+---@param line table
+function StoryState:ShowCorridorCgLine(stage, line)
+    self.corridorCgStage_ = stage
+    self.corridorCgBeat_ = stage == 1 and 1 or 2
+    if self.corridorCgPanel_ then
+        self.corridorCgPanel_:SetBackgroundImage(
+            stage == 1 and CORRIDOR_CG_IMAGE_CHANGE or CORRIDOR_CG_IMAGE_FACE)
+    end
+    if self.safehouse_ then self.safehouse_:Hide() end
+    local displayLine = {
+        type = line.type,
+        speaker = line.speaker,
+        text = stage == 1 and CORRIDOR_DISPLAY_CHANGE or line.text,
+    }
+    self.dialogue_:ShowLine(displayLine)
+    self.awaitingChoice_ = false
+end
+
+function StoryState:ShowCorridorFaceBeat()
+    self.corridorCgBeat_ = 2
+    if self.corridorCgPanel_ then
+        self.corridorCgPanel_:SetBackgroundImage(CORRIDOR_CG_IMAGE_FACE)
+    end
+    self.dialogue_:ShowLine({
+        type = "narration",
+        text = CORRIDOR_DISPLAY_FACE,
+    })
+end
+
+function StoryState:StopCorridorCg()
+    self.corridorCgActive_ = false
+    self.corridorCgPending_ = false
+    self.corridorCgDelay_ = 0
+    self.corridorCgStage_ = 0
+    self.corridorCgBeat_ = 0
+    self.corridorCgPendingLine_ = nil
+    if self.corridorCgPanel_ then self.corridorCgPanel_:SetVisible(false) end
 end
 
 function StoryState:OnChoiceSelected(index)

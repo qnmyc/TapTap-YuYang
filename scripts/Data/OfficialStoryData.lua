@@ -98,6 +98,9 @@ function M.ResolveIdleNode(session)
     if type(scene) ~= "string" then
         return nil
     end
+    if IDLE_NODES[scene] == "ch01_room_idle" and session:GetFlag("ch01_room_choice_done") then
+        return "ch01_room_quiet"
+    end
     return IDLE_NODES[scene]
 end
 

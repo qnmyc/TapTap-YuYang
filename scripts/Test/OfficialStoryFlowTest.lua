@@ -256,7 +256,7 @@ function HandleUpdate(eventType, eventData)
         if active() == "EXPLORATION"
             and session():GetFlagValue("current_scene") == "ch01_apartment_corridor" then
             local sv = sceneView()
-            check(sv and sv:GetStoryItemCount() == 3, "P4 楼道 3 个剧情调查物可用（2 个红点 + 灯光环境调查）")
+            check(sv and sv:GetStoryItemCount() == 2, "P4 楼道 2 个剧情调查物可用（邻居的门 + 传单）")
             phase_ = 18
         end
         return

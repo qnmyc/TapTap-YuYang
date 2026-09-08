@@ -15,7 +15,8 @@
 --             调查物坐标（id 必须已登记 StoryRegistry.investigate_items）；
 --             radius 缺省 DEFAULT_INTERACT_RADIUS；priority 同距离档排序用
 --   exits     { { id, label, x, y, node?, to_scene?, spawn_id?,
---                 enabled_if?, locked_hint? } }
+--                 enabled_if?, locked_hint?, auto_enter?, auto_direction?,
+--                 auto_width? } }
 --             出口 = 特殊交互物（门形色块占位）：
 --               node       触发既有剧情节点（推荐：set_scene 由剧情承载，
 --                          探索层不复制剧情文本/分支）
@@ -24,6 +25,9 @@
 --                          op：exists/is_true/…/all/any）；未满足 = 出口可见
 --                          可选但「不可离开」，确认时提示 locked_hint
 --               spawn_id   目标场景出生点（缺省用目标场景默认 spawn）
+--               auto_enter 门/电梯走入触发；不进入交互候选、不显示交互键
+--               auto_direction 触发所需移动方向（up/down/left/right）
+--               auto_width 与入口轴向对齐的容差（缺省 radius * 0.5）
 --   edge_exits { { id, edge="left"|"right", to_scene, spawn_id? } }
 --             无按钮的场景边缘连接；角色持续朝对应边缘移动时自动切场景。
 --   npcs      { { id, label, x, y, node, radius?, priority? } }
@@ -113,7 +117,7 @@ M.scenes = {
             -- 房门 → 楼道（触发既有剧情节点：内含 set_scene，探索层不复制）
             { id = "exit_to_corridor", label = "房门（出去）", x = 975, y = 255,
               node = "ch01_corr_enter", spawn_id = "room_door", radius = 150,
-              action_label = "出去" },
+              auto_enter = true, auto_direction = "up", auto_width = 90 },
         },
     },
     ch01_apartment_corridor = {
@@ -125,6 +129,7 @@ M.scenes = {
             -- 从赵叶家出来时位于画面最右；本场景 Y 被锁在底部通道。
             enter = { 1175, 553 },
             room_door = { 1175, 553 },
+            elevator = { 653, 553 },
         },
         show_markers = false,
         art = {
@@ -143,10 +148,8 @@ M.scenes = {
         -- 只能在 2.png 最底部横向移动：minY=maxY 从几何上锁死纵轴。
         walk_bounds_source = { minX = 150, maxX = 4800, minY = 2100, maxY = 2100 },
         items = {
-            -- 交互中心放在角色行走线上，marker_x/y 单独贴到墙面对应红点。
-            -- 灯光闪烁是原剧情已有的环境调查，参考图没有为它画红点，故保留
-            -- 靠近交互但不额外增加第四个探索标记。
-            corr_light = { x = 1000, y = 553, radius = 150, priority = 4 },
+            -- 场景2三个红眼从左到右：邻居的门、传单、电梯。
+            -- 调查中心放在角色行走线上，marker_x/y 单独贴到墙面对应红点。
             corr_door = { x = 45, y = 553, radius = 145, priority = 2,
                 marker_x = 33, marker_y = 444,
                 marker_image = "image/Assets/探索标记/红色眼睛.png", marker_w = 42, marker_h = 30 },
@@ -158,12 +161,14 @@ M.scenes = {
             -- 中央电梯通往邮箱所在的一楼区域；视觉标记对应 5.png 第三个红点。
             { id = "exit_to_mailbox_landing", label = "电梯", x = 653, y = 553,
               to_scene = "ch01_mailbox_landing", spawn_id = "elevator", radius = 190,
-              action_label = "乘坐电梯", marker_x = 653, marker_y = 382,
+              auto_enter = true, auto_direction = "up", auto_width = 90,
+              marker_x = 653, marker_y = 382,
               marker_image = "image/Assets/探索标记/红色眼睛.png", marker_w = 42, marker_h = 30 },
             -- 画面右端是赵叶家房门，允许沿原路返回。
             { id = "exit_to_rental_room", label = "赵叶家房门（回去）",
               x = 1220, y = 553, to_scene = "ch01_rental_room",
-              spawn_id = "door", radius = 150, action_label = "回家" },
+              spawn_id = "door", radius = 150,
+              auto_enter = true, auto_direction = "right" },
         },
     },
     -- 场景3：一楼邮箱区。3/4/5.png 是邮箱剧情中的信件道具，本阶段不铺进场景；
@@ -199,7 +204,8 @@ M.scenes = {
         exits = {
             { id = "exit_to_upper_corridor", label = "电梯（上楼）",
               x = 1090, y = 553, to_scene = "ch01_apartment_corridor",
-              spawn_id = "elevator", radius = 185, action_label = "上楼" },
+              spawn_id = "elevator", radius = 185,
+              auto_enter = true, auto_direction = "up", auto_width = 90 },
         },
         -- 从最左边继续向左移动，无按钮切换到楼外空地的最右侧。
         edge_exits = {

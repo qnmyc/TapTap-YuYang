@@ -237,9 +237,8 @@ function DialogueView:Build(opts)
     self.selector_ = CenterSnapSelector.New({
         kind = "choice",
         modal = self.choiceModal_,
-        -- 穿透（EXPLORATION 待命选项）：选择器落在下方安全带（对话盒上方），
-        -- 只捕获中心项点击，尽量不遮挡世界交互物（可边探索边对话）；
-        -- 模态（STORY 剧情分支）：居中，捕获中心+相邻项（底层已暂停）。
+        -- 剧情选项的中心位置由 HUD 美术稿统一指定；centerYRatio 仅保留给
+        -- 非剧情类型的兼容布局。穿透模式仍只捕获选项本身，其余点击继续传递。
         centerYRatio = self.choiceModal_ and 0.46 or 0.70,
         onConfirm = function(index)
             if self.onChoice then

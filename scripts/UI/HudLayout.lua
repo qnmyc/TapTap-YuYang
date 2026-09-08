@@ -28,6 +28,13 @@ HudLayout.HS_FILL = { x = 66, y = 967, w = 851, h = 141 }
 HudLayout.HS_FRAME = { x = 66, y = 974, w = 875, h = 134 }
 HudLayout.HS_LABELS = { x = 85, y = 974, w = 144, h = 131 }
 
+-- 阴阳眼按钮：源图透明画布中的 alpha 包围框。运行时使用裁切资源，
+-- 但仍按这里的原始 3840x2160 坐标放置，保证裁切前后位置完全一致。
+HudLayout.YINYANG_BUTTON = { x = 912, y = 138, w = 233, h = 601 }
+
+-- 中轴滚轮的中心选中项。素材「对话.png」给出的就是该项吸附后的最终位置。
+HudLayout.CHOICE_SELECTED = { x = 947, y = 553, w = 1312, h = 782 }
+
 HudLayout.BOTTOM_ITEM_FRAME = { x = 68, y = 1147, w = 872, h = 940 }
 HudLayout.BOTTOM_MOVE_FRAME = { x = 68, y = 1151, w = 872, h = 936 }
 HudLayout.INVENTORY_ENTRY = { x = 81, y = 1258, w = 477, h = 791 }
