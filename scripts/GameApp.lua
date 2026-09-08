@@ -212,6 +212,7 @@ end
 function GameApp:RegisterStates()
     self.states_:RegisterState("BOOT", require("States/BootState"))
     self.states_:RegisterState("MAIN_MENU", require("States/MainMenuState"))
+    self.states_:RegisterState("TO_BE_CONTINUED", require("States/ToBeContinuedState"))
     self.states_:RegisterState("SETTINGS", require("States/SettingsState"))
     self.states_:RegisterState("IN_GAME", require("States/InGameState"))
     self.states_:RegisterState("STORY", require("States/StoryState"))
@@ -496,6 +497,10 @@ end
 --- 根据存档中的状态进入对应游戏状态
 ---@param session GameSession
 function GameApp:EnterSessionState(session)
+    if require("Data/ChapterOneRelease").IsEndingSession(session) then
+        self.states_:ResetTo("TO_BE_CONTINUED")
+        return
+    end
     local stateId = session.currentState
     if not StateStack.GAMEPLAY_STATES[stateId] and stateId ~= "MAIN_MENU" then
         stateId = "MAIN_MENU"

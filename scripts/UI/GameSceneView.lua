@@ -899,11 +899,24 @@ function GameSceneView:BuildSceneArt(sceneId)
             top = sourceY * self.worldH_ / sourceH,
             width = sourceLayerW * self.worldW_ / sourceW,
             height = sourceLayerH * self.worldH_ / sourceH,
-            backgroundImage = art.directory .. layer.file,
+            backgroundImage = not layer.crop and (layer.image_path or (art.directory .. layer.file)) or nil,
             backgroundFit = "fill",
             zIndex = depth,
             pointerEvents = "none",
         }
+        -- 非破坏性裁切：原图保留，子图按像素裁切框复位，父容器只显示有效区域。
+        if layer.crop then
+            local crop = layer.crop
+            local sx = sourceLayerW * self.worldW_ / sourceW / crop.w
+            local sy = sourceLayerH * self.worldH_ / sourceH / crop.h
+            widget:SetStyle({ overflow = "hidden" })
+            widget:AddChild(UI.Panel {
+                position = "absolute", left = -crop.x * sx, top = -crop.y * sy,
+                width = crop.source_w * sx, height = crop.source_h * sy,
+                backgroundImage = layer.image_path or (art.directory .. layer.file),
+                backgroundFit = "fill", pointerEvents = "none",
+            })
+        end
         self.depthRoot_:AddChild(widget)
         self.artWidgets_[#self.artWidgets_ + 1] = widget
         self.artVisibility_[#self.artVisibility_ + 1] = {

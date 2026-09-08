@@ -33,6 +33,7 @@ for itemId, def in pairs(StoryRegistry.items or {}) do
         name = def.name,
         description = def.description,
         icon = def.icon,
+        image = def.image,
         max_stack = def.max_stack,
         category = def.category,
         usable = def.usable,

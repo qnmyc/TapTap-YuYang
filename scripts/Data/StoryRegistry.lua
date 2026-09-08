@@ -320,7 +320,15 @@ M.items = {
     -- 读表数据（行疆1_第一二幕_线索读表数据）增量物品：把原本仅作线索/旁白
     -- 呈现的「载体物」物品化进背包（台词仍以原始文案为准，物品只补数据）。
     -- 第一幕·邮箱两封信（信一=擢升信，信二=匿名纸条；信二同时产出线索周家父女）。
+    mailbox_envelopes = {
+        name = "邮箱里的信封",
+        description = "从一楼306邮箱中取出的两个黄色信封，分别装着行疆旅社的擢升信和提醒赵叶帮助周家父女的匿名纸条。信件已取出，信封一并留存。",
+        icon = "note",
+        image = "image/MailboxItems/3.png",
+        max_stack = 1, category = "key", usable = false, droppable = false,
+    },
     xingjiang_promotion_letter = {
+        image = "image/MailboxItems/4.png",
         name = "行疆旅社擢升信",
         description = "盖有行疆旅社公章（展翅鸿雁剪影）的正式信函。确认赵叶举报黄静淑"
             .. "滥用解封术一事属实，并擢升赵叶为第三队队长。出租屋 306 邮箱中信一。",
@@ -331,6 +339,7 @@ M.items = {
         droppable = false,
     },
     anonymous_note_zhou = {
+        image = "image/MailboxItems/5.png",
         name = "匿名纸条（周家父女）",
         description = "没有公章的对折纸条，纸质粗糙像是从笔记本上撕下来的，字迹潦草墨迹洇开："
             .. "「遇周家父女，务必相助，小心…」后面模糊不清。出租屋 306 邮箱中信二。",

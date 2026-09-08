@@ -89,6 +89,7 @@ end
 ---@param dt number
 function InGameState:OnSceneUpdate(dt)
     if self.sceneView_ then
+        self.sceneView_:RefreshStoryItems(self.app:GetSession())
         self.sceneView_:Update(self.app:GetUI():GetSafeRect())
     end
     if self.app:GetSession() then

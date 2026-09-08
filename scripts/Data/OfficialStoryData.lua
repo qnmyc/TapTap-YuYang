@@ -11,6 +11,7 @@
 local StoryRunner = require("Core/StoryRunner")
 
 local StoryRegistry = require("Data/StoryRegistry")
+local ChapterOneRelease = require("Data/ChapterOneRelease")
 
 -- 章节 → 数据模块列表（新增：先跑转换工具生成数据，再把模块名加到这里）
 local CHAPTER_MODULES = {
@@ -55,12 +56,17 @@ local M = {
 }
 
 for chapter, modules in pairs(CHAPTER_MODULES) do
-    for _, moduleName in ipairs(modules) do
+    local visibleModules = ChapterOneRelease.IsHiddenChapter(chapter) and {} or modules
+    for _, moduleName in ipairs(visibleModules) do
         local path = "Data/" .. moduleName
         local ok, mod = pcall(require, path)
         if ok and type(mod) == "table" and type(mod.nodes) == "table" then
             if moduleName == "Ch01CorridorStoryData" then
                 require("Data/Ch01LoftIntegration").Apply(mod)
+                require("Data/Ch01MailboxIntegration").Apply(mod)
+            end
+            if moduleName == "Ch01NextDayStoryData" then
+                ChapterOneRelease.Apply(mod)
             end
             StoryRunner.RegisterDataSource(mod)
             if not M.entry[chapter] and mod.ENTRY_NODE then

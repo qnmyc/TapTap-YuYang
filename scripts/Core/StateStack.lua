@@ -34,6 +34,7 @@ StateStack.IN_GAME_ID = "IN_GAME"
 StateStack.FLOW_STATES = {
     BOOT = true,
     MAIN_MENU = true,
+    TO_BE_CONTINUED = true,
 }
 
 ---@param app table

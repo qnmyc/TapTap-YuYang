@@ -401,6 +401,11 @@ function StoryState:ApplyEvent(event)
     if not event or self.exited_ then
         return
     end
+    -- 片尾先拆掉玩法/HUD；同批自动保存和章节横幅不盖住黑屏。
+    if event.type == "finished" and event.state == "TO_BE_CONTINUED" then
+        self.app:GetStates():ResetTo("TO_BE_CONTINUED")
+        return
+    end
     -- 瞬时事件（toast / banner / checkpoint）
     if event.transients then
         for _, t in ipairs(event.transients) do

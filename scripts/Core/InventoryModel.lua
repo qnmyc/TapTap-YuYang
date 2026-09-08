@@ -50,6 +50,7 @@ function InventoryModel.RegisterDefinition(def)
         name = type(def.name) == "string" and def.name or def.item_id,
         description = type(def.description) == "string" and def.description or "",
         icon = type(def.icon) == "string" and def.icon or "",
+        image = type(def.image) == "string" and def.image or nil,
         max_stack = (type(def.max_stack) == "number" and def.max_stack >= 1)
             and math.floor(def.max_stack) or 1,
         category = type(def.category) == "string" and def.category or "misc",

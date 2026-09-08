@@ -171,9 +171,7 @@ M.scenes = {
               auto_enter = true, auto_direction = "right" },
         },
     },
-    -- 场景3：一楼邮箱区。3/4/5.png 是邮箱剧情中的信件道具，本阶段不铺进场景；
-    -- 6.png 是效果图里的临时红点，改为复用统一探索标记；7/8/9.png 属于后续
-    -- 异变表现，未到对应剧情阶段前不显示。
+    -- 场景3：3/4/5 为背包物品；7/8/9 按出现、扩大、击杀切换。
     ch01_mailbox_landing = {
         title = "一楼邮箱区",
         size = { w = 1290, h = 790 },
@@ -191,6 +189,9 @@ M.scenes = {
             layers = {
                 { file = "1.png", depth_y = 0 },
                 { file = "2.png", depth_y = 80, x = 0, y = 557, w = 5000, h = 1673 },
+                { file = "7png.png", depth_y = 3100, visible_if_flag = "ch01_mailbox_ghost_1" },
+                { file = "8.png", depth_y = 3100, visible_if_flag = "ch01_mailbox_ghost_2" },
+                { file = "9.png", depth_y = 3100, visible_if_flag = "ch01_mailbox_ghost_3" },
             },
         },
         -- 沿 2.png 底部通道横向移动；调查中心仍位于行走线上，红眼单独贴到 302
@@ -238,6 +239,9 @@ M.scenes = {
                 -- 楼梯与栏杆在人物前景，人物经过入口时获得正确遮挡。
                 { file = "5.png", depth_y = 2556, x = 3049, y = 505, w = 887, h = 2059 },
                 { file = "6.png", depth_y = 140, x = 4012, y = 217, w = 988, h = 157 },
+                { image_path = "image/Characters/zhou_ghost.png", depth_y = 2370,
+                  x = -180, y = 1190, w = 1180, h = 1180,
+                  crop = { x = 94, y = 650, w = 1386, h = 1422, source_w = 2600, source_h = 3600 } },
             },
         },
         -- 可在室外地面活动；右侧楼梯/楼体以可行走边界截断。
@@ -282,6 +286,9 @@ M.scenes = {
                 { file = "11.png",   depth_y = 1288, x = 1948, y = 706,  w = 910,  h = 582 },
                 { file = "8.png",    depth_y = 1460, x = 1674, y = 727,  w = 1980, h = 733 },
                 { file = "9.png",    depth_y = 2437, x = 3265, y = 1332, w = 380,  h = 1105 },
+                { image_path = "image/Characters/zhou_ghost.png", depth_y = 1570,
+                  x = 1020, y = 800, w = 820, h = 770,
+                  crop = { x = 94, y = 650, w = 1386, h = 1422, source_w = 2600, source_h = 3600 } },
                 -- 阴阳眼效果直接使用独立透明层，关闭时完全隐藏。
                 { file = "2602.png", depth_y = 740,  x = 2184, y = 310,  w = 1462, h = 426,
                   visibility = "yinyang_only" },
@@ -331,7 +338,7 @@ M.scenes = {
         npcs = {
             -- 周大伟鬼魂（进入车棚即在；对话入口 = 既有五问 intro 节点，
             -- 台词/topic_menu 门控全部由 StoryRunner 承载）
-            { id = "npc_zhou_dawei", label = "周大伟", x = 806, y = 555,
+            { id = "npc_zhou_dawei", label = "周大伟", x = 380, y = 500,
               node = "ch01_zhou_menu_intro", priority = 1 },
         },
         -- 收束为剧情驱动（五问完成 topic_menu 自动汇合→匿名短信→回家）；

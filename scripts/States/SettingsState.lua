@@ -224,78 +224,52 @@ function SettingsState:BuildDrawnControls(layer)
 end
 
 function SettingsState:BuildAboutPage(layer)
+    local paragraphs = {
+        "《行疆》是一款融合中式恐怖、剧情探索与线索推理的悬疑游戏。",
+        "一场反复纠缠的噩梦，两封来历不同的信，让本想远离往事的赵叶再次踏入异常之中。熟悉的出租屋、昏暗的楼道、荒废的车棚，逐渐显露出另一副面貌。那些看似无关的痕迹，似乎都在指向被人刻意掩埋的过去。",
+        "你将扮演拥有阴阳眼的赵叶，在现实与异象之间寻找线索，倾听亡魂未尽的话语，并在危机中作出选择。",
+        "并非每个鬼魂都怀有恶意，也并非每一句求助都值得相信。",
+        "有些故事，只有看见之后，才真正开始。",
+    }
+    local content = UI.Panel {
+        width = "100%", flexDirection = "column", gap = 16,
+        paddingRight = 12, paddingBottom = 16, pointerEvents = "box-none",
+    }
+    for _, paragraph in ipairs(paragraphs) do
+        content:AddChild(UI.Label {
+            text = paragraph, width = "100%", fontSize = 16,
+            lineHeight = 1.55, fontColor = INK_SOFT,
+            textAlign = "left", whiteSpace = "normal", wordBreak = "break-word",
+            pointerEvents = "none",
+        })
+    end
     layer:AddChild(UI.Panel {
+        id = "settingsAbout",
         position = "absolute",
-        left = Pct(2130, DESIGN_W),
-        top = Pct(290, DESIGN_H),
-        width = Pct(1190, DESIGN_W),
-        height = Pct(1390, DESIGN_H),
-        alignItems = "center",
-        pointerEvents = "none",
+        left = Pct(2130, DESIGN_W), top = Pct(290, DESIGN_H),
+        width = Pct(1190, DESIGN_W), height = Pct(1590, DESIGN_H),
+        flexDirection = "column", alignItems = "center",
+        pointerEvents = "box-none",
         children = {
             UI.Label {
-                text = "关于我们",
-                width = "100%",
-                fontSize = 30,
-                fontWeight = "bold",
-                fontColor = INK,
-                textAlign = "center",
+                text = "关于", width = "100%", fontSize = 28,
+                fontWeight = "bold", fontColor = INK, textAlign = "center",
             },
             UI.Panel {
-                width = "62%",
-                height = 3,
-                marginTop = 14,
-                backgroundColor = { 133, 91, 69, 180 },
-                pointerEvents = "none",
+                width = "62%", height = 2, marginTop = 10,
+                backgroundColor = { 133, 91, 69, 180 }, pointerEvents = "none",
             },
             UI.Label {
-                text = "《行疆旅社》",
-                width = "100%",
-                marginTop = 74,
-                fontSize = 25,
-                fontWeight = "bold",
-                fontColor = INK,
-                textAlign = "center",
+                text = "《行疆》", width = "100%", marginTop = 18,
+                marginBottom = 18, fontSize = 24, fontWeight = "bold",
+                fontColor = INK, textAlign = "center",
             },
-            UI.Label {
-                text = "一段穿行于边疆与旅途的故事。",
-                width = "88%",
-                marginTop = 52,
-                fontSize = 17,
-                fontColor = INK_SOFT,
-                textAlign = "center",
-            },
-            UI.Label {
-                text = "在旅社短暂停驻，",
-                width = "88%",
-                marginTop = 24,
-                fontSize = 17,
-                fontColor = INK_SOFT,
-                textAlign = "center",
-            },
-            UI.Label {
-                text = "在风沙、人情与秘密之间继续前行。",
-                width = "88%",
-                marginTop = 10,
-                fontSize = 17,
-                fontColor = INK_SOFT,
-                textAlign = "center",
-            },
-            UI.Label {
-                text = "感谢每一位踏入旅社的旅人。",
-                width = "88%",
-                marginTop = 78,
-                fontSize = 16,
-                fontColor = INK,
-                textAlign = "center",
-            },
-            UI.Label {
-                text = "愿你此去山高路远，仍有灯火可归。",
-                width = "88%",
-                marginTop = 18,
-                fontSize = 15,
-                fontColor = INK_SOFT,
-                textAlign = "center",
+            -- 右页独立滚动，窄屏也可读完全文；不影响左页设置拖动。
+            UI.ScrollView {
+                id = "settingsAboutText", width = "100%",
+                flexGrow = 1, flexBasis = 0,
+                scrollX = false, scrollY = true, showScrollbar = true,
+                children = { content },
             },
         },
     })

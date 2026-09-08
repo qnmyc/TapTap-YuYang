@@ -274,6 +274,7 @@ function InventoryView:BindCell(cell, index, data)
     if not data or data.empty then
         cell.root:SetStyle({ opacity = 1, borderWidth = 0, borderColor = { 0, 0, 0, 0 } })
         cell.icon:SetText("")
+        cell.icon:SetBackgroundImage("")
         cell.name:SetText("")
         cell.name:SetStyle({ fontColor = COLORS.empty })
         cell.count:SetText("")
@@ -287,7 +288,9 @@ function InventoryView:BindCell(cell, index, data)
         borderWidth = selected and 3 or 0,
         borderColor = selected and COLORS.selected or { 0, 0, 0, 0 },
     })
-    cell.icon:SetText((def and ICON_TEXT[def.icon]) or "物")
+    cell.icon:SetText(def and def.image and "" or ((def and ICON_TEXT[def.icon]) or "物"))
+    cell.icon:SetBackgroundImage(def and def.image or "")
+    cell.icon:SetStyle({ width = 64, height = 44, backgroundFit = "contain" })
     cell.name:SetText(def and def.name or tostring(data.item_id))
     cell.name:SetStyle({ fontColor = COLORS.pale })
     cell.count:SetText("×" .. tostring(data.quantity))
@@ -456,7 +459,9 @@ function InventoryView:OpenDetail(index)
     self.selectedIndex_ = index
     local def = InventoryModel.GetDefinition(data.item_id)
     if self.detailIcon_ then
-        self.detailIcon_:SetText((def and ICON_TEXT[def.icon]) or "物")
+        self.detailIcon_:SetText(def and def.image and "" or ((def and ICON_TEXT[def.icon]) or "物"))
+        self.detailIcon_:SetBackgroundImage(def and def.image or "")
+        self.detailIcon_:SetStyle({ width = "100%", height = "100%", backgroundFit = "contain" })
     end
     if self.detailName_ then
         self.detailName_:SetText(def and def.name or tostring(data.item_id))

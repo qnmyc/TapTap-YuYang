@@ -746,6 +746,8 @@ next: ch01_nextday_complete_banner
 --- end
 
 --- node
+# 当前第一章限定版：Data/ChapterOneRelease 在运行时把本节点及后续待命入口
+# 替换为 TO_BE_CONTINUED（黑屏后淡入“未完待续”并停留）。以下完整版本内容暂存。
 id: ch01_nextday_complete_banner
 type: banner
 source_index: nd-71
