@@ -168,6 +168,26 @@ function Start()
             and yard.edge_exits[1].to_scene == "ch01_mailbox_landing"
             and yard.edge_exits[1].spawn_id == "from_yard",
         "场景5最右端连续移动可原路返回场景3左端")
+    local shed = SceneData.Get("ch01_abandoned_carport")
+    check(shed and shed.art and shed.art.source_size.w == 4800
+            and shed.art.source_size.h == 2700 and #shed.art.layers == 13,
+        "场景6按 4800x2700 原画布接入裁切后的废车棚分层")
+    check(shed and shed.art.layers[12].file == "2602.png"
+            and shed.art.layers[12].visibility == "yinyang_only"
+            and shed.art.layers[13].file == "2603.png"
+            and shed.art.layers[13].visibility == "yinyang_only",
+        "废车棚血字与蛇影仅在阴阳眼开启后显示")
+    check(shed and shed.art.layers[8].file == "6.png",
+        "废车棚自由探索使用剧情断裂后的梯子，不接入完整梯子层")
+    local allShedMarkersReuseEye = shed ~= nil
+    for _, item in pairs((shed and shed.items) or {}) do
+        allShedMarkersReuseEye = allShedMarkersReuseEye
+            and item.marker_image == "image/Assets/探索标记/红色眼睛.png"
+            and item.marker_w == 42 and item.marker_h == 30
+    end
+    check(allShedMarkersReuseEye, "废车棚全部调查点复用统一缩小红色眼睛图标")
+    check(shed and #SceneData.GetCollisionRects("ch01_abandoned_carport") == 5,
+        "废车棚配置可行走边界与五组静态物件碰撞")
 
     -- ---- 4. GameSession HP/SP 钳制 ----
     local s = GameSession.New()

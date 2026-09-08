@@ -11,6 +11,9 @@ local Display = require("Core/Display")
 ---@type any
 local SettingsState = BaseState.New()
 SettingsState.stateId = "SETTINGS"
+-- 设置页可能从局内暂停菜单打开，必须挂到 overlayContainer。
+-- 否则它会进入 gameplayContainer，被后挂载的 HUD 头像、状态条和摇杆盖住。
+SettingsState.isOverlay = true
 
 local DESIGN_W = 3840
 local DESIGN_H = 2160

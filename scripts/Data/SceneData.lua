@@ -29,7 +29,8 @@
 --   npcs      { { id, label, x, y, node, radius?, priority? } }
 --             NPC 对话入口（靠近交互 → BeginDialogue(node)；台词仍由
 --             StoryRunner/既有节点承载，探索层只触发）
---   art       正式分层场景图；所有 layer 使用同一源画布原点。
+--   art       正式分层场景图；所有 layer 使用同一源画布原点；layer.visibility
+--             可设为 "yinyang_only"，只在阴阳眼开启时显示。
 --   walk_bounds_source / colliders_source
 --             以 art.source_size 为坐标系的可行走边界与静态碰撞矩形；查询时
 --             统一换算到世界坐标，避免表现层和碰撞层各维护一套位置。
@@ -63,29 +64,29 @@ M.scenes = {
         },
         show_markers = false,
         art = {
-            directory = "image/Assets/场景1/",
+            directory = "image/OptimizedScenes/scene1/",
             source_size = { w = 5000, h = 3000 },
             fit_to_viewport = true,
             -- depth_y 是物件与地面接触处的源图 Y；角色脚底越靠下，层级越高。
             -- 17.png 是人物层，本阶段按用户要求不接入。
             layers = {
                 { file = "1.png",  depth_y = 0 },
-                { file = "2.png",  depth_y = 120 },
-                { file = "3.png",  depth_y = 160 },
-                { file = "4.png",  depth_y = 2010 },
-                { file = "5.png",  depth_y = 2520 },
-                { file = "6.png",  depth_y = 1070 },
-                { file = "7.png",  depth_y = 1425 },
-                { file = "8.png",  depth_y = 2830 },
-                { file = "9.png",  depth_y = 2275 },
+                { file = "2.png",  depth_y = 120, x = 303, y = 44, w = 4420, h = 2849 },
+                { file = "3.png",  depth_y = 160, x = 3440, y = 131, w = 685, h = 779 },
+                { file = "4.png",  depth_y = 2010, x = 458, y = 726, w = 450, h = 1302 },
+                { file = "5.png",  depth_y = 2520, x = 4058, y = 1113, w = 541, h = 1415 },
+                { file = "6.png",  depth_y = 1070, x = 4170, y = 233, w = 438, h = 845 },
+                { file = "7.png",  depth_y = 1425, x = 652, y = 540, w = 1666, h = 925 },
+                { file = "8.png",  depth_y = 2830, x = 4141, y = 1992, w = 454, h = 843 },
+                { file = "9.png",  depth_y = 2275, x = 653, y = 1478, w = 1705, h = 805 },
                 -- 桌面摆件必须明确高于茶几层，避免同 zIndex 下被桌面覆盖。
-                { file = "10.png", depth_y = 2350 },
-                { file = "11.png", depth_y = 2350 },
-                { file = "12.png", depth_y = 2350 },
-                { file = "13.png", depth_y = 2350 },
-                { file = "14.png", depth_y = 2155 },
-                { file = "15.png", depth_y = 1095 },
-                { file = "16.png", depth_y = 1110 },
+                { file = "10.png", depth_y = 2350, x = 1084, y = 1605, w = 282, h = 343 },
+                { file = "11.png", depth_y = 2350, x = 1535, y = 1708, w = 212, h = 313 },
+                { file = "12.png", depth_y = 2350, x = 1920, y = 1792, w = 289, h = 272 },
+                { file = "13.png", depth_y = 2350, x = 1854, y = 1732, w = 250, h = 163 },
+                { file = "14.png", depth_y = 2155, x = 400, y = 1019, w = 345, h = 1144 },
+                { file = "15.png", depth_y = 1095, x = 2831, y = 280, w = 570, h = 819 },
+                { file = "16.png", depth_y = 1110, x = 3997, y = 890, w = 226, h = 224 },
             },
         },
         -- 房间外框与墙面区域不可进入；角色活动在木地板范围内。
@@ -127,16 +128,16 @@ M.scenes = {
         },
         show_markers = false,
         art = {
-            directory = "image/Assets/场景2/",
+            directory = "image/OptimizedScenes/scene2/",
             source_size = { w = 5000, h = 3000 },
             fit_to_viewport = true,
             -- 5.png 只有效果图中的红眼标注，按用户要求不接入；
             -- 统一改用项目探索标记资产。3/4 是门框前景层。
             layers = {
                 { file = "1.png", depth_y = 0 },
-                { file = "2.png", depth_y = 80 },
-                { file = "3.png", depth_y = 2300 },
-                { file = "4.png", depth_y = 2320 },
+                { file = "2.png", depth_y = 80, x = 0, y = 567, w = 5000, h = 1669 },
+                { file = "3.png", depth_y = 2300, x = 1344, y = 87, w = 2377, h = 2913 },
+                { file = "4.png", depth_y = 2320, x = 0, y = 928, w = 5000, h = 1533 },
             },
         },
         -- 只能在 2.png 最底部横向移动：minY=maxY 从几何上锁死纵轴。
@@ -179,12 +180,12 @@ M.scenes = {
         },
         show_markers = false,
         art = {
-            directory = "image/Assets/场景3/",
+            directory = "image/OptimizedScenes/scene3/",
             source_size = { w = 5000, h = 3000 },
             fit_to_viewport = true,
             layers = {
                 { file = "1.png", depth_y = 0 },
-                { file = "2.png", depth_y = 80 },
+                { file = "2.png", depth_y = 80, x = 0, y = 557, w = 5000, h = 1673 },
             },
         },
         -- 沿 2.png 底部通道横向移动；调查中心仍位于行走线上，红眼单独贴到 302
@@ -218,17 +219,17 @@ M.scenes = {
         },
         show_markers = false,
         art = {
-            directory = "image/Assets/场景5/",
+            directory = "image/OptimizedScenes/scene5/",
             source_size = { w = 5000, h = 3000 },
             fit_to_viewport = true,
             layers = {
                 { file = "1.png", depth_y = 0 },
-                { file = "2.png", depth_y = 80 },
-                { file = "3.png", depth_y = 100 },
-                { file = "4.png", depth_y = 120 },
+                { file = "2.png", depth_y = 80, x = 0, y = 1556, w = 5000, h = 1444 },
+                { file = "3.png", depth_y = 100, x = 3864, y = 78, w = 1136, h = 2485 },
+                { file = "4.png", depth_y = 120, x = 3918, y = 562, w = 1082, h = 1667 },
                 -- 楼梯与栏杆在人物前景，人物经过入口时获得正确遮挡。
-                { file = "5.png", depth_y = 2556 },
-                { file = "6.png", depth_y = 140 },
+                { file = "5.png", depth_y = 2556, x = 3049, y = 505, w = 887, h = 2059 },
+                { file = "6.png", depth_y = 140, x = 4012, y = 217, w = 988, h = 157 },
             },
         },
         -- 可在室外地面活动；右侧楼梯/楼体以可行走边界截断。
@@ -243,26 +244,80 @@ M.scenes = {
     },
     ch01_abandoned_carport = {
         title = "废弃车棚",
-        size = { w = 2400, h = 1350 },
+        -- 场景6：4800x2700 原画布整体适配探索框；透明图层裁切后仍按原坐标复位。
+        size = { w = 1290, h = 790 },
         palette = { 150, 100, 190, 255 },
-        spawns = { enter = { 400, 1000 } }, -- 车棚入口（左下）
+        spawns = { enter = { 323, 673 } }, -- 车棚入口（原图约 1200,2300）
+        show_markers = false,
+        art = {
+            directory = "image/OptimizedScenes/scene6/",
+            source_size = { w = 4800, h = 2700 },
+            fit_to_viewport = true,
+            -- 5.png 是折断前的完整梯子；自由探索发生在梯子断裂后，改用 6.png。
+            -- 12.png 是合成稿中的红眼标注，13/2601 及最后三张均为预览合成图，
+            -- 不作为运行时图层。调查标记统一复用项目红色眼睛素材。
+            layers = {
+                { file = "1.png",    depth_y = 0 },
+                { file = "2.png",    depth_y = 100,  x = 1074, y = 260,  w = 2584, h = 2218 },
+                { file = "4.png",    depth_y = 600,  x = 1133, y = 463,  w = 844,  h = 127 },
+                { file = "7.png",    depth_y = 610,  x = 1152, y = 358,  w = 628,  h = 110 },
+                { file = "2064.png", depth_y = 700,  x = 1718, y = 434,  w = 115,  h = 38 },
+                { file = "10.png",   depth_y = 990,  x = 1125, y = 940,  w = 1817, h = 49 },
+                { file = "3.png",    depth_y = 1127, x = 2864, y = 687,  w = 609,  h = 440 },
+                { file = "6.png",    depth_y = 1083, x = 1075, y = 868,  w = 535,  h = 215 },
+                { file = "11.png",   depth_y = 1288, x = 1948, y = 706,  w = 910,  h = 582 },
+                { file = "8.png",    depth_y = 1460, x = 1674, y = 727,  w = 1980, h = 733 },
+                { file = "9.png",    depth_y = 2437, x = 3265, y = 1332, w = 380,  h = 1105 },
+                -- 阴阳眼效果直接使用独立透明层，关闭时完全隐藏。
+                { file = "2602.png", depth_y = 740,  x = 2184, y = 310,  w = 1462, h = 426,
+                  visibility = "yinyang_only" },
+                { file = "2603.png", depth_y = 1090, x = 1075, y = 778,  w = 535,  h = 305,
+                  visibility = "yinyang_only" },
+            },
+        },
+        -- 角色在车棚下半部地面活动；碰撞体只覆盖物件落地占位，不挡住调查路径。
+        walk_bounds_source = { minX = 1150, maxX = 3550, minY = 1400, maxY = 2350 },
+        colliders_source = {
+            { id = "broken_ladder", x = 1100, y = 1050, w = 560, h = 250 },
+            { id = "bike",          x = 1940, y = 1180, w = 930, h = 190 },
+            { id = "middle_boxes",  x = 1660, y = 1320, w = 720, h = 180 },
+            { id = "right_boxes",   x = 2900, y = 1300, w = 700, h = 180 },
+            { id = "tool_rack",     x = 3260, y = 1900, w = 390, h = 560 },
+        },
         items = {
-            -- 旧物簇（入口自然路径一屏内；普通调查物）
-            shed_bike   = { x = 800,  y = 760, priority = 2 },
-            shed_tools  = { x = 980,  y = 900, priority = 3 },
-            shed_box    = { x = 760,  y = 1000, priority = 4 },
-            -- 断梯簇（中部）
-            shed_ladder = { x = 1300, y = 560, priority = 5 },
-            shed_cig    = { x = 1180, y = 700, priority = 6 },
-            -- 里侧墙面簇（阴阳眼专属：血字/蛇影 yinyang_only + 纸角 reveal）
-            shed_blood  = { x = 1750, y = 620, priority = 7 },
-            shed_shadow = { x = 1920, y = 500, priority = 8 },
-            shed_scrap  = { x = 1800, y = 820, priority = 1 },
+            -- 12.png 中五个标记的位置分别对应断梯、烟头、自行车、纸箱、工具架；
+            -- marker 坐标按原画布换算，并全部复用统一红眼图标。
+            shed_ladder = { x = 390, y = 410, radius = 145, priority = 5,
+                marker_x = 381, marker_y = 235,
+                marker_image = "image/Assets/探索标记/红色眼睛.png", marker_w = 42, marker_h = 30 },
+            shed_cig = { x = 586, y = 630, radius = 135, priority = 6,
+                marker_x = 587, marker_y = 643,
+                marker_image = "image/Assets/探索标记/红色眼睛.png", marker_w = 42, marker_h = 30 },
+            shed_bike = { x = 645, y = 440, radius = 155, priority = 2,
+                marker_x = 643, marker_y = 282,
+                marker_image = "image/Assets/探索标记/红色眼睛.png", marker_w = 42, marker_h = 30 },
+            shed_box = { x = 885, y = 455, radius = 155, priority = 4,
+                marker_x = 885, marker_y = 311,
+                marker_image = "image/Assets/探索标记/红色眼睛.png", marker_w = 42, marker_h = 30 },
+            shed_tools = { x = 914, y = 615, radius = 150, priority = 3,
+                marker_x = 931, marker_y = 563,
+                marker_image = "image/Assets/探索标记/红色眼睛.png", marker_w = 42, marker_h = 30 },
+            -- 阴阳眼专属：血字与蛇影只在开启后显示；纸角本体常驻但开启后才可调查。
+            shed_blood = { x = 780, y = 410, radius = 165, priority = 7,
+                marker_x = 783, marker_y = 153,
+                marker_image = "image/Assets/探索标记/红色眼睛.png", marker_w = 42, marker_h = 30 },
+            -- 与断梯共享同一视觉位置，但交互中心略向左错开，避免两个候选热区重叠。
+            shed_shadow = { x = 315, y = 410, radius = 145, priority = 8,
+                marker_x = 376, marker_y = 249,
+                marker_image = "image/Assets/探索标记/红色眼睛.png", marker_w = 42, marker_h = 30 },
+            shed_scrap = { x = 477, y = 410, radius = 145, priority = 1,
+                marker_x = 477, marker_y = 133,
+                marker_image = "image/Assets/探索标记/红色眼睛.png", marker_w = 42, marker_h = 30 },
         },
         npcs = {
             -- 周大伟鬼魂（进入车棚即在；对话入口 = 既有五问 intro 节点，
             -- 台词/topic_menu 门控全部由 StoryRunner 承载）
-            { id = "npc_zhou_dawei", label = "周大伟", x = 1500, y = 920,
+            { id = "npc_zhou_dawei", label = "周大伟", x = 806, y = 555,
               node = "ch01_zhou_menu_intro", priority = 1 },
         },
         -- 收束为剧情驱动（五问完成 topic_menu 自动汇合→匿名短信→回家）；

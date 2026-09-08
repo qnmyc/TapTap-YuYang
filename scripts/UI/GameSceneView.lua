@@ -106,6 +106,8 @@ function GameSceneView.New(controller)
     self.depthRoot_ = nil
     ---@type Widget[] 当前场景分层资产
     self.artWidgets_ = {}
+    ---@type table[] 分层资产运行时显隐项 { widget, visibility }
+    self.artVisibility_ = {}
     ---@type Widget|nil
     self.playerWidget_ = nil
     ---@type Widget|nil
@@ -743,8 +745,21 @@ function GameSceneView:Update(safeRect)
             self.decor_:SetStyle({ width = view.w, height = view.h })
             self.depthRoot_:SetStyle({ width = view.w, height = view.h })
             self.objectRoot_:SetStyle({ width = view.w, height = view.h })
-            for _, widget in ipairs(self.artWidgets_) do
-                widget:SetStyle({ width = view.w, height = view.h })
+            -- 分层图可能已裁掉透明空白。每帧按原始画布坐标同时缩放
+            -- 位置与尺寸；不能沿用旧版“所有层都铺满场景框”的处理。
+            local art = SceneData.GetArt(self.currentScene_)
+            local sourceW = art and art.source_size and art.source_size.w or self.worldW_
+            local sourceH = art and art.source_size and art.source_size.h or self.worldH_
+            for index, widget in ipairs(self.artWidgets_) do
+                local layer = art and art.layers and art.layers[index] or nil
+                if layer then
+                    widget:SetStyle({
+                        left = (layer.x or 0) * view.w / sourceW,
+                        top = (layer.y or 0) * view.h / sourceH,
+                        width = (layer.w or sourceW) * view.w / sourceW,
+                        height = (layer.h or sourceH) * view.h / sourceH,
+                    })
+                end
             end
             local markerScale = math.min(renderScaleX, renderScaleY)
             for _, item in ipairs(self.storyItems_) do
@@ -809,6 +824,7 @@ end
 function GameSceneView:ClearSceneArt()
     if not self.depthRoot_ then
         self.artWidgets_ = {}
+        self.artVisibility_ = {}
         return
     end
     for _, widget in ipairs(self.artWidgets_) do
@@ -818,6 +834,7 @@ function GameSceneView:ClearSceneArt()
         end
     end
     self.artWidgets_ = {}
+    self.artVisibility_ = {}
 end
 
 --- 将同原点透明图层按配置叠入场景；zIndex 与角色脚底使用同一世界 Y 标尺。
@@ -828,14 +845,22 @@ function GameSceneView:BuildSceneArt(sceneId)
     if not art or not self.depthRoot_ then
         return
     end
+    local sourceW = art.source_size and art.source_size.w or self.worldW_
     local sourceH = art.source_size and art.source_size.h or self.worldH_
     for index, layer in ipairs(art.layers or {}) do
         local depth = math.floor((layer.depth_y or 0) * self.worldH_ / sourceH)
+        -- 优化场景层会裁掉透明空白；按原始画布坐标还原位置与尺寸。
+        local sourceX = layer.x or 0
+        local sourceY = layer.y or 0
+        local sourceLayerW = layer.w or sourceW
+        local sourceLayerH = layer.h or sourceH
         local widget = UI.Panel {
             id = "sceneArt_" .. tostring(index),
             position = "absolute",
-            left = 0, top = 0,
-            width = self.worldW_, height = self.worldH_,
+            left = sourceX * self.worldW_ / sourceW,
+            top = sourceY * self.worldH_ / sourceH,
+            width = sourceLayerW * self.worldW_ / sourceW,
+            height = sourceLayerH * self.worldH_ / sourceH,
             backgroundImage = art.directory .. layer.file,
             backgroundFit = "fill",
             zIndex = depth,
@@ -843,6 +868,10 @@ function GameSceneView:BuildSceneArt(sceneId)
         }
         self.depthRoot_:AddChild(widget)
         self.artWidgets_[#self.artWidgets_ + 1] = widget
+        self.artVisibility_[#self.artVisibility_ + 1] = {
+            widget = widget,
+            visibility = layer.visibility,
+        }
     end
 end
 
@@ -952,6 +981,10 @@ function GameSceneView:RefreshStoryItems(session)
     end
     -- 合成调查物可见性（场景归属 + 阴阳眼）
     local yyActive = self.yinyang_ and self.yinyang_:IsActive() or false
+    for _, layer in ipairs(self.artVisibility_) do
+        local visible = layer.visibility ~= "yinyang_only" or yyActive
+        layer.widget:SetVisible(visible)
+    end
     for _, item in ipairs(self.storyItems_) do
         item.inScene = true
         item.yyActive = yyActive
