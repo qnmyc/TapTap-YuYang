@@ -25,6 +25,7 @@ local YinYangSystem = require("Core/YinYangSystem")
 local CenterSnapSelector = require("UI/CenterSnapSelector")
 local Registry = require("Data/StoryRegistry")
 local OfficialStory = require("Data/OfficialStoryData")
+local SceneData = require("Data/SceneData")
 local HudLayout = require("UI/HudLayout")
 
 local ExplorationState = BaseState.New()
@@ -76,6 +77,8 @@ function ExplorationState:EnterExploration(params)
     end
     self.storyActive_ = false
     self.awaitingChoice_ = false
+    ---@type string|nil 已触发边缘切换的来源场景；目标场景应用后自动清空
+    self.edgeTransitionScene_ = nil
     -- 剧情分支选择器根（中轴滑动，与探索候选共用组件）
     local dialogueSelectorRoot = self.dialogue_:GetSelectorRoot()
 
@@ -202,6 +205,7 @@ function ExplorationState:OnExit()
     self.dialogue_ = nil
     self.storyActive_ = false
     self.awaitingChoice_ = false
+    self.edgeTransitionScene_ = nil
     self.controller_ = nil
     self:UnmountLayer()
 end
@@ -263,6 +267,10 @@ function ExplorationState:OnUpdate(dt)
     local sceneView = ingame and ingame:GetSceneView() or nil
     if sceneView then
         sceneView:RefreshStoryItems(self.app:GetSession())
+        if self.edgeTransitionScene_ ~= nil
+            and sceneView.currentScene_ ~= self.edgeTransitionScene_ then
+            self.edgeTransitionScene_ = nil
+        end
     end
 
     -- 选择器打开：暂停角色移动与候选刷新（避免列表跳动/与摇杆抢手势）
@@ -279,6 +287,47 @@ function ExplorationState:OnUpdate(dt)
     end
     self:UpdateKeyboardInput()
     self.controller_:Update(dt)
+    self:TryEdgeTransition(sceneView)
+end
+
+--- 角色持续朝已配置的场景边缘移动时自动切场景。边缘连接不进入交互候选，
+--- 也不显示“调查/进入”按钮，用于相邻场景之间的连续步行。
+---@param sceneView table|nil GameSceneView
+---@return boolean transitioned
+function ExplorationState:TryEdgeTransition(sceneView)
+    local controller = self.controller_
+    local session = self.app:GetSession()
+    if not controller or not controller.bounds or not session or not sceneView then
+        return false
+    end
+    local sceneId = Registry.ResolveScene(session:GetFlagValue("current_scene"))
+    local cfg = SceneData.Get(sceneId)
+    if not cfg or not cfg.edge_exits or self.edgeTransitionScene_ == sceneId then
+        return false
+    end
+    local moveX = controller:GetMoveVector()
+    local epsilon = 1.0
+    for _, edgeExit in ipairs(cfg.edge_exits) do
+        local reached = (edgeExit.edge == "left" and moveX < -0.05
+                and controller.x <= controller.bounds.minX + epsilon)
+            or (edgeExit.edge == "right" and moveX > 0.05
+                and controller.x >= controller.bounds.maxX - epsilon)
+        if reached and edgeExit.to_scene then
+            self.edgeTransitionScene_ = sceneId
+            if self.storyActive_ then
+                self:EndDialogue()
+            end
+            session:SetFlagValue("current_scene", Registry.ResolveScene(edgeExit.to_scene))
+            if edgeExit.spawn_id then
+                sceneView:SetNextSpawn(edgeExit.spawn_id)
+            end
+            controller:ClearInput()
+            print("[EXPLORATION] 边缘切换: " .. tostring(edgeExit.id)
+                .. " → " .. tostring(edgeExit.to_scene))
+            return true
+        end
+    end
+    return false
 end
 
 -- ---------------------------------------------------------------------------

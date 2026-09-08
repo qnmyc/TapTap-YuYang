@@ -227,6 +227,8 @@ function RunTests()
         local list = view:GetList()
         check(list ~= nil, "验收15 存读档使用滚动列表")
         if list then
+            -- 百分比视口需要先完成一次布局，才能按真实可视高度计算最大滚动距离。
+            UI.Layout()
             check(list:GetItemCount() == 32, "验收10/15 列表显示 32 个槽位")
             -- 记录覆盖前滚动位置
             list:ScrollToIndex(21)
@@ -268,6 +270,10 @@ function RunTests()
             list:SetScrollPosition(0)
             -- 4×4 网格：32 槽 = 8 行，框内一次可视 16 槽（4 行）
             check(list:GetRowCount() == 8, "验收17 32 槽 = 8 行（每行 4 槽）")
+            local cells = list.cells_
+            check(cells[1].clip:GetCurrentFrameKey() == cells[17].clip:GetCurrentFrameKey()
+                    and cells[16].clip:GetCurrentFrameKey() == cells[32].clip:GetCurrentFrameKey(),
+                "验收17 后 16 槽复用前 16 槽夹子装饰")
             -- 坐标命中：顶部第一槽
             local hit1 = list:HitTestCell(rect.x + 10, rect.y + 10)
             check(hit1 == 1, string.format("验收17 顶部坐标命中第 1 槽（命中=%s）", tostring(hit1)))

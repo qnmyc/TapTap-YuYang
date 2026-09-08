@@ -7,7 +7,7 @@
 --   R1  主菜单书脊「新游戏」真实点击 → 正式第一幕 STORY 开场（v0.21.1 新接线）
 --   R2  出租屋调查物品（沙发）真实点击 → 回待命出选项
 --   R3  待命选项（推门下楼）真实点击 → 楼道
---   R4  楼道调查（邮箱）真实点击 → 线索 → 自动进 STORY 异象段
+--   R4  楼道乘电梯→一楼邮箱区调查（邮箱）真实点击 → 线索 → 自动进 STORY 异象段
 --   R5  黄符选择真实点击「使用黄符」
 --   R6  车棚调查（烧焦纸角）真实点击 → 线索+入包 → 待命
 --   R7  待命选项（向周大伟提问）真实点击 → 五问 topic_menu
@@ -329,11 +329,22 @@ function HandleUpdate(eventType, eventData)
         return
     end
 
-    -- R4：楼道邮箱真实点击 → 7 句 → 线索 → STORY 异象
+    -- R4：楼道乘电梯后，邮箱真实点击 → 7 句 → 线索 → STORY 异象
     if phase_ == 11 then
         if active() == "EXPLORATION" then
-            check(clickStoryItem("corr_mailbox"), "R4 楼道邮箱调查物真实点击")
-            phase_ = 12
+            local sv = sceneView()
+            if sv and sv.currentScene_ == "ch01_apartment_corridor" then
+                local st = app_:GetStates():GetState("EXPLORATION")
+                for _, exit in ipairs(sv:GetExits()) do
+                    if exit.id == "exit_to_mailbox_landing" then
+                        st:TriggerExit(exit)
+                        return
+                    end
+                end
+            elseif sv and sv.currentScene_ == "ch01_mailbox_landing" then
+                check(clickStoryItem("corr_mailbox"), "R4 一楼邮箱调查物真实点击")
+                phase_ = 12
+            end
         end
         return
     end

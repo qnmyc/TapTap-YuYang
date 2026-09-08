@@ -161,6 +161,8 @@ M.documents = {
 M.scenes = {
     ch01_rental_room = { title = "出租屋" },                    -- 序号8 自由探索——屋内
     ch01_apartment_corridor = { title = "楼道" },               -- 序号15 自由探索——楼道
+    ch01_mailbox_landing = { title = "一楼邮箱区" },             -- 场景2电梯下行；邮箱位于场景3
+    ch01_building_yard = { title = "楼外空地" },                 -- 场景3左侧连续移动进入场景5
     ch01_abandoned_carport = { title = "废车棚" },              -- 序号80 自由探索——车棚内
     ch01_safehouse = { title = "安全屋" },                      -- 复用出租屋资源；安全屋模式不触发敌袭
     ch01_rental_room_next_day = { title = "出租屋（次日下午）" }, -- 复用出租屋资源；日间状态，无调查物
@@ -509,7 +511,7 @@ M.investigate_items = {
     corr_door     = { scene = "ch01_apartment_corridor",    label = "隔壁大爷家门口", first_node = "ch01_corr_door_first",   repeat_node = "ch01_corr_door_repeat" },
     corr_ad       = { scene = "ch01_apartment_corridor",    label = "门上小广告",     first_node = "ch01_corr_ad_first",     repeat_node = "ch01_corr_ad_repeat" },
     -- 原始文案无重复调查内容：首次调查后再点击安全无操作，不虚构新台词。
-    corr_mailbox  = { scene = "ch01_apartment_corridor",    label = "邮箱",         first_node = "ch01_corr_mailbox_first" },
+    corr_mailbox  = { scene = "ch01_mailbox_landing",      label = "邮箱",         first_node = "ch01_corr_mailbox_first" },
     shed_bike     = { scene = "ch01_abandoned_carport",   label = "自行车",     first_node = "ch01_shed_bike_first",   repeat_node = "ch01_shed_bike_repeat" },
     shed_tools    = { scene = "ch01_abandoned_carport",   label = "修理工具架", first_node = "ch01_shed_tools_first",  repeat_node = "ch01_shed_tools_repeat" },
     shed_box      = { scene = "ch01_abandoned_carport",   label = "发霉纸箱",   first_node = "ch01_shed_box_first",    repeat_node = "ch01_shed_box_repeat" },

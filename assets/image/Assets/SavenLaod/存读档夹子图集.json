@@ -1,0 +1,28 @@
+{
+  "frames": {
+    "clip_01": { "frame": { "x": 1002, "y": 130,  "w": 51, "h": 150 }, "spriteSourceSize": { "x": 0, "y": 0, "w": 51, "h": 150 }, "sourceSize": { "w": 51, "h": 150 } },
+    "clip_02": { "frame": { "x": 1565, "y": 121,  "w": 73, "h": 155 }, "spriteSourceSize": { "x": 0, "y": 0, "w": 73, "h": 155 }, "sourceSize": { "w": 73, "h": 155 } },
+    "clip_03": { "frame": { "x": 2170, "y": 147,  "w": 65, "h": 155 }, "spriteSourceSize": { "x": 0, "y": 0, "w": 65, "h": 155 }, "sourceSize": { "w": 65, "h": 155 } },
+    "clip_04": { "frame": { "x": 2780, "y": 130,  "w": 94, "h": 157 }, "spriteSourceSize": { "x": 0, "y": 0, "w": 94, "h": 157 }, "sourceSize": { "w": 94, "h": 157 } },
+    "clip_05": { "frame": { "x": 981,  "y": 522,  "w": 73, "h": 156 }, "spriteSourceSize": { "x": 0, "y": 0, "w": 73, "h": 156 }, "sourceSize": { "w": 73, "h": 156 } },
+    "clip_06": { "frame": { "x": 1584, "y": 541,  "w": 65, "h": 155 }, "spriteSourceSize": { "x": 0, "y": 0, "w": 65, "h": 155 }, "sourceSize": { "w": 65, "h": 155 } },
+    "clip_07": { "frame": { "x": 2169, "y": 549,  "w": 94, "h": 157 }, "spriteSourceSize": { "x": 0, "y": 0, "w": 94, "h": 157 }, "sourceSize": { "w": 94, "h": 157 } },
+    "clip_08": { "frame": { "x": 2765, "y": 552,  "w": 74, "h": 156 }, "spriteSourceSize": { "x": 0, "y": 0, "w": 74, "h": 156 }, "sourceSize": { "w": 74, "h": 156 } },
+    "clip_09": { "frame": { "x": 1005, "y": 951,  "w": 94, "h": 157 }, "spriteSourceSize": { "x": 0, "y": 0, "w": 94, "h": 157 }, "sourceSize": { "w": 94, "h": 157 } },
+    "clip_10": { "frame": { "x": 1593, "y": 977,  "w": 66, "h": 155 }, "spriteSourceSize": { "x": 0, "y": 0, "w": 66, "h": 155 }, "sourceSize": { "w": 66, "h": 155 } },
+    "clip_11": { "frame": { "x": 2171, "y": 964,  "w": 74, "h": 155 }, "spriteSourceSize": { "x": 0, "y": 0, "w": 74, "h": 155 }, "sourceSize": { "w": 74, "h": 155 } },
+    "clip_12": { "frame": { "x": 2777, "y": 973,  "w": 51, "h": 150 }, "spriteSourceSize": { "x": 0, "y": 0, "w": 51, "h": 150 }, "sourceSize": { "w": 51, "h": 150 } },
+    "clip_13": { "frame": { "x": 1012, "y": 1362, "w": 65, "h": 155 }, "spriteSourceSize": { "x": 0, "y": 0, "w": 65, "h": 155 }, "sourceSize": { "w": 65, "h": 155 } },
+    "clip_14": { "frame": { "x": 1590, "y": 1367, "w": 93, "h": 158 }, "spriteSourceSize": { "x": 0, "y": 0, "w": 93, "h": 158 }, "sourceSize": { "w": 93, "h": 158 } },
+    "clip_15": { "frame": { "x": 2171, "y": 1380, "w": 74, "h": 156 }, "spriteSourceSize": { "x": 0, "y": 0, "w": 74, "h": 156 }, "sourceSize": { "w": 74, "h": 156 } },
+    "clip_16": { "frame": { "x": 2781, "y": 1374, "w": 52, "h": 152 }, "spriteSourceSize": { "x": 0, "y": 0, "w": 52, "h": 152 }, "sourceSize": { "w": 52, "h": 152 } }
+  },
+  "animations": [
+    { "name": "clips", "frames": ["clip_01", "clip_02", "clip_03", "clip_04", "clip_05", "clip_06", "clip_07", "clip_08", "clip_09", "clip_10", "clip_11", "clip_12", "clip_13", "clip_14", "clip_15", "clip_16"], "repeat": 0, "fps": 1 }
+  ],
+  "meta": {
+    "image": "存读档(2)_0001_装饰.png",
+    "size": { "w": 3840, "h": 2160 },
+    "source_size_mode": "bbox-per-anim"
+  }
+}

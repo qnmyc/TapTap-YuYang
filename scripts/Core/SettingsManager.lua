@@ -1,13 +1,15 @@
 -- ============================================================================
 -- SettingsManager：全局设置管理（独立于游戏存档）
--- 职责：读取/保存全局偏好（音乐音量 / 亮度 / 语音音量）、
+-- 职责：读取/保存全局偏好（音乐音量 / 亮度 / 音效音量）、
 --       应用设置到运行时（Audio master gain、画面亮度蒙层）。
 -- 设置不属于 GameSession，不随存读档走；缺失/损坏时回退默认值。
 -- ============================================================================
 
+---@class SettingsManager
+---@field app table
+---@field values table<string, number>
 local SettingsManager = {}
 SettingsManager.__index = SettingsManager
----@class SettingsManager
 
 SettingsManager.FILE = "saves/settings.json"
 
@@ -15,13 +17,19 @@ SettingsManager.FILE = "saves/settings.json"
 SettingsManager.DEFAULTS = {
     musicVolume = 100,   -- 音乐音量
     brightness = 100,    -- 亮度
-    voiceVolume = 100,   -- 语音音量
+    soundEffectsVolume = 100, -- 音效音量
 }
 
 ---@param app table
 ---@return table
 function SettingsManager.New(app)
     local self = setmetatable({}, SettingsManager)
+    self:Init(app)
+    return self
+end
+
+---@param app table
+function SettingsManager:Init(app)
     self.app = app
     self.values = {}
     for k, v in pairs(SettingsManager.DEFAULTS) do
@@ -29,7 +37,6 @@ function SettingsManager.New(app)
     end
     self:Load()
     self:ApplyAll()
-    return self
 end
 
 -- ---------------------------------------------------------------------------
@@ -61,6 +68,10 @@ function SettingsManager:Load()
         print("[SettingsManager] 设置文件损坏，使用默认值")
         return
     end
+    -- 兼容原型阶段的旧字段，首次保存后会写入新字段。
+    if type(data.soundEffectsVolume) ~= "number" and type(data.voiceVolume) == "number" then
+        data.soundEffectsVolume = data.voiceVolume
+    end
     for k in pairs(SettingsManager.DEFAULTS) do
         if type(data[k]) == "number" then
             self.values[k] = math.max(0, math.min(100, data[k]))
@@ -68,7 +79,7 @@ function SettingsManager:Load()
     end
     print("[SettingsManager] 已读取设置: music=" .. self.values.musicVolume
         .. " brightness=" .. self.values.brightness
-        .. " voice=" .. self.values.voiceVolume)
+        .. " sfx=" .. self.values.soundEffectsVolume)
 end
 
 --- 保存设置到磁盘
@@ -123,8 +134,8 @@ end
 function SettingsManager:Apply(key)
     if key == "musicVolume" then
         self:ApplyAudioGain(SOUND_MUSIC, self.values.musicVolume)
-    elseif key == "voiceVolume" then
-        self:ApplyAudioGain(SOUND_VOICE, self.values.voiceVolume)
+    elseif key == "soundEffectsVolume" then
+        self:ApplyAudioGain(SOUND_EFFECT, self.values.soundEffectsVolume)
     elseif key == "brightness" then
         local ui = self.app:GetUI()
         if ui and ui.SetBrightness then

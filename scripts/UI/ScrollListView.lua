@@ -41,6 +41,7 @@ ScrollListView.CONFIG = {
 ---   itemHeight: number,              格子高度（基准像素）
 ---   itemGap: number,                 格子间距（基准像素）
 ---   left/top/width/height: number|string, 可视区域在父容器内的位置与尺寸
+---   backgroundColor: table|nil,       可视区域底色（可选）
 ---   buildCell: fun(index:number):table 创建格子模板，返回 cell 对象（含 root）
 ---   bindCell: fun(cell:table, index:number, data:any) 把数据绑定到格子
 ---   onItemTap: fun(index:number)|nil 轻触格子回调（1-based）
@@ -64,6 +65,7 @@ function ScrollListView.New(opts)
         top = opts.top or 0,
         width = opts.width or 200,
         height = opts.height or 300,
+        backgroundColor = opts.backgroundColor,
     }
     self.buildCell_ = opts.buildCell
     self.bindCell_ = opts.bindCell
@@ -148,6 +150,8 @@ function ScrollListView:Build()
         width = self.styleRect_.width,
         height = self.styleRect_.height,
         overflow = "hidden",
+        -- 宿主可提供不透明底色，用来遮住旧稿中烘焙在背景图里的列表项。
+        backgroundColor = self.styleRect_.backgroundColor,
         pointerEvents = "box-none",
         children = {
             self.content_,
@@ -237,15 +241,16 @@ end
 --- 可视区域高度（基准像素）
 ---@return number
 function ScrollListView:GetViewportHeight()
+    -- 显式数值高度是宿主给出的权威视口尺寸。布局首帧前 content 可能暂时
+    -- 把 viewport 撑到内容高度，若先读绝对布局会误判成“无需滚动”。
+    if type(self.styleRect_.height) == "number" then
+        return self.styleRect_.height
+    end
     if self.viewport_ then
         local l = self.viewport_:GetAbsoluteLayout()
         if l and l.h and l.h > 0 then
             return l.h
         end
-    end
-    -- 布局未就绪时回退到构造参数（数字情形）
-    if type(self.styleRect_.height) == "number" then
-        return self.styleRect_.height
     end
     return 0
 end

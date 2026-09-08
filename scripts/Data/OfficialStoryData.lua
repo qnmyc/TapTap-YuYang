@@ -35,6 +35,7 @@ local CHAPTER_MODULES = {
 local IDLE_NODES = {
     ch01_rental_room = "ch01_room_idle",
     ch01_apartment_corridor = "ch01_corr_idle",
+    ch01_mailbox_landing = "ch01_corr_idle",
     ch01_abandoned_carport = "ch01_shed_idle",
     ch01_safehouse = "ch01_room_idle",            -- 安全屋复用出租屋（无调查物）
     ch01_rental_room_next_day = "ch01_nextday_idle", -- 次日待命（第二幕入口预留）

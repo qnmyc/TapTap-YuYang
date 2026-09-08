@@ -24,6 +24,8 @@
 --                          op：exists/is_true/…/all/any）；未满足 = 出口可见
 --                          可选但「不可离开」，确认时提示 locked_hint
 --               spawn_id   目标场景出生点（缺省用目标场景默认 spawn）
+--   edge_exits { { id, edge="left"|"right", to_scene, spawn_id? } }
+--             无按钮的场景边缘连接；角色持续朝对应边缘移动时自动切场景。
 --   npcs      { { id, label, x, y, node, radius?, priority? } }
 --             NPC 对话入口（靠近交互 → BeginDialogue(node)；台词仍由
 --             StoryRunner/既有节点承载，探索层只触发）
@@ -115,26 +117,128 @@ M.scenes = {
     },
     ch01_apartment_corridor = {
         title = "楼道",
-        size = { w = 2400, h = 1350 },
+        -- 场景2：同一张 5000x3000 画布等比压入右上探索框。
+        size = { w = 1290, h = 790 },
         palette = { 120, 140, 180, 255 },
         spawns = {
-            enter = { 2000, 1000 }, -- 三楼楼梯口（右下）
-            room_door = { 2050, 970 },
+            -- 从赵叶家出来时位于画面最右；本场景 Y 被锁在底部通道。
+            enter = { 1175, 553 },
+            room_door = { 1175, 553 },
         },
+        show_markers = false,
+        art = {
+            directory = "image/Assets/场景2/",
+            source_size = { w = 5000, h = 3000 },
+            fit_to_viewport = true,
+            -- 5.png 只有效果图中的红眼标注，按用户要求不接入；
+            -- 统一改用项目探索标记资产。3/4 是门框前景层。
+            layers = {
+                { file = "1.png", depth_y = 0 },
+                { file = "2.png", depth_y = 80 },
+                { file = "3.png", depth_y = 2300 },
+                { file = "4.png", depth_y = 2320 },
+            },
+        },
+        -- 只能在 2.png 最底部横向移动：minY=maxY 从几何上锁死纵轴。
+        walk_bounds_source = { minX = 150, maxX = 4800, minY = 2100, maxY = 2100 },
         items = {
-            -- 三楼门口簇（spawn 自然路径左上一屏内）
-            corr_light   = { x = 1700, y = 760, priority = 2 },
-            corr_door    = { x = 1480, y = 880, priority = 3 },
-            -- 邮箱簇（主线目标，楼梯口→一楼信箱自然路径上）
-            corr_ad      = { x = 980,  y = 900, priority = 4 },
-            corr_mailbox = { x = 760,  y = 1000, priority = 1 },
+            -- 交互中心放在角色行走线上，marker_x/y 单独贴到墙面对应红点。
+            -- 灯光闪烁是原剧情已有的环境调查，参考图没有为它画红点，故保留
+            -- 靠近交互但不额外增加第四个探索标记。
+            corr_light = { x = 1000, y = 553, radius = 150, priority = 4 },
+            corr_door = { x = 45, y = 553, radius = 145, priority = 2,
+                marker_x = 33, marker_y = 444,
+                marker_image = "image/Assets/探索标记/红色眼睛.png", marker_w = 42, marker_h = 30 },
+            corr_ad = { x = 169, y = 553, radius = 145, priority = 3,
+                marker_x = 169, marker_y = 403,
+                marker_image = "image/Assets/探索标记/红色眼睛.png", marker_w = 42, marker_h = 30 },
         },
-        -- 楼道主线仍由邮箱→游魂事件→黄符→车棚推进；只保留返回出租屋的房门。
         exits = {
-            -- 同一扇出租屋房门的反向入口；返回后出生在门内侧。
+            -- 中央电梯通往邮箱所在的一楼区域；视觉标记对应 5.png 第三个红点。
+            { id = "exit_to_mailbox_landing", label = "电梯", x = 653, y = 553,
+              to_scene = "ch01_mailbox_landing", spawn_id = "elevator", radius = 190,
+              action_label = "乘坐电梯", marker_x = 653, marker_y = 382,
+              marker_image = "image/Assets/探索标记/红色眼睛.png", marker_w = 42, marker_h = 30 },
+            -- 画面右端是赵叶家房门，允许沿原路返回。
             { id = "exit_to_rental_room", label = "赵叶家房门（回去）",
-              x = 2050, y = 900, to_scene = "ch01_rental_room",
+              x = 1220, y = 553, to_scene = "ch01_rental_room",
               spawn_id = "door", radius = 150, action_label = "回家" },
+        },
+    },
+    -- 场景3：一楼邮箱区。3/4/5.png 是邮箱剧情中的信件道具，本阶段不铺进场景；
+    -- 6.png 是效果图里的临时红点，改为复用统一探索标记；7/8/9.png 属于后续
+    -- 异变表现，未到对应剧情阶段前不显示。
+    ch01_mailbox_landing = {
+        title = "一楼邮箱区",
+        size = { w = 1290, h = 790 },
+        palette = { 120, 140, 180, 255 },
+        spawns = {
+            enter = { 1160, 553 },
+            elevator = { 1160, 553 },
+            from_yard = { 55, 553 },
+        },
+        show_markers = false,
+        art = {
+            directory = "image/Assets/场景3/",
+            source_size = { w = 5000, h = 3000 },
+            fit_to_viewport = true,
+            layers = {
+                { file = "1.png", depth_y = 0 },
+                { file = "2.png", depth_y = 80 },
+            },
+        },
+        -- 沿 2.png 底部通道横向移动；调查中心仍位于行走线上，红眼单独贴到 302
+        -- 邮箱格位置。剧情文本按原文继续指向赵叶的 306 邮箱。
+        walk_bounds_source = { minX = 150, maxX = 4800, minY = 2100, maxY = 2100 },
+        items = {
+            corr_mailbox = { x = 371, y = 553, radius = 185, priority = 1,
+                marker_x = 371, marker_y = 406,
+                marker_image = "image/Assets/探索标记/红色眼睛.png", marker_w = 42, marker_h = 30 },
+        },
+        exits = {
+            { id = "exit_to_upper_corridor", label = "电梯（上楼）",
+              x = 1090, y = 553, to_scene = "ch01_apartment_corridor",
+              spawn_id = "elevator", radius = 185, action_label = "上楼" },
+        },
+        -- 从最左边继续向左移动，无按钮切换到楼外空地的最右侧。
+        edge_exits = {
+            { id = "edge_to_building_yard", edge = "left",
+              to_scene = "ch01_building_yard", spawn_id = "from_mailbox" },
+        },
+    },
+    -- 场景5：楼外空地。场景5.png 仅为合成效果参考，运行时使用 1-6.png。
+    ch01_building_yard = {
+        title = "楼外空地",
+        size = { w = 1290, h = 790 },
+        palette = { 165, 145, 88, 255 },
+        spawns = {
+            -- 位于右侧楼梯落地点；Y 略低于栏杆 depth，使角色落地后显示在前景。
+            enter = { 965, 680 },
+            from_mailbox = { 965, 680 },
+        },
+        show_markers = false,
+        art = {
+            directory = "image/Assets/场景5/",
+            source_size = { w = 5000, h = 3000 },
+            fit_to_viewport = true,
+            layers = {
+                { file = "1.png", depth_y = 0 },
+                { file = "2.png", depth_y = 80 },
+                { file = "3.png", depth_y = 100 },
+                { file = "4.png", depth_y = 120 },
+                -- 楼梯与栏杆在人物前景，人物经过入口时获得正确遮挡。
+                { file = "5.png", depth_y = 2556 },
+                { file = "6.png", depth_y = 140 },
+            },
+        },
+        -- 可在室外地面活动；右侧楼梯/楼体以可行走边界截断。
+        walk_bounds_source = { minX = 150, maxX = 3800, minY = 1900, maxY = 2700 },
+        items = {},
+        exits = {},
+        -- 到最右边继续向右移动，原路回到场景3最左侧。
+        edge_exits = {
+            { id = "edge_back_to_mailbox", edge = "right",
+              to_scene = "ch01_mailbox_landing", spawn_id = "from_yard" },
         },
     },
     ch01_abandoned_carport = {

@@ -2,7 +2,7 @@
 -- OfficialStoryFlowTest：ch01 正式剧情三场景全链路 e2e（v0.19 剧情导入第二轮）
 -- 运行：UrhoXRuntime Test/OfficialStoryFlowTest.lua -tapcode_dir=/workspace -tool_mode -skip_login
 --
--- 链路：开场→出租屋（调查沙发/笔记本）→下楼→楼道（调查邮箱→获线索）→
+-- 链路：开场→出租屋（调查沙发/笔记本）→楼道→乘电梯→一楼邮箱区（调查邮箱→获线索）→
 --   进主线 STORY（异象/教程/游魂）→黄符选择先选死亡→auto_reload 回检查点→
 --   再选使用黄符（flag ch01_talisman_used）→车棚场景（调查纸角→线索+入背包）→
 --   五问 topic_menu（全部问完才解锁「结束提问」）→收束（匿名短信/回安全屋/
@@ -256,16 +256,27 @@ function HandleUpdate(eventType, eventData)
         if active() == "EXPLORATION"
             and session():GetFlagValue("current_scene") == "ch01_apartment_corridor" then
             local sv = sceneView()
-            check(sv and sv:GetStoryItemCount() == 4, "P4 楼道 4 个调查物品可见")
+            check(sv and sv:GetStoryItemCount() == 3, "P4 楼道 3 个剧情调查物可用（2 个红点 + 灯光环境调查）")
             phase_ = 18
         end
         return
     end
 
-    -- P5：点击邮箱 → 5 句 + 线索 → 回待命
+    -- P5：乘电梯到一楼邮箱区，再点击邮箱 → 5 句 + 线索 → 回待命
     if phase_ == 18 then
-        clickStoryItem("corr_mailbox")
-        phase_ = 19
+        local sv = sceneView()
+        if sv and sv.currentScene_ == "ch01_apartment_corridor" then
+            local st = app_:GetStates():GetState("EXPLORATION")
+            for _, exit in ipairs(sv:GetExits()) do
+                if exit.id == "exit_to_mailbox_landing" then
+                    st:TriggerExit(exit)
+                    return
+                end
+            end
+        elseif sv and sv.currentScene_ == "ch01_mailbox_landing" then
+            clickStoryItem("corr_mailbox")
+            phase_ = 19
+        end
         return
     end
     if phase_ == 19 then

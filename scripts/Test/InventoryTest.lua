@@ -477,12 +477,12 @@ function HandleUpdate(eventType, eventData)
             check(capText == "占用 30/32", "D23 容量标签「占用 30/32」（实际=" .. capText .. "）")
             -- 4×4 网格可视规格：可视区高 = 4 行，总 32 格 = 8 行 → 可滑动
             local vpH = view.list_:GetViewportHeight()
-            local expectedH = 4 * 118 + 3 * 8 -- 496
+            local expectedH = 4 * 118 + 3 * 34 -- 574，匹配正式美术四行间距
             check(math.abs(vpH - expectedH) <= 1,
                 "D24 可视区高度 = 4 行 4×4 网格（" .. tostring(vpH) .. "/" .. expectedH .. "）")
             check(view.list_:GetRowCount() == 8, "D24a 32 格 = 8 行（每行 4 格）")
             local maxScroll = view.list_:GetMaxScroll()
-            local expectedMax = (8 * 118 + 7 * 8) - expectedH -- 504
+            local expectedMax = (8 * 118 + 7 * 34) - expectedH -- 608
             check(maxScroll > 0 and math.abs(maxScroll - expectedMax) <= 1,
                 "D25 32 格可滑动（最大滚动 " .. tostring(maxScroll) .. "）")
             phase_ = 7

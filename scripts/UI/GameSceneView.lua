@@ -509,6 +509,8 @@ function GameSceneView:CreateStoryItem(id, def, pos, palette)
     local markerImage = pos.marker_image
     local visualW = markerImage and (pos.marker_w or 42) or size
     local visualH = markerImage and (pos.marker_h or 30) or size
+    local markerX = pos.marker_x or pos.x
+    local markerY = pos.marker_y or pos.y
     local hint = UI.Label {
         text = def.label,
         fontSize = 12,
@@ -523,8 +525,8 @@ function GameSceneView:CreateStoryItem(id, def, pos, palette)
     local w = UI.Panel {
         id = "storyItem_" .. id,
         position = "absolute",
-        left = pos.x - visualW * 0.5,
-        top = pos.y - visualH * 0.5,
+        left = markerX - visualW * 0.5,
+        top = markerY - visualH * 0.5,
         width = visualW,
         height = visualH,
         backgroundImage = markerImage,
@@ -551,6 +553,8 @@ function GameSceneView:CreateStoryItem(id, def, pos, palette)
         palette = palette,
         markerWidth = visualW,
         markerHeight = visualH,
+        markerX = markerX,
+        markerY = markerY,
         inScene = true,
         yyVisible = true,
         yyActive = false,
@@ -564,8 +568,11 @@ end
 ---@param ex table SceneData 出口配置
 ---@param palette table
 function GameSceneView:CreateExit(ex, palette)
-    local w = GameSceneView.EXIT_W
-    local h = GameSceneView.EXIT_H
+    local markerImage = ex.marker_image
+    local w = markerImage and (ex.marker_w or 42) or GameSceneView.EXIT_W
+    local h = markerImage and (ex.marker_h or 30) or GameSceneView.EXIT_H
+    local markerX = ex.marker_x or ex.x
+    local markerY = ex.marker_y or ex.y
     local hint = UI.Label {
         text = ex.label or "出口",
         fontSize = 12,
@@ -575,17 +582,20 @@ function GameSceneView:CreateExit(ex, palette)
         width = 160,
         textAlign = "center",
         pointerEvents = "none",
-        visible = self.showSceneMarkers_,
+        visible = self.showSceneMarkers_ and markerImage == nil,
     }
     local panel = UI.Panel {
         id = "exit_" .. tostring(ex.id),
         position = "absolute",
-        left = ex.x - w * 0.5,
-        top = ex.y - h * 0.5,
+        left = markerX - w * 0.5,
+        top = markerY - h * 0.5,
         width = w,
         height = h,
-        backgroundColor = self.showSceneMarkers_ and GameSceneView.EXIT_COLOR or { 0, 0, 0, 0 },
-        borderRadius = 4,
+        backgroundImage = markerImage,
+        backgroundFit = markerImage and "contain" or nil,
+        backgroundColor = markerImage and nil
+            or (self.showSceneMarkers_ and GameSceneView.EXIT_COLOR or { 0, 0, 0, 0 }),
+        borderRadius = markerImage and 0 or 4,
         pointerEvents = "none",
         children = { hint },
     }
@@ -600,6 +610,10 @@ function GameSceneView:CreateExit(ex, palette)
         radius = ex.radius or SceneData.DEFAULT_INTERACT_RADIUS,
         priority = ex.priority or 1,
         widget = panel,
+        markerWidth = w,
+        markerHeight = h,
+        markerX = markerX,
+        markerY = markerY,
         visible = true,
     }
     self.exits_[#self.exits_ + 1] = exit
@@ -737,8 +751,18 @@ function GameSceneView:Update(safeRect)
                 local markerW = (item.markerWidth or GameSceneView.STORY_ITEM_SIZE) * markerScale
                 local markerH = (item.markerHeight or GameSceneView.STORY_ITEM_SIZE) * markerScale
                 item.widget:SetStyle({
-                    left = item.x * renderScaleX - markerW * 0.5,
-                    top = item.y * renderScaleY - markerH * 0.5,
+                    left = (item.markerX or item.x) * renderScaleX - markerW * 0.5,
+                    top = (item.markerY or item.y) * renderScaleY - markerH * 0.5,
+                    width = markerW,
+                    height = markerH,
+                })
+            end
+            for _, exit in ipairs(self.exits_) do
+                local markerW = (exit.markerWidth or GameSceneView.EXIT_W) * markerScale
+                local markerH = (exit.markerHeight or GameSceneView.EXIT_H) * markerScale
+                exit.widget:SetStyle({
+                    left = (exit.markerX or exit.x) * renderScaleX - markerW * 0.5,
+                    top = (exit.markerY or exit.y) * renderScaleY - markerH * 0.5,
                     width = markerW,
                     height = markerH,
                 })

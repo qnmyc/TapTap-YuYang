@@ -117,9 +117,57 @@ function Start()
             and room.exits[1].spawn_id == "room_door",
         "出租屋房门可出去并落到楼道门口")
     check(corridor and corridor.exits[1]
-            and corridor.exits[1].to_scene == "ch01_rental_room"
-            and corridor.exits[1].spawn_id == "door",
-        "楼道房门可返回出租屋门内")
+            and corridor.exits[1].to_scene == "ch01_mailbox_landing"
+            and corridor.exits[1].spawn_id == "elevator",
+        "楼道中央电梯通往邮箱所在区域")
+    check(corridor and corridor.exits[2]
+            and corridor.exits[2].to_scene == "ch01_rental_room"
+            and corridor.exits[2].spawn_id == "door",
+        "楼道右端房门可返回出租屋门内")
+    check(corridor and corridor.art and #corridor.art.layers == 4
+            and corridor.art.layers[4].file == "4.png",
+        "楼道仅接入场景2的 1-4.png（排除 5.png）")
+    local corridorBounds = SceneData.GetWalkBounds("ch01_apartment_corridor")
+    check(corridorBounds and nearly(corridorBounds.minY, corridorBounds.maxY),
+        "楼道移动区域锁定为单一横向通道")
+    local corridorMove = PlayerController.New({
+        x = 1175, y = corridorBounds.minY, speed = 100, bounds = corridorBounds,
+    })
+    corridorMove:SetKeyboardVector(0, -1)
+    corridorMove:Update(1.0)
+    check(nearly(corridorMove.y, corridorBounds.minY),
+        "楼道纵向输入不改变角色 Y")
+    local mailboxLanding = SceneData.Get("ch01_mailbox_landing")
+    check(mailboxLanding and mailboxLanding.items.corr_mailbox ~= nil,
+        "邮箱从楼道图拆分到下一场景")
+    check(mailboxLanding and mailboxLanding.art and #mailboxLanding.art.layers == 2
+            and mailboxLanding.art.layers[1].file == "1.png"
+            and mailboxLanding.art.layers[2].file == "2.png",
+        "邮箱区初始场景只接入 1/2.png（道具3-5、标注6及异变7-9不常驻）")
+    check(mailboxLanding and mailboxLanding.items.corr_mailbox.marker_image
+            == "image/Assets/探索标记/红色眼睛.png",
+        "邮箱调查点复用统一红色眼睛标记")
+    check(mailboxLanding and mailboxLanding.exits[1]
+            and mailboxLanding.exits[1].to_scene == "ch01_apartment_corridor"
+            and mailboxLanding.exits[1].spawn_id == "elevator",
+        "邮箱区电梯可返回楼上电梯口")
+    local mailboxBounds = SceneData.GetWalkBounds("ch01_mailbox_landing")
+    check(mailboxBounds and nearly(mailboxBounds.minY, mailboxBounds.maxY),
+        "邮箱区移动区域锁定为单一横向通道")
+    check(mailboxLanding and mailboxLanding.edge_exits
+            and mailboxLanding.edge_exits[1].edge == "left"
+            and mailboxLanding.edge_exits[1].to_scene == "ch01_building_yard"
+            and mailboxLanding.edge_exits[1].spawn_id == "from_mailbox",
+        "邮箱区最左端连续移动进入场景5右端")
+    local yard = SceneData.Get("ch01_building_yard")
+    check(yard and yard.art and #yard.art.layers == 6
+            and yard.art.layers[1].file == "1.png"
+            and yard.art.layers[6].file == "6.png",
+        "场景5运行时接入 1-6.png，不使用合成参考图")
+    check(yard and yard.edge_exits and yard.edge_exits[1].edge == "right"
+            and yard.edge_exits[1].to_scene == "ch01_mailbox_landing"
+            and yard.edge_exits[1].spawn_id == "from_yard",
+        "场景5最右端连续移动可原路返回场景3左端")
 
     -- ---- 4. GameSession HP/SP 钳制 ----
     local s = GameSession.New()

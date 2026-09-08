@@ -7,7 +7,7 @@
 -- （ScrollListView，与背包共用）：单列卡片、上下滑动、内容裁切、
 -- 一个槽位模板 + 一份绑定逻辑，不复制 32 份图片和逻辑。
 --
--- 纯美术层：0001 全屏装饰 / 0008 / 0009 / 0010（全部保留，未改图）。
+-- 纯美术层：0001 的 16 个夹子以图集帧放入槽位；0008 / 0009 / 0010 保留。
 -- 已接线：0006 槽位实例（滚动列表格子背景）；0005 全屏返回；
 --         0002 取消 / 0003 确定；0003 是否确认（槽位操作确认条）。
 -- 待指示：0004。
@@ -25,7 +25,7 @@ SaveLoadView.MODE_LOAD = "LOAD"
 
 -- 资源路径：assets/ 是资源根，从下一级开始引用
 local ASSET = {
-    deco = "image/Assets/SavenLaod/存读档(2)_0001_装饰.png",
+    clipAtlas = "image/Assets/SavenLaod/存读档夹子图集.json",
     cancelBack = "image/Assets/SavenLaod/存读档(2)_0002_取消返回.png",
     confirmBack = "image/Assets/SavenLaod/存读档(2)_0003_确定返回.png",
     confirmPrompt = "image/Assets/SavenLaod/存读档(2)_0003_是否确认存档.png",
@@ -77,9 +77,11 @@ local SLOT_GRID = {
 -- 滚动列表可视区域：覆盖原 4×4 白格区（相对 0008 的比例）
 local LIST_RECT = {
     left = SLOT_GRID.left,
-    top = SLOT_GRID.top,
+    -- 从第一排夹子顶部开始裁切，让夹子、白框、灰色内容区都处于同一个
+    -- 滚动视口。原先从白框顶部开始，夹子只能留在固定背景层。
+    top = 0.055,
     width = SLOT_GRID.cols * SLOT_GRID.colW + (SLOT_GRID.cols - 1) * SLOT_GRID.gapX,
-    height = SLOT_GRID.rows * SLOT_GRID.rowH + (SLOT_GRID.rows - 1) * SLOT_GRID.gapY,
+    height = SLOT_GRID.rows * (SLOT_GRID.rowH + SLOT_GRID.gapY),
 }
 
 -- 槽位网格布局（v0.19.2：与背包同一处理方式）：32 槽总量不变，框内一次
@@ -93,8 +95,10 @@ local function GridMetrics()
     local h = safe.h
     local boardW = h * 3584 / 2102
     return {
-        rowH = math.floor(h * SLOT_GRID.rowH),           -- 白格高
-        rowGap = math.floor(h * SLOT_GRID.gapY),         -- 白格垂直间隙
+        rowH = math.floor(h * (SLOT_GRID.rowH + SLOT_GRID.gapY)), -- 夹子留白 + 白格
+        rowGap = 0,
+        paperTop = math.floor(h * SLOT_GRID.gapY),        -- 单元内白格起点
+        paperH = math.floor(h * SLOT_GRID.rowH),          -- 白格高
         colGap = math.floor(boardW * SLOT_GRID.gapX),    -- 白格水平间隙
         contentW = math.floor(boardW * LIST_RECT.width), -- 列表内容宽
     }
@@ -205,10 +209,12 @@ function SaveLoadView:Build()
         top = string.format("%.2f%%", LIST_RECT.top * 100),
         width = string.format("%.2f%%", LIST_RECT.width * 100),
         height = string.format("%.2f%%", LIST_RECT.height * 100),
+        -- 遮住 0008 中旧的固定白框/夹子投影；新的完整槽位在其上滚动。
+        backgroundColor = { 136, 110, 92, 255 },
         parent = boardWrap,
         emptyText = "没有存档",
-        buildCell = function()
-            return self:BuildSlotCell()
+        buildCell = function(index)
+            return self:BuildSlotCell(index, grid)
         end,
         bindCell = function(cell, index, data)
             self:BindSlotCell(cell, index, data)
@@ -261,14 +267,7 @@ function SaveLoadView:Build()
                 pointerEvents = "none",
             },
             boardWrap,
-            -- 全屏纯装饰（3840x2160），无交互
-            UI.Panel {
-                position = "absolute",
-                left = 0, top = 0, right = 0, bottom = 0,
-                backgroundImage = ASSET.deco,
-                backgroundFit = "fill",
-                pointerEvents = "none",
-            },
+            -- 夹子已拆进各槽位单元；不再绘制固定的全屏夹子层。
             -- 0005 全屏返回：图铺满安全画面，不缩放不改位；热区贴合不透明覆盖区
             UI.Panel {
                 position = "absolute",
@@ -572,9 +571,11 @@ end
 -- 槽位列表（32 个人工槽，纵向滚动）
 -- ---------------------------------------------------------------------------
 
---- 槽位格子模板（一个模板 + 一份绑定逻辑，由滚动列表复用）
+--- 槽位格子模板（白纸底框 + 灰色内容区 + 夹子作为一个滚动单元）
+---@param index number
+---@param grid table
 ---@return table cell
-function SaveLoadView:BuildSlotCell()
+function SaveLoadView:BuildSlotCell(index, grid)
     local title = UI.Label {
         text = "",
         fontSize = 13,
@@ -602,26 +603,63 @@ function SaveLoadView:BuildSlotCell()
         marginTop = 1,
         pointerEvents = "none",
     }
-    -- 卡片：0006 实例图背景（复用同一张素材，不复制 32 份图片），文字叠在卡片上。
-    -- 4×4 网格：行容器高 = 白格高，卡片占满行高、背景 contain 居中（保持
-    -- 0006 原比例不拉满不放大，符合「0006 不得 fill 拉满」约定）
+    -- 16 个夹子帧来自同一张原始装饰图；17～32 按槽位取模复用 1～16，
+    -- 不复制第二套资源。
+    local clipIndex = ((index - 1) % 16) + 1
+    local clip = UI.Sprite {
+        src = ASSET.clipAtlas,
+        frame = string.format("clip_%02d", clipIndex),
+        position = "absolute",
+        left = "34%",
+        top = 0,
+        width = "32%",
+        height = "41%",
+        objectFit = "contain",
+        objectPosition = "top",
+        pointerEvents = "none",
+        zIndex = 3,
+    }
+
+    -- 白纸底框由单元自己绘制，灰色 0006 放在白纸内部；三层共同跟随
+    -- content_ 的 top 偏移，因此拖动时不会再只移动灰色区域。
     local card = UI.Panel {
-        width = "100%",
-        height = "100%",
-        backgroundImage = ASSET.slotCard,
-        backgroundFit = "contain",
+        position = "absolute",
+        left = 0,
+        right = 0,
+        top = grid.paperTop,
+        height = grid.paperH,
+        backgroundColor = { 252, 250, 246, 255 },
+        boxShadow = {
+            { x = 7, y = 9, blur = 2, spread = 0, color = { 61, 42, 33, 75 } },
+        },
         borderWidth = 0,
         borderColor = { 0, 0, 0, 0 },
-        borderRadius = 6,
-        padding = 6,
-        paddingHorizontal = 12,
-        flexDirection = "column",
-        justifyContent = "center",
-        alignItems = "center",
+        borderRadius = 3,
         pointerEvents = "none",
-        children = { title, detail, timeLabel },
+        children = {
+            UI.Panel {
+                position = "absolute",
+                left = "5%", right = "5%", top = "8%", bottom = "8%",
+                backgroundImage = ASSET.slotCard,
+                backgroundFit = "fill",
+                borderRadius = 6,
+                padding = 6,
+                paddingHorizontal = 12,
+                flexDirection = "column",
+                justifyContent = "center",
+                alignItems = "center",
+                pointerEvents = "none",
+                children = { title, detail, timeLabel },
+            },
+        },
     }
-    return { root = card, card = card, title = title, detail = detail, time = timeLabel }
+    local root = UI.Panel {
+        width = "100%",
+        height = "100%",
+        pointerEvents = "none",
+        children = { card, clip },
+    }
+    return { root = root, card = card, clip = clip, title = title, detail = detail, time = timeLabel }
 end
 
 ---@param cell table
