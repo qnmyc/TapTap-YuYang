@@ -2,11 +2,10 @@
 -- IN_GAME 状态：「游戏是否在进行」的上位容器
 -- 职责（本阶段原型）：
 --   1. 常驻内容（与 STORY / EXPLORATION 等玩法子状态共存）：
---      - 测试场景 + 白块角色（GameSceneView + PlayerController）
---      - HUD 常驻部分（StatusBarsView；双击安全画面打开右侧菜单）
+--      - 正式/测试场景 + 临时白块角色（GameSceneView + PlayerController）
+--      - 完整 HUD（状态条 + 左下双模式视觉；双击右侧热区打开菜单）
 --   2. 每帧驱动场景视图（跟随相机 + 角色位置投影）与 HP/SP 状态条刷新。
--- 归属边界：摇杆 + 【背包/线索/世界观】入口（BottomModeView）不属于本状态，
---   仅 EXPLORATION 激活时才显示并可控制角色。
+-- 归属边界：BottomModeView 由本状态常驻显示，但仅 EXPLORATION 激活输入并控制角色。
 -- IN_GAME 不写 GameSession.currentState，不接收输入。
 -- ============================================================================
 
@@ -14,6 +13,7 @@ local BaseState = require("States/BaseState")
 local PlayerController = require("Core/PlayerController")
 local GameSceneView = require("UI/GameSceneView")
 local HudView = require("UI/HudView")
+local HudLayout = require("UI/HudLayout")
 
 ---@type any
 local InGameState = BaseState.New()
@@ -57,7 +57,7 @@ function InGameState:EnterInGame()
     end
     self.sceneLayer_ = self.app:GetUI():MountLayer(self.sceneView_:Build(), "scene")
 
-    -- ---- HUD 层（hudContainer，常驻：状态条；BottomMode 由 EXPLORATION 激活） ----
+    -- ---- HUD 层（hudContainer，完整视觉常驻；BottomMode 输入由 EXPLORATION 激活） ----
     self.hudLayer_ = self.app:GetUI():MountLayer(HudView.CreateRoot(self.app), "hud")
 
     -- ---- 每帧驱动场景视图 + 状态条刷新 ----
@@ -68,13 +68,17 @@ function InGameState:EnterInGame()
     end
     self.app:AddUpdateHook(self.updateHook_)
 
-    -- 双击安全画面唤出右侧滑入菜单。PAUSE 入栈后会暂停当前玩法状态；
-    -- 双击发生在其他覆盖层上时不重复打开。
+    -- 仅在右侧菜单附近的小热区双击，唤出右侧滑入菜单。
+    -- 高优先级输入识别不依赖控件冒泡，因此剧情选项期间同样可用；
+    -- PAUSE/SAVE_LOAD 等覆盖状态在栈顶时不捕获，保证菜单按钮本身可点击。
     self.app:GetUI():SetSafeDoubleTapHandler(function()
         local top = self.app:GetStates():GetActiveState()
         if top and not top.isOverlay and top.stateId ~= "IN_GAME" then
             self.app:GetStates():PushState("PAUSE", { source = "hud_double_tap" })
         end
+    end, HudLayout.PAUSE_MENU_TRIGGER, function()
+        local top = self.app:GetStates():GetActiveState()
+        return top ~= nil and not top.isOverlay and top.stateId ~= "IN_GAME"
     end)
 end
 

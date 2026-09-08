@@ -117,7 +117,10 @@ function HandleUpdate(eventType, eventData)
         return
     end
     if phase_ == 6 then
-        app_:GetUI():GetSafePanel():OnDoubleTap({})
+        local safe = app_:GetUI():GetSafeRect()
+        local x, y = safe.x + safe.w * 0.90, safe.y + safe.h * 0.40
+        app_:GetUI():HandleSafeDoubleTapPointerDown({ x=x, y=y, pointerType="mouse", button=MOUSEB_LEFT })
+        app_:GetUI():HandleSafeDoubleTapPointerDown({ x=x, y=y, pointerType="mouse", button=MOUSEB_LEFT })
         phase_ = 7
         return
     end

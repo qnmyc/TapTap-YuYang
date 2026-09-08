@@ -66,11 +66,15 @@ function BottomModeView:Build()
     -- 两张边框同时显示；只有各自自带的彩色页签负责模式切换。
     self.movementSwitch_ = self:MakeSwitch("movementFrameSwitch",
         { x = 68, y = 1151, w = 234, h = 72 }, function()
-            self:SetMode(BottomModeView.MODE_MOVEMENT)
+            if self.hudEnabled_ then
+                self:SetMode(BottomModeView.MODE_MOVEMENT)
+            end
         end)
     self.menuSwitch_ = self:MakeSwitch("itemFrameSwitch",
         { x = 706, y = 1147, w = 234, h = 75 }, function()
-            self:SetMode(BottomModeView.MODE_MENU)
+            if self.hudEnabled_ then
+                self:SetMode(BottomModeView.MODE_MENU)
+            end
         end)
 
     self.root_ = UI.Panel {
@@ -182,6 +186,11 @@ end
 function BottomModeView:SetHudEnabled(enabled)
     self.hudEnabled_ = enabled
     self.movementView_:SetEnabled(enabled and self.mode_ == BottomModeView.MODE_MOVEMENT)
+end
+
+---@return boolean
+function BottomModeView:IsHudEnabled()
+    return self.hudEnabled_ == true
 end
 
 ---@return Widget|nil 容器根（HudView 控制整体显示/隐藏用）

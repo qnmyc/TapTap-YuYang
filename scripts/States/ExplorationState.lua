@@ -137,7 +137,7 @@ function ExplorationState:EnterExploration(params)
     -- ---- 探索交互选择器（多候选中轴滑动；独立于剧情分支选择器） ----
     self.interactSelector_ = CenterSnapSelector.New({
         kind = "investigate",
-        title = "选择要调查的目标",
+        title = "选择交互目标",
         onConfirm = function(index, item)
             self:OnInteractConfirmed(item)
         end,
@@ -472,6 +472,20 @@ local function CandidateLess(a, b)
     return a.sortId < b.sortId
 end
 
+---@param candidate table|nil
+---@return string
+local function CandidateActionText(candidate)
+    if not candidate then
+        return "交互"
+    end
+    if candidate.kind == "exit" then
+        return (candidate.data and candidate.data.action_label) or "进入"
+    elseif candidate.kind == "npc" then
+        return "交谈"
+    end
+    return "调查"
+end
+
 --- 每帧刷新交互候选
 function ExplorationState:RefreshInteractCandidates()
     local ingame = self.app:GetStates():GetState("IN_GAME")
@@ -567,6 +581,7 @@ end
 ---@param selected table|nil
 function ExplorationState:RefreshInteractUI(candidates, selected)
     local n = #candidates
+    local selectedCandidate = nil
     if self.interactHint_ then
         if n > 0 and selected then
             -- selected 是 target；找到其 label
@@ -574,6 +589,7 @@ function ExplorationState:RefreshInteractUI(candidates, selected)
             for _, c in ipairs(candidates) do
                 if c.target == selected then
                     label = c.label
+                    selectedCandidate = c
                     break
                 end
             end
@@ -587,7 +603,8 @@ function ExplorationState:RefreshInteractUI(candidates, selected)
     if self.interactBtn_ then
         self.interactBtn_:SetVisible(n > 0)
         if self.interactBtnLabel_ then
-            self.interactBtnLabel_:SetText(n > 1 and ("调查 " .. n) or "调查")
+            self.interactBtnLabel_:SetText(n > 1 and ("选择 " .. n)
+                or CandidateActionText(selectedCandidate or candidates[1]))
         end
     end
 end

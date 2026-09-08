@@ -27,6 +27,10 @@
 --   npcs      { { id, label, x, y, node, radius?, priority? } }
 --             NPC 对话入口（靠近交互 → BeginDialogue(node)；台词仍由
 --             StoryRunner/既有节点承载，探索层只触发）
+--   art       正式分层场景图；所有 layer 使用同一源画布原点。
+--   walk_bounds_source / colliders_source
+--             以 art.source_size 为坐标系的可行走边界与静态碰撞矩形；查询时
+--             统一换算到世界坐标，避免表现层和碰撞层各维护一套位置。
 --
 -- 交互簇布置原则（用户规格）：主线目标位于玩家自然路径的一至两个屏幕范围
 -- 内；单个局部区域同时可交互目标最多 2-3 个。
@@ -48,26 +52,75 @@ M.scenes = {
     -- ================= 第一章（第一幕 周家父女） =================
     ch01_rental_room = {
         title = "出租屋",
-        size = { w = 1920, h = 1080 },   -- 室内小场景：一屏无相机滚动
+        -- 与右上探索框的 1080P 逻辑尺寸一致，整间屋子保持一屏显示。
+        size = { w = 1290, h = 790 },
         palette = { 190, 150, 90, 255 },
-        spawns = { enter = { 500, 720 } }, -- bedside（床铺在左侧，沙发组在右）
+        spawns = {
+            enter = { 720, 650 },
+            door = { 975, 315 }, -- 从楼道返回时落在房门内侧
+        },
+        show_markers = false,
+        art = {
+            directory = "image/Assets/场景1/",
+            source_size = { w = 5000, h = 3000 },
+            fit_to_viewport = true,
+            -- depth_y 是物件与地面接触处的源图 Y；角色脚底越靠下，层级越高。
+            -- 17.png 是人物层，本阶段按用户要求不接入。
+            layers = {
+                { file = "1.png",  depth_y = 0 },
+                { file = "2.png",  depth_y = 120 },
+                { file = "3.png",  depth_y = 160 },
+                { file = "4.png",  depth_y = 2010 },
+                { file = "5.png",  depth_y = 2520 },
+                { file = "6.png",  depth_y = 1070 },
+                { file = "7.png",  depth_y = 1425 },
+                { file = "8.png",  depth_y = 2830 },
+                { file = "9.png",  depth_y = 2275 },
+                -- 桌面摆件必须明确高于茶几层，避免同 zIndex 下被桌面覆盖。
+                { file = "10.png", depth_y = 2350 },
+                { file = "11.png", depth_y = 2350 },
+                { file = "12.png", depth_y = 2350 },
+                { file = "13.png", depth_y = 2350 },
+                { file = "14.png", depth_y = 2155 },
+                { file = "15.png", depth_y = 1095 },
+                { file = "16.png", depth_y = 1110 },
+            },
+        },
+        -- 房间外框与墙面区域不可进入；角色活动在木地板范围内。
+        walk_bounds_source = { minX = 365, maxX = 4640, minY = 930, maxY = 2880 },
+        colliders_source = {
+            { id = "sofa",      x = 660,  y = 620,  w = 1650, h = 805 },
+            { id = "tea_table", x = 660,  y = 1485, w = 1690, h = 790 },
+            { id = "plant",     x = 4180, y = 880,  w = 420,  h = 210 },
+            { id = "coat_rack", x = 2840, y = 850,  w = 555,  h = 260 },
+            { id = "divider",   x = 4065, y = 1120, w = 525,  h = 1400 },
+            { id = "boxes",     x = 4150, y = 2000, w = 440,  h = 830 },
+            { id = "floor_lamp",x = 500,  y = 1920, w = 190,  h = 235 },
+        },
         items = {
-            -- 屋内生活簇（自然路径右侧一屏内，2-3 个/局部）
-            room_sofa     = { x = 900,  y = 620, priority = 1 },
-            room_notebook = { x = 1120, y = 720, priority = 2 },
-            room_candle   = { x = 1320, y = 560, priority = 3 },
+            -- 红色眼睛大幅缩小为 42x30，并以交互中心附着在三个物品上。
+            room_sofa     = { x = 390, y = 285, radius = 135, priority = 1,
+                marker_image = "image/Assets/探索标记/红色眼睛.png", marker_w = 42, marker_h = 30 },
+            room_notebook = { x = 315, y = 475, radius = 120, priority = 2,
+                marker_image = "image/Assets/探索标记/红色眼睛.png", marker_w = 42, marker_h = 30 },
+            room_candle   = { x = 425, y = 505, radius = 120, priority = 3,
+                marker_image = "image/Assets/探索标记/红色眼睛.png", marker_w = 42, marker_h = 30 },
         },
         exits = {
             -- 房门 → 楼道（触发既有剧情节点：内含 set_scene，探索层不复制）
-            { id = "exit_to_corridor", label = "房门（去楼道）", x = 260, y = 540,
-              node = "ch01_corr_enter", spawn_id = "enter" },
+            { id = "exit_to_corridor", label = "房门（出去）", x = 975, y = 255,
+              node = "ch01_corr_enter", spawn_id = "room_door", radius = 150,
+              action_label = "出去" },
         },
     },
     ch01_apartment_corridor = {
         title = "楼道",
         size = { w = 2400, h = 1350 },
         palette = { 120, 140, 180, 255 },
-        spawns = { enter = { 2000, 1000 } }, -- 三楼楼梯口（右下）
+        spawns = {
+            enter = { 2000, 1000 }, -- 三楼楼梯口（右下）
+            room_door = { 2050, 970 },
+        },
         items = {
             -- 三楼门口簇（spawn 自然路径左上一屏内）
             corr_light   = { x = 1700, y = 760, priority = 2 },
@@ -76,9 +129,13 @@ M.scenes = {
             corr_ad      = { x = 980,  y = 900, priority = 4 },
             corr_mailbox = { x = 760,  y = 1000, priority = 1 },
         },
-        -- 楼道推进为剧情驱动（邮箱→游魂事件→黄符→自动切车棚），无自由出口；
-        -- 黄符事件前「其余出路锁死」由剧情旁白表达（ch01_shed_sealed 无形墙）。
-        exits = {},
+        -- 楼道主线仍由邮箱→游魂事件→黄符→车棚推进；只保留返回出租屋的房门。
+        exits = {
+            -- 同一扇出租屋房门的反向入口；返回后出生在门内侧。
+            { id = "exit_to_rental_room", label = "赵叶家房门（回去）",
+              x = 2050, y = 900, to_scene = "ch01_rental_room",
+              spawn_id = "door", radius = 150, action_label = "回家" },
+        },
     },
     ch01_abandoned_carport = {
         title = "废弃车棚",
@@ -355,6 +412,63 @@ end
 function M.GetItemPos(sceneId, itemId)
     local cfg = M.Get(sceneId)
     return cfg and cfg.items and cfg.items[itemId] or nil
+end
+
+local function ScaleSourceRect(cfg, rect)
+    local source = cfg and cfg.art and cfg.art.source_size
+    local size = cfg and cfg.size
+    if not source or not size or not rect then
+        return nil
+    end
+    local sx, sy = size.w / source.w, size.h / source.h
+    return {
+        minX = rect.x and rect.x * sx or rect.minX * sx,
+        minY = rect.y and rect.y * sy or rect.minY * sy,
+        maxX = rect.x and (rect.x + rect.w) * sx or rect.maxX * sx,
+        maxY = rect.y and (rect.y + rect.h) * sy or rect.maxY * sy,
+        id = rect.id,
+    }
+end
+
+--- 当前场景正式分层美术配置。
+---@param sceneId string|nil
+---@return table|nil
+function M.GetArt(sceneId)
+    local cfg = M.Get(sceneId)
+    return cfg and cfg.art or nil
+end
+
+--- 换算到世界坐标的角色可行走边界（角色中心边界）。
+---@param sceneId string|nil
+---@return table|nil
+function M.GetWalkBounds(sceneId)
+    local cfg = M.Get(sceneId)
+    local rect = cfg and cfg.walk_bounds_source
+    if not cfg or not rect or not cfg.art then
+        return nil
+    end
+    local source, size = cfg.art.source_size, cfg.size
+    return {
+        minX = rect.minX * size.w / source.w,
+        maxX = rect.maxX * size.w / source.w,
+        minY = rect.minY * size.h / source.h,
+        maxY = rect.maxY * size.h / source.h,
+    }
+end
+
+--- 换算到世界坐标的静态碰撞矩形。
+---@param sceneId string|nil
+---@return table[]
+function M.GetCollisionRects(sceneId)
+    local cfg = M.Get(sceneId)
+    local result = {}
+    if not cfg then
+        return result
+    end
+    for _, rect in ipairs(cfg.colliders_source or {}) do
+        result[#result + 1] = ScaleSourceRect(cfg, rect)
+    end
+    return result
 end
 
 return M

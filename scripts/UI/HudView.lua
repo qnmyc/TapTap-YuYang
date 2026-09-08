@@ -4,8 +4,9 @@
 --   【IN_GAME 常驻，与 STORY 等玩法子状态共存】
 --     ├── StatusBarsView   （HP/SP 状态条，只读显示 GameSession）
 --     └── 双击安全画面唤出菜单（由 IN_GAME 注册手势，菜单本体为 PAUSE 覆盖层）
---   【仅 EXPLORATION 激活】
---     └── BottomModeView   （摇杆 + 背包/线索/世界观 双模式，可控制角色）
+--   【IN_GAME 常驻显示】
+--     └── BottomModeView   （摇杆 + 背包/线索/世界观 双模式）
+--       剧情阶段仅展示完整 HUD，EXPLORATION 激活后才允许输入与控制角色。
 --
 -- 职责边界：HUD 只负责显示与接收按钮输入，把意图发给对应系统。
 --   移动向量 → PlayerController（通过 SetMovementTarget 绑定的移动接口）
@@ -15,8 +16,8 @@
 --
 -- 生命周期：
 --   IN_GAME 进入时挂载（HudView.CreateRoot）一次，常驻部分立即可见；
---   EXPLORATION 进入时 SetMovementTarget(controller) 激活 BottomModeView，
---   退出时 ClearMovementTarget 收起并清空移动输入。
+--   EXPLORATION 进入时 SetMovementTarget(controller) 激活 BottomModeView 输入，
+--   退出时只禁用输入并清空移动向量，HUD 视觉保持完整。
 -- ============================================================================
 
 local UI = require("urhox-libs/UI")
@@ -115,8 +116,8 @@ function HudView:Build()
     end
 
     local bottomRoot = self.bottomMode_:Build()
-    -- 常驻部分之外：BottomModeView 初始收起，仅 EXPLORATION 激活
-    bottomRoot:SetVisible(false)
+    -- 左下 HUD 从进入游戏起完整显示；剧情阶段由 hudEnabled 门控输入。
+    bottomRoot:SetVisible(true)
 
     -- 阴阳眼按钮（仅探索场景显示；三态：普通 / 开启 / SP不足）。
     -- 点击只做意图转发（Toggle 内部检查可用性与 SP），不在此硬编码消耗配置。
@@ -162,23 +163,35 @@ end
 
 --- 点击阴阳眼按钮：转发开关意图（实际可用性 / SP 检查在 YinYangSystem）
 function HudView:ToggleYinYang()
-    if self.app and self.app:GetYinYang() then
+    if self:IsYinYangUnlocked() and self.app and self.app:GetYinYang() then
         self.app:GetYinYang():Toggle()
     end
 end
 
+---@return boolean 阴阳眼教程确认后才解锁 HUD 按钮
+function HudView:IsYinYangUnlocked()
+    local session = self.app and self.app:GetSession() or nil
+    return session ~= nil and session:GetFlag("yinyang_unlocked")
+end
+
+--- 按剧情解锁状态与当前玩法状态刷新按钮显隐。
+function HudView:RefreshYinYangVisibility()
+    if self.yinyangBtn_ then
+        self.yinyangBtn_:SetVisible(
+            self.movementTarget_ ~= nil and self:IsYinYangUnlocked())
+    end
+end
+
 -- ---------------------------------------------------------------------------
--- EXPLORATION 专属：BottomModeView 激活/收起
+-- EXPLORATION 专属：BottomModeView 输入激活/禁用（视觉始终常驻）
 -- ----------------------------------------------------------------------------
 
---- 绑定移动目标（EXPLORATION 进入时调用）：显示摇杆/入口并启用输入。
+--- 绑定移动目标（EXPLORATION 进入时调用）：启用摇杆/入口输入。
 ---@param controller table|nil PlayerController
 function HudView:SetMovementTarget(controller)
     self.movementTarget_ = controller
-    -- 阴阳眼按钮与摇杆同属探索专属：随 EXPLORATION 激活/收起
-    if self.yinyangBtn_ then
-        self.yinyangBtn_:SetVisible(controller ~= nil)
-    end
+    -- 阴阳眼按钮必须同时满足：处于探索 + 已确认首次阴阳眼教程。
+    self:RefreshYinYangVisibility()
     if not self.bottomMode_ then
         return
     end
@@ -188,7 +201,8 @@ function HudView:SetMovementTarget(controller)
     else
         self.bottomMode_:SetHudEnabled(false)
         self:ClearMovement()
-        self.bottomMode_:GetRoot():SetVisible(false)
+        -- 剧情阶段仍保留完整左下 HUD，只禁止实际移动与模式切换。
+        self.bottomMode_:GetRoot():SetVisible(true)
     end
 end
 
@@ -198,6 +212,7 @@ function HudView:RefreshYinYangButton()
     if not self.yinyangBtn_ then
         return
     end
+    self:RefreshYinYangVisibility()
     local app = self.app
     if not app then
         return

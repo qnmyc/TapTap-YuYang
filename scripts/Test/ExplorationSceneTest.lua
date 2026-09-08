@@ -207,14 +207,19 @@ function HandleUpdate(eventType, eventData)
             check(sv ~= nil and sv.currentScene_ == "ch01_rental_room",
                 "A1 切到出租屋（currentScene_=ch01_rental_room）")
             local w, h = sv:GetWorldSize()
-            check(w == 1920 and h == 1080, "A1 出租屋尺寸 1920x1080（实际 " .. w .. "x" .. h .. "）")
+            check(w == 1290 and h == 790, "A1 出租屋正式场景尺寸 1290x790（实际 " .. w .. "x" .. h .. "）")
             -- 调查物计数 = SceneData items ∩ Registry（room_sofa/room_notebook/room_candle）
             check(sv:GetStoryItemCount() == 3,
                 "A1 出租屋调查物计数=3（实际 " .. sv:GetStoryItemCount() .. "）")
             -- spawn 落点
             local c = controller()
-            check(c ~= nil and c.x == 500 and c.y == 720,
-                "A1 出租屋出生点 (500,720)（实际 " .. (c and (c.x .. "," .. c.y) or "nil") .. "）")
+            check(c ~= nil and c.x == 720 and c.y == 650,
+                "A1 出租屋出生点 (720,650)（实际 " .. (c and (c.x .. "," .. c.y) or "nil") .. "）")
+            check(SceneData.GetArt("ch01_rental_room") ~= nil
+                    and #SceneData.GetArt("ch01_rental_room").layers == 16,
+                "A1 出租屋接入 1-16 共 16 张分层资产（不含 17.png）")
+            check(c ~= nil and #c.collisionRects == 7,
+                "A1 出租屋加载 7 个静态家具碰撞体")
 
             -- 原始文案无重复内容的物品：再次调查必须是安全无操作，
             -- 不跳节点、不启动对话、不虚构文案。
@@ -469,9 +474,9 @@ function HandleUpdate(eventType, eventData)
             local e = ex()
             e.storyActive_ = false
             local c = controller()
-            -- 移到 sofa(900,620) 附近，notebook/candle 也在半径内
-            c.x = 1000
-            c.y = 650
+            -- 移到正式场景三个调查点的交汇处
+            c.x = 390
+            c.y = 440
             app_:OnUpdate(0.0001)
             local n = #e.interactCandidates_
             check(n >= 2, "D1 多调查物簇 → 候选数≥2（实际 " .. n .. "）")
@@ -532,10 +537,10 @@ function HandleUpdate(eventType, eventData)
         if active() == "EXPLORATION" then
             local e = ex()
             e.storyActive_ = false
-            -- 移到只有 candle(1320,560) 在半径内的孤立点
+            -- 移到茶几下方：只有 candle 在交互半径内
             local c = controller()
-            c.x = 1320
-            c.y = 560
+            c.x = 425
+            c.y = 625
             app_:OnUpdate(0.0001)
             local n = #e.interactCandidates_
             check(n == 1, "D2 孤立调查物 → 单候选（实际 " .. n .. "）")

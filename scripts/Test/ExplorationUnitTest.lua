@@ -5,6 +5,7 @@
 --   1. 八方向对角线归一化（键盘 (1,1) → (0.707,0.707)，速度与水平/垂直一致）
 --   2. 摇杆优先 + 摇杆幅度控制速度
 --   3. 边界钳制（角色不出测试场景）
+--   3b. 家具矩形碰撞、分轴滑动与高速移动防穿透
 --   4. GameSession HP/SP 钳制在 0 ~ max
 --   5. 状态条：HP=50 红条 50%，SP=25 蓝条 25%，恢复后 100%
 --   6. 对话逐字拆字：utf8.codes 码点必须 utf8.char 还原，concat 不得拼出数字串
@@ -14,6 +15,7 @@ local UI = require("urhox-libs/UI")
 local PlayerController = require("Core/PlayerController")
 local GameSession = require("Core/GameSession")
 local StatusBarsView = require("UI/StatusBarsView")
+local SceneData = require("Data/SceneData")
 
 local PASS = 0
 local FAIL = 0
@@ -88,6 +90,37 @@ function Start()
     b:SetSpawn(2400, 1400)
     check(b.x <= 2378.1 and b.y <= 1328.1, string.format("右/下边界钳制 (%.2f,%.2f)", b.x, b.y))
 
+    -- ---- 3b. 场景静态碰撞 ----
+    local col = PlayerController.New({
+        x = 40, y = 100, speed = 300,
+        bounds = { minX = 0, maxX = 300, minY = 0, maxY = 300 },
+        footprint = { halfW = 10, halfH = 6, offsetY = 10 },
+        collisionRects = { { id = "table", minX = 100, minY = 50, maxX = 160, maxY = 180 } },
+    })
+    col:SetKeyboardVector(1, 0)
+    col:Update(1.0)
+    check(col.x < 100, "高速移动不会穿过家具碰撞体")
+    local stoppedX = col.x
+    col:SetKeyboardVector(1, 1)
+    col:Update(0.2)
+    check(nearly(col.x, stoppedX, 8.1) and col.y > 100,
+        "斜向撞家具时沿未受阻轴滑动")
+    check(col:GetFootY() > col.y, "遮挡排序使用角色脚底 Y")
+
+    -- ---- 3c. 出租屋分层与双向房门 ----
+    local room = SceneData.Get("ch01_rental_room")
+    local corridor = SceneData.Get("ch01_apartment_corridor")
+    local art = room and room.art
+    check(art ~= nil and art.layers[10].depth_y > art.layers[9].depth_y,
+        "笔记本/蜡烛/桌面摆件明确高于茶几层")
+    check(room and room.exits[1] and room.exits[1].node == "ch01_corr_enter"
+            and room.exits[1].spawn_id == "room_door",
+        "出租屋房门可出去并落到楼道门口")
+    check(corridor and corridor.exits[1]
+            and corridor.exits[1].to_scene == "ch01_rental_room"
+            and corridor.exits[1].spawn_id == "door",
+        "楼道房门可返回出租屋门内")
+
     -- ---- 4. GameSession HP/SP 钳制 ----
     local s = GameSession.New()
     check(s.maxHp == 100 and s.hp == 100 and s.maxSp == 100 and s.sp == 100, "默认 maxHp=100 hp=100 maxSp=100 sp=100")
@@ -114,7 +147,8 @@ function Start()
     local hpPct = toNum(bars.hpFill_.props.width)
     local spPct = toNum(bars.spFill_.props.width)
     check(nearly(hpPct, 100.0) and nearly(spPct, 100.0), string.format("初始满条 HP=%s%% SP=%s%%", hpPct, spPct))
-    check(bars.hpText_.props.text == "HP 100/100" and bars.spText_.props.text == "SP 100/100", "初始文字 HP 100/100 / SP 100/100")
+    check(bars.hpText_.props.text == "100/100" and bars.spText_.props.text == "100/100",
+        "初始数值文字 100/100（HP/SAN 名称由 HUD 资产提供）")
 
     session:SetHp(50)
     session:SetSp(25)
@@ -123,7 +157,8 @@ function Start()
     spPct = toNum(bars.spFill_.props.width)
     check(nearly(hpPct, 50.0), string.format("HP=50 红条 50%%（实际 %s%%）", hpPct))
     check(nearly(spPct, 25.0), string.format("SP=25 蓝条 25%%（实际 %s%%）", spPct))
-    check(bars.hpText_.props.text == "HP 50/100" and bars.spText_.props.text == "SP 25/100", "文字 HP 50/100 / SP 25/100")
+    check(bars.hpText_.props.text == "50/100" and bars.spText_.props.text == "25/100",
+        "状态数值文字 50/100 / 25/100")
 
     session:SetHp(session.maxHp)
     session:SetSp(session.maxSp)

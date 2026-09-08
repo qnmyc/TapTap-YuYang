@@ -447,6 +447,11 @@ M.nodes["ch01_corr_tutorial_yy"] = {
                 type = "system_message",
             },
             {
+                key = "yinyang_unlocked",
+                type = "set_flag",
+                value = true,
+            },
+            {
                 node = "ch01_corr_surround_01",
                 type = "goto",
             },

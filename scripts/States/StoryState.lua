@@ -148,6 +148,7 @@ function StoryState:EnterStory(params)
 end
 
 function StoryState:OnExit()
+    self:RemoveOverlayWidget()
     self.awaitingChoice_ = false
     self.overlayActive_ = false
     self.historyOpen_ = false
@@ -446,11 +447,21 @@ end
 
 function StoryState:HideOverlay()
     self.overlayActive_ = false
+    self:RemoveOverlayWidget()
+end
+
+--- 仅销毁当前文档/系统提示，不推进剧情。
+function StoryState:RemoveOverlayWidget()
     if self.overlayWidget_ then
-        self.overlayWidget_:Remove()
-        self.overlayWidget_:Destroy()
+        if self.overlayMountedAboveHud_ then
+            self.app:GetUI():UnmountLayer(self.overlayWidget_)
+        else
+            self.overlayWidget_:Remove()
+            self.overlayWidget_:Destroy()
+        end
         self.overlayWidget_ = nil
     end
+    self.overlayMountedAboveHud_ = false
 end
 
 --- 通用覆盖层构建（半透明遮罩 + 居中卡片 + 确认按钮）
@@ -525,6 +536,7 @@ function StoryState:ShowDocument(data)
     local title = "📄 " .. (data.title or "文档")
     self.overlayWidget_ = self:BuildOverlay(title, data.body or "", "关闭文档")
     self.overlayContainer_:AddChild(self.overlayWidget_)
+    self.overlayMountedAboveHud_ = false
     self.overlayActive_ = true
 end
 
@@ -532,7 +544,9 @@ end
 ---@param text string
 function StoryState:ShowModal(text)
     self.overlayWidget_ = self:BuildOverlay("系统提示", text, "确认")
-    self.overlayContainer_:AddChild(self.overlayWidget_)
+    -- 系统提示单独挂到 overlayContainer，渲染层级高于常驻 HUD。
+    self.app:GetUI():MountLayer(self.overlayWidget_, "overlay")
+    self.overlayMountedAboveHud_ = true
     self.overlayActive_ = true
 end
 
@@ -637,12 +651,12 @@ end
 -- 背景
 -- ---------------------------------------------------------------------------
 
---- 按当前 backgroundId 刷新背景颜色
+--- 剧情阶段保持 IN_GAME 提供的笔记本背景与右侧场景可见。
+--- backgroundId 仍由 StoryRunner 保存，待正式场景资产接入后可用于换景；
+--- 当前不能用全屏纯色把主界面结构遮掉。
 function StoryState:RefreshBackground()
-    local session = self.app:GetSession()
-    local color = self.app:GetStory():GetBackgroundColor(session and session.currentBackgroundId or nil)
     if self.backgroundPanel_ then
-        self.backgroundPanel_:SetStyle({ backgroundColor = color })
+        self.backgroundPanel_:SetStyle({ backgroundColor = { 0, 0, 0, 0 } })
     end
 end
 

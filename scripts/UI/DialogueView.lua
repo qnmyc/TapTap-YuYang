@@ -300,7 +300,12 @@ function DialogueView:ShowLine(line)
     elseif line.speaker == "赵叶" then
         frame = DIALOGUE_FRAME.zhaoYe
     end
-    self.root_:SetStyle({ backgroundImage = frame, backgroundFit = "fill" })
+    local dialogueRect = line.speaker == "赵叶"
+        and HudLayout.DIALOGUE_ZHAO or HudLayout.DIALOGUE
+    local dialogueStyle = HudLayout.RectStyle(dialogueRect)
+    dialogueStyle.backgroundImage = frame
+    dialogueStyle.backgroundFit = "fill"
+    self.root_:SetStyle(dialogueStyle)
 
     -- 说话人：旁白显示「旁白」标签（不是角色名），系统显示「系统提示」
     local speaker

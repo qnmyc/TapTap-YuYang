@@ -1,8 +1,8 @@
 -- ============================================================================
 -- GameSceneView：探索场景视图（归属 IN_GAME 状态）
--- 职责：构建并持续显示 graybox 场景（世界 + 边界 + 出生点 + 白块角色 +
---       调查物 / 出口 / NPC 占位块），每帧把 PlayerController 的位置投影到
---       表现层（跟随相机，边缘钳制）。
+-- 职责：构建并持续显示探索场景（正式分层场景或 graybox 回退 + 出生点 +
+--       临时角色 + 调查物 / 出口 / NPC），每帧把 PlayerController 的位置投影到
+--       表现层；室内一屏场景适配视口，大场景使用跟随相机。
 -- 数据与表现分离：
 --   · 场景几何（尺寸/出生点/调查物坐标/出口/NPC/配色）全部来自 Data/SceneData.lua
 --     （graybox 配置，唯一出处）；本模块不写死任何坐标 —— 以后替换美术地图
@@ -102,6 +102,10 @@ function GameSceneView.New(controller)
     self.viewport_ = nil
     ---@type Widget|nil
     self.decor_ = nil            -- 背景 + 网格 + 边框容器（随场景重建）
+    ---@type Widget|nil 分层场景资产与角色共用的深度排序容器
+    self.depthRoot_ = nil
+    ---@type Widget[] 当前场景分层资产
+    self.artWidgets_ = {}
     ---@type Widget|nil
     self.playerWidget_ = nil
     ---@type Widget|nil
@@ -127,6 +131,8 @@ function GameSceneView.New(controller)
     self.worldH_ = GameSceneView.WORLD_H
     -- 测试「旧档案盒」默认可见可点（current_scene 未设置 = 测试模式）
     self.testProbeVisible_ = true
+    self.showSceneMarkers_ = true
+    self.fitToViewport_ = false
     return self
 end
 
@@ -157,6 +163,7 @@ function GameSceneView:Build()
         height = size,
         backgroundColor = PLAYER_COLOR,
         borderRadius = 4,
+        zIndex = math.floor(c.y),
         pointerEvents = "none",
     }
     self.spawnMarker_ = UI.Panel {
@@ -231,6 +238,14 @@ function GameSceneView:Build()
         width = self.worldW_, height = self.worldH_,
         pointerEvents = "none",
     }
+    self.depthRoot_ = UI.Panel {
+        id = "sceneDepthRoot",
+        position = "absolute",
+        left = 0, top = 0,
+        width = self.worldW_, height = self.worldH_,
+        pointerEvents = "none",
+        children = { self.playerWidget_ },
+    }
     -- 动态对象容器（调查物/出口/NPC，随场景重建）
     self.objectRoot_ = UI.Panel {
         id = "sceneObjects",
@@ -249,12 +264,12 @@ function GameSceneView:Build()
         pointerEvents = "none",
         children = {
             self.decor_,
+            self.depthRoot_,
             self.objectRoot_,
             -- 测试对象（旧档案盒 + 阴阳眼方块）
             self.itemWidget_,
             self.itemHint_,
             self.spawnMarker_,
-            self.playerWidget_,
         },
     }
     -- 阴阳眼测试方块逐个 AddChild（避免 children 嵌套数组）
@@ -264,6 +279,15 @@ function GameSceneView:Build()
     self:BuildDecor()
 
     local viewStyle = HudLayout.RectStyle(HudLayout.SCENE_VIEW)
+    self.sceneDebugLabel_ = UI.Label {
+        text = "EXPLORATION  移动:WASD/方向键/左下摇杆",
+        fontSize = 13,
+        fontColor = { 200, 205, 220, 255 },
+        position = "absolute",
+        left = 0, right = 0, top = 10,
+        textAlign = "center",
+        pointerEvents = "none",
+    }
     self.viewport_ = UI.Panel {
         id = "gameSceneViewport",
         position = "absolute",
@@ -276,15 +300,7 @@ function GameSceneView:Build()
         pointerEvents = "none",
         children = {
             self.worldRoot_,
-            UI.Label {
-                text = "EXPLORATION  移动:WASD/方向键/左下摇杆",
-                fontSize = 13,
-                fontColor = { 200, 205, 220, 255 },
-                position = "absolute",
-                left = 0, right = 0, top = 10,
-                textAlign = "center",
-                pointerEvents = "none",
-            },
+            self.sceneDebugLabel_,
         },
     }
 
@@ -323,6 +339,15 @@ function GameSceneView:BuildDecor()
     self:DestroyChildren(self.decor_)
     local w, h = self.worldW_, self.worldH_
     self.decor_:SetStyle({ width = w, height = h })
+    local art = SceneData.GetArt(self.currentScene_)
+    if art then
+        -- 正式分层场景本身包含完整底图，不再叠加 graybox 网格。
+        self.decor_:AddChild(UI.Panel {
+            position = "absolute", left = 0, top = 0, right = 0, bottom = 0,
+            backgroundColor = { 17, 22, 28, 255 }, pointerEvents = "none",
+        })
+        return
+    end
     self.decor_:AddChild(UI.Panel {
         position = "absolute",
         left = 0, top = 0, right = 0, bottom = 0,
@@ -376,6 +401,8 @@ function GameSceneView:ApplyScene(sceneId)
     end
     self.currentScene_ = sceneId
     local cfg = SceneData.Get(sceneId)
+    local art = SceneData.GetArt(sceneId)
+    self.fitToViewport_ = art ~= nil and art.fit_to_viewport == true
     local w, h = SceneData.GetSize(sceneId)
     self.worldW_ = w
     self.worldH_ = h
@@ -385,14 +412,26 @@ function GameSceneView:ApplyScene(sceneId)
     if self.objectRoot_ then
         self.objectRoot_:SetStyle({ width = w, height = h })
     end
+    if self.depthRoot_ then
+        self.depthRoot_:SetStyle({ width = w, height = h })
+    end
     self:BuildDecor()
+    self:BuildSceneArt(sceneId)
+    self.showSceneMarkers_ = not (cfg and cfg.show_markers == false)
+    if self.sceneDebugLabel_ then
+        self.sceneDebugLabel_:SetVisible(SceneData.GetArt(sceneId) == nil)
+    end
+    if self.spawnMarker_ then
+        self.spawnMarker_:SetVisible(self.showSceneMarkers_)
+    end
     -- 控制器边界随场景尺寸更新
     if self.controller_ then
         local half = GameSceneView.PLAYER_SIZE * 0.5
-        self.controller_.bounds = {
+        self.controller_.bounds = SceneData.GetWalkBounds(sceneId) or {
             minX = half, maxX = w - half,
             minY = half, maxY = h - half,
         }
+        self.controller_:SetCollisionRects(SceneData.GetCollisionRects(sceneId))
         -- 切场景放置到出生点（真实场景才移动；测试模式保持原位不打扰测试）。
         -- nextSpawnId_：出口交互指定的命名出生点（一次性，用后清除）。
         if sceneId ~= nil then
@@ -467,7 +506,9 @@ end
 function GameSceneView:CreateStoryItem(id, def, pos, palette)
     local mode = Registry.GetInteractionMode(id)
     local size = GameSceneView.STORY_ITEM_SIZE
-    local half = size * 0.5
+    local markerImage = pos.marker_image
+    local visualW = markerImage and (pos.marker_w or 42) or size
+    local visualH = markerImage and (pos.marker_h or 30) or size
     local hint = UI.Label {
         text = def.label,
         fontSize = 12,
@@ -477,16 +518,20 @@ function GameSceneView:CreateStoryItem(id, def, pos, palette)
         width = 120,
         textAlign = "center",
         pointerEvents = "none",
+        visible = self.showSceneMarkers_ and markerImage == nil,
     }
     local w = UI.Panel {
         id = "storyItem_" .. id,
         position = "absolute",
-        left = pos.x - half,
-        top = pos.y - half,
-        width = size,
-        height = size,
-        backgroundColor = palette,
-        borderRadius = 6,
+        left = pos.x - visualW * 0.5,
+        top = pos.y - visualH * 0.5,
+        width = visualW,
+        height = visualH,
+        backgroundImage = markerImage,
+        backgroundFit = markerImage and "contain" or nil,
+        backgroundColor = markerImage and nil
+            or (self.showSceneMarkers_ and palette or { 0, 0, 0, 0 }),
+        borderRadius = markerImage and 0 or 6,
         pointerEvents = "none",
         visible = false,
         children = { hint },
@@ -504,6 +549,8 @@ function GameSceneView:CreateStoryItem(id, def, pos, palette)
         widget = w,
         hint = hint,
         palette = palette,
+        markerWidth = visualW,
+        markerHeight = visualH,
         inScene = true,
         yyVisible = true,
         yyActive = false,
@@ -528,6 +575,7 @@ function GameSceneView:CreateExit(ex, palette)
         width = 160,
         textAlign = "center",
         pointerEvents = "none",
+        visible = self.showSceneMarkers_,
     }
     local panel = UI.Panel {
         id = "exit_" .. tostring(ex.id),
@@ -536,7 +584,7 @@ function GameSceneView:CreateExit(ex, palette)
         top = ex.y - h * 0.5,
         width = w,
         height = h,
-        backgroundColor = GameSceneView.EXIT_COLOR,
+        backgroundColor = self.showSceneMarkers_ and GameSceneView.EXIT_COLOR or { 0, 0, 0, 0 },
         borderRadius = 4,
         pointerEvents = "none",
         children = { hint },
@@ -572,6 +620,7 @@ function GameSceneView:CreateNpc(npc, palette)
         width = 120,
         textAlign = "center",
         pointerEvents = "none",
+        visible = self.showSceneMarkers_,
     }
     local panel = UI.Panel {
         id = "npc_" .. tostring(npc.id),
@@ -580,7 +629,7 @@ function GameSceneView:CreateNpc(npc, palette)
         top = npc.y - half,
         width = size,
         height = size,
-        backgroundColor = GameSceneView.NPC_COLOR,
+        backgroundColor = self.showSceneMarkers_ and GameSceneView.NPC_COLOR or { 0, 0, 0, 0 },
         borderRadius = 24,
         pointerEvents = "none",
         children = { hint },
@@ -671,14 +720,46 @@ function GameSceneView:Update(safeRect)
         return
     end
     local c = self.controller_
+    local renderScaleX, renderScaleY = 1, 1
     if safeRect then
         local view = HudLayout.ResolveRect(safeRect, HudLayout.SCENE_VIEW)
-        local camX = math.max(0, math.min(self.worldW_ - view.w, c.x - view.w * 0.5))
-        local camY = math.max(0, math.min(self.worldH_ - view.h, c.y - view.h * 0.5))
-        self.worldRoot_:SetStyle({ left = -camX, top = -camY })
+        if self.fitToViewport_ then
+            renderScaleX, renderScaleY = view.w / self.worldW_, view.h / self.worldH_
+            self.worldRoot_:SetStyle({ left = 0, top = 0, width = view.w, height = view.h })
+            self.decor_:SetStyle({ width = view.w, height = view.h })
+            self.depthRoot_:SetStyle({ width = view.w, height = view.h })
+            self.objectRoot_:SetStyle({ width = view.w, height = view.h })
+            for _, widget in ipairs(self.artWidgets_) do
+                widget:SetStyle({ width = view.w, height = view.h })
+            end
+            local markerScale = math.min(renderScaleX, renderScaleY)
+            for _, item in ipairs(self.storyItems_) do
+                local markerW = (item.markerWidth or GameSceneView.STORY_ITEM_SIZE) * markerScale
+                local markerH = (item.markerHeight or GameSceneView.STORY_ITEM_SIZE) * markerScale
+                item.widget:SetStyle({
+                    left = item.x * renderScaleX - markerW * 0.5,
+                    top = item.y * renderScaleY - markerH * 0.5,
+                    width = markerW,
+                    height = markerH,
+                })
+            end
+        else
+            local camX = math.max(0, math.min(self.worldW_ - view.w, c.x - view.w * 0.5))
+            local camY = math.max(0, math.min(self.worldH_ - view.h, c.y - view.h * 0.5))
+            self.worldRoot_:SetStyle({ left = -camX, top = -camY,
+                width = self.worldW_, height = self.worldH_ })
+        end
     end
     local half = GameSceneView.PLAYER_SIZE * 0.5
-    self.playerWidget_:SetStyle({ left = c.x - half, top = c.y - half })
+    local footY = c.GetFootY and c:GetFootY() or c.y + half
+    local renderSize = GameSceneView.PLAYER_SIZE * math.min(renderScaleX, renderScaleY)
+    self.playerWidget_:SetStyle({
+        left = c.x * renderScaleX - renderSize * 0.5,
+        top = c.y * renderScaleY - renderSize * 0.5,
+        width = renderSize,
+        height = renderSize,
+        zIndex = math.floor(footY),
+    })
 end
 
 --- 当前跟随相机偏移（与 Update 完全相同的确定性公式，不依赖布局读数）
@@ -689,12 +770,56 @@ function GameSceneView:GetCameraOffset(safeRect)
     if not c then
         return 0, 0
     end
+    if self.fitToViewport_ then
+        return 0, 0
+    end
     local view = safeRect and HudLayout.ResolveRect(safeRect, HudLayout.SCENE_VIEW) or nil
     local vw = view and view.w or self.worldW_
     local vh = view and view.h or self.worldH_
     local camX = math.max(0, math.min(self.worldW_ - vw, c.x - vw * 0.5))
     local camY = math.max(0, math.min(self.worldH_ - vh, c.y - vh * 0.5))
     return camX, camY
+end
+
+--- 清除当前正式场景资产，不触碰同容器中的角色控件。
+function GameSceneView:ClearSceneArt()
+    if not self.depthRoot_ then
+        self.artWidgets_ = {}
+        return
+    end
+    for _, widget in ipairs(self.artWidgets_) do
+        self.depthRoot_:RemoveChild(widget)
+        if widget.Destroy then
+            widget:Destroy()
+        end
+    end
+    self.artWidgets_ = {}
+end
+
+--- 将同原点透明图层按配置叠入场景；zIndex 与角色脚底使用同一世界 Y 标尺。
+---@param sceneId string|nil
+function GameSceneView:BuildSceneArt(sceneId)
+    self:ClearSceneArt()
+    local art = SceneData.GetArt(sceneId)
+    if not art or not self.depthRoot_ then
+        return
+    end
+    local sourceH = art.source_size and art.source_size.h or self.worldH_
+    for index, layer in ipairs(art.layers or {}) do
+        local depth = math.floor((layer.depth_y or 0) * self.worldH_ / sourceH)
+        local widget = UI.Panel {
+            id = "sceneArt_" .. tostring(index),
+            position = "absolute",
+            left = 0, top = 0,
+            width = self.worldW_, height = self.worldH_,
+            backgroundImage = art.directory .. layer.file,
+            backgroundFit = "fill",
+            zIndex = depth,
+            pointerEvents = "none",
+        }
+        self.depthRoot_:AddChild(widget)
+        self.artWidgets_[#self.artWidgets_ + 1] = widget
+    end
 end
 
 --- 安全画面坐标转换为右上游戏框内的局部坐标。
@@ -708,7 +833,11 @@ function GameSceneView:ToViewportLocal(safeX, safeY, safeRect)
         return safeX, safeY
     end
     local view = HudLayout.ResolveRect(safeRect, HudLayout.SCENE_VIEW)
-    return safeX - view.x, safeY - view.y
+    local localX, localY = safeX - view.x, safeY - view.y
+    if self.fitToViewport_ then
+        return localX * self.worldW_ / view.w, localY * self.worldH_ / view.h
+    end
+    return localX, localY
 end
 
 --- 判断安全画面坐标是否落在右上游戏可视框内。

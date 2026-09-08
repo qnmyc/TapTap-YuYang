@@ -103,6 +103,13 @@ function HandleUpdate(eventType, eventData)
             check(yy():IsActive() == false, "验收1 进入探索阴阳眼默认关闭")
             check(yy():IsAvailable() == true, "场景默认可用")
             check(ex().storyActive_ == true, "前置：内嵌对话播放中（真实流程）")
+            local hud = HudView.Get()
+            check(hud.yinyangBtn_ and not hud.yinyangBtn_:IsVisible(),
+                "首次阴阳眼教程前按钮隐藏")
+            session():SetFlag("yinyang_unlocked", true)
+            hud:RefreshYinYangVisibility()
+            check(hud.yinyangBtn_ and hud.yinyangBtn_:IsVisible(),
+                "教程解锁后探索状态显示按钮")
             phase_ = 1
         end
         return

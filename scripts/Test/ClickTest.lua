@@ -64,8 +64,15 @@ function HandleUpdate(eventType, eventData)
         return
     end
     if phase_ == 3 then
-        -- 手势识别器确认双击后会把 DoubleTap 冒泡到安全画面。
-        app_:GetUI():GetSafePanel():OnDoubleTap({})
+        -- 热区外双击不响应；随后两次 PointerDown 命中右侧小热区。
+        local safe = app_:GetUI():GetSafeRect()
+        local outsideX, outsideY = safe.x + safe.w * 0.50, safe.y + safe.h * 0.40
+        app_:GetUI():HandleSafeDoubleTapPointerDown({ x=outsideX, y=outsideY, pointerType="mouse", button=MOUSEB_LEFT })
+        app_:GetUI():HandleSafeDoubleTapPointerDown({ x=outsideX, y=outsideY, pointerType="mouse", button=MOUSEB_LEFT })
+        check(active() == "EXPLORATION", "右侧热区外双击不打开菜单")
+        local x, y = safe.x + safe.w * 0.90, safe.y + safe.h * 0.40
+        app_:GetUI():HandleSafeDoubleTapPointerDown({ x=x, y=y, pointerType="mouse", button=MOUSEB_LEFT })
+        app_:GetUI():HandleSafeDoubleTapPointerDown({ x=x, y=y, pointerType="mouse", button=MOUSEB_LEFT })
         phase_ = 4
         return
     end

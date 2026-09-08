@@ -1,7 +1,8 @@
 -- ============================================================================
 -- PlayerController：角色移动控制器（数据与表现分离）
 -- 职责：持有角色位置/移动向量等运行时数据，计算八方向归一化移动，
---       统一摇杆与键盘的移动输入接口，钳制角色在场景边界内。
+--       统一摇杆与键盘的移动输入接口，钳制角色在场景边界内，并以角色脚底
+--       碰撞盒处理场景矩形障碍。
 -- 不负责：白块/精灵显示（由 EXPLORATION 状态把 position 投射到表现层）、
 --        HP/SP 数值（属于 GameSession）、碰撞/动画。
 --
@@ -20,7 +21,7 @@ PlayerController.__index = PlayerController
 ---@field speed number 移动速度（逻辑像素/秒）
 ---@field halfSize number 角色半边长（用于边界钳制）
 
----@param opts table|nil { x?, y?, speed?, halfSize?, bounds? }
+---@param opts table|nil { x?, y?, speed?, halfSize?, bounds?, collisionRects?, footprint? }
 ---@return PlayerController
 function PlayerController.New(opts)
     opts = opts or {}
@@ -36,7 +37,71 @@ function PlayerController.New(opts)
     self.keyboardX = 0
     self.keyboardY = 0
     self.joystickDeadZone = 0.05
+    ---@type table[] 场景静态碰撞矩形 { minX, minY, maxX, maxY, id? }
+    self.collisionRects = opts.collisionRects or {}
+    -- 角色只用脚底小矩形参与碰撞；以后替换正式人物立绘时不必让整张透明图撞墙。
+    local fp = opts.footprint or {}
+    self.footprint = {
+        halfW = fp.halfW or math.max(8, self.halfSize * 0.55),
+        halfH = fp.halfH or math.max(6, self.halfSize * 0.28),
+        offsetX = fp.offsetX or 0,
+        offsetY = fp.offsetY or math.max(0, self.halfSize * 0.65),
+    }
+    self.maxCollisionStep = opts.maxCollisionStep or 8
     return self
+end
+
+--- 替换当前场景的静态碰撞矩形。
+---@param rects table[]|nil
+function PlayerController:SetCollisionRects(rects)
+    self.collisionRects = rects or {}
+end
+
+--- 角色脚底用于深度排序的世界 Y。
+---@return number
+function PlayerController:GetFootY()
+    return self.y + self.footprint.offsetY + self.footprint.halfH
+end
+
+--- 指定位置的脚底碰撞盒是否与任一场景障碍相交。
+---@param x number
+---@param y number
+---@return boolean
+function PlayerController:IsBlockedAt(x, y)
+    local fp = self.footprint
+    local cx = x + fp.offsetX
+    local cy = y + fp.offsetY
+    local minX, maxX = cx - fp.halfW, cx + fp.halfW
+    local minY, maxY = cy - fp.halfH, cy + fp.halfH
+    for _, rect in ipairs(self.collisionRects) do
+        if maxX > rect.minX and minX < rect.maxX
+            and maxY > rect.minY and minY < rect.maxY then
+            return true
+        end
+    end
+    return false
+end
+
+--- 分轴移动；某一轴遇阻时仍允许另一轴移动，角色会自然沿家具边缘滑行。
+---@param dx number
+---@param dy number
+function PlayerController:MoveWithCollisions(dx, dy)
+    local distance = math.sqrt(dx * dx + dy * dy)
+    local steps = math.max(1, math.ceil(distance / self.maxCollisionStep))
+    local stepX, stepY = dx / steps, dy / steps
+    for _ = 1, steps do
+        local nextX = self.x + stepX
+        if not self:IsBlockedAt(nextX, self.y) then
+            self.x = nextX
+        end
+        self:ClampToBounds()
+
+        local nextY = self.y + stepY
+        if not self:IsBlockedAt(self.x, nextY) then
+            self.y = nextY
+        end
+        self:ClampToBounds()
+    end
 end
 
 --- 虚拟摇杆输入（屏幕方向，Y 向下为正，幅度 = 摇杆偏移比例）
@@ -84,9 +149,7 @@ end
 ---@param dt number
 function PlayerController:Update(dt)
     local moveX, moveY, _ = self:GetMoveVector()
-    self.x = self.x + moveX * self.speed * dt
-    self.y = self.y + moveY * self.speed * dt
-    self:ClampToBounds()
+    self:MoveWithCollisions(moveX * self.speed * dt, moveY * self.speed * dt)
 end
 
 --- 将位置钳制在场景边界内（防止角色走出测试场景）

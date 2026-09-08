@@ -25,6 +25,11 @@ function UIController.New(app)
     ---@type Widget|nil
     self.safePanel_ = nil
     self.safeRect_ = nil
+    self.safeDoubleTapInputId_ = nil
+    self.safeDoubleTapHandler_ = nil
+    self.safeDoubleTapRect_ = nil
+    self.safeDoubleTapEnabled_ = nil
+    self.lastSafeTap_ = nil
     return self
 end
 
@@ -59,12 +64,6 @@ function UIController:Init()
         height = r.h,
         overflow = "hidden",
         pointerEvents = "box-none",
-        -- 手势从任意子层冒泡到安全画面；局内处理器由 IN_GAME 生命周期注册。
-        onDoubleTap = function(event)
-            if self.safeDoubleTapHandler_ then
-                self.safeDoubleTapHandler_(event)
-            end
-        end,
     }
     self.root_:AddChild(self.safePanel_)
 
@@ -124,13 +123,81 @@ function UIController:Init()
 
     UI.SetRoot(self.root_)
 
+    -- 菜单双击使用高优先级全局 PointerDown 识别，不依赖控件冒泡。
+    -- 因此剧情选项的全局选择器正在工作时，右侧热区仍可呼出菜单。
+    self.safeDoubleTapInputId_ = UI.Input.On("PointerDown", function(event)
+        self:HandleSafeDoubleTapPointerDown(event)
+    end, 100)
+
     print("[UIController] 16:9 安全画面: x=" .. r.x .. " y=" .. r.y .. " w=" .. r.w .. " h=" .. r.h)
 end
 
---- 设置安全画面的双击处理器。IN_GAME 进入时注册、退出时清除，避免主菜单响应。
+--- 设置局内菜单双击处理器。IN_GAME 进入时注册、退出时清除，避免主菜单响应。
 ---@param handler function|nil
-function UIController:SetSafeDoubleTapHandler(handler)
+---@param designRect table|nil 3840x2160 设计坐标热区
+---@param enabled function|nil 当前是否允许捕获热区输入
+function UIController:SetSafeDoubleTapHandler(handler, designRect, enabled)
     self.safeDoubleTapHandler_ = handler
+    self.safeDoubleTapRect_ = designRect
+    self.safeDoubleTapEnabled_ = enabled
+    self.lastSafeTap_ = nil
+end
+
+local function NowMs()
+    if time and time.GetElapsedTime then
+        return time:GetElapsedTime() * 1000
+    elseif time and time.elapsedTime then
+        return time.elapsedTime * 1000
+    end
+    return os.clock() * 1000
+end
+
+--- 高优先级小热区双击识别。命中热区的单击也会被吞掉，避免第一次点击
+--- 同时触发场景/选项；热区外完全放行。
+---@param event table
+---@return boolean 是否捕获
+function UIController:HandleSafeDoubleTapPointerDown(event)
+    if not self.safeDoubleTapHandler_ or not self.safeDoubleTapRect_ then
+        return false
+    end
+    if self.safeDoubleTapEnabled_ and not self.safeDoubleTapEnabled_() then
+        self.lastSafeTap_ = nil
+        return false
+    end
+    if event.pointerType == "mouse" and event.button ~= nil and event.button ~= MOUSEB_LEFT then
+        return false
+    end
+
+    local x, y = event.x, event.y
+    local scale = UI.GetScale()
+    if scale and scale > 0 and scale ~= 1 then
+        x, y = x / scale, y / scale
+    end
+    if not Display.IsPointInSafeArea(x, y) then
+        return false
+    end
+    local safeX, safeY = Display.ToSafeLocal(x, y)
+    local hit = HudLayout.ResolveRect(self.safeRect_, self.safeDoubleTapRect_)
+    if safeX < hit.x or safeX > hit.x + hit.w or safeY < hit.y or safeY > hit.y + hit.h then
+        self.lastSafeTap_ = nil
+        return false
+    end
+
+    if event.StopPropagation then
+        event:StopPropagation()
+    end
+    local now = NowMs()
+    local last = self.lastSafeTap_
+    local isDouble = last ~= nil
+        and now - last.time <= 360
+        and ((safeX - last.x) ^ 2 + (safeY - last.y) ^ 2) <= 36 ^ 2
+    if isDouble then
+        self.lastSafeTap_ = nil
+        self.safeDoubleTapHandler_(event, safeX, safeY)
+    else
+        self.lastSafeTap_ = { time = now, x = safeX, y = safeY }
+    end
+    return true
 end
 
 --- 每帧调用：屏幕尺寸变化时重新计算安全画面
@@ -203,6 +270,10 @@ function UIController:GetSafeRect()
 end
 
 function UIController:Shutdown()
+    if self.safeDoubleTapInputId_ then
+        UI.Input.Off("PointerDown", self.safeDoubleTapInputId_)
+        self.safeDoubleTapInputId_ = nil
+    end
     UI.Shutdown()
 end
 
