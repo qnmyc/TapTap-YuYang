@@ -26,8 +26,8 @@ YinYangSystem.__index = YinYangSystem
 -- 统一配置（SP 消耗速度的唯一出处，界面与控制器不得硬编码）
 -- ---------------------------------------------------------------------------
 YinYangSystem.CONFIG = {
-    -- 开启期间每秒消耗的 SP（暂定 5 点/秒）
-    spCostPerSecond = 5,
+    -- 开启期间每秒消耗 2 点 SP，满值可持续约 50 秒。
+    spCostPerSecond = 2,
     -- SP 低于等于该值时不允许开启（暂定 0：SP>0 即可开启，无最低门槛）
     minSpToEnable = 0,
     -- SP 耗尽 / 不足时的提示文案

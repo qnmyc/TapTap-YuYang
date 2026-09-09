@@ -4,7 +4,7 @@
 --
 -- 链路：开场→出租屋（调查沙发/笔记本）→楼道→乘电梯→一楼邮箱区（调查邮箱→获线索）→
 --   进主线 STORY（异象/教程/游魂）→黄符选择先选死亡→auto_reload 回检查点→
---   再选使用黄符（flag ch01_talisman_used）→车棚场景（调查纸角→线索+入背包）→
+--   再选使用黄符（flag ch01_talisman_used）→车棚→夹层三铁盒→纸角→下梯→
 --   五问 topic_menu（全部问完才解锁「结束提问」）→收束（匿名短信/回安全屋/
 --   存档=SAVE_LOAD 覆盖层/打坐=SP 回满/张风霆短信）→睡着→衔接次日段。
 -- 覆盖：多场景 set_scene 显隐（统一规格全名）、调查物品 first/repeat、待命节点
@@ -52,6 +52,45 @@ end
 local function sceneView()
     local ingame = app_:GetStates():GetState("IN_GAME")
     return ingame and ingame:GetSceneView() or nil
+end
+
+---@param sceneId string
+---@return boolean
+local function explorationReady(sceneId)
+    local st = app_:GetStates():GetState("EXPLORATION")
+    local sv = sceneView()
+    return active() == "EXPLORATION" and st ~= nil and st:CanUseWorldInteraction()
+        and sv ~= nil and sv.currentScene_ == sceneId
+end
+
+---@param exitId string
+---@return boolean
+local function triggerSceneExit(exitId)
+    local st = app_:GetStates():GetState("EXPLORATION")
+    local sv = sceneView()
+    if not (st and sv) then return false end
+    for _, exit in ipairs(sv:GetExits()) do
+        if exit.id == exitId then
+            st:TriggerExit(exit)
+            return true
+        end
+    end
+    return false
+end
+
+---@param npcId string
+---@return boolean
+local function talkToNpc(npcId)
+    local st = app_:GetStates():GetState("EXPLORATION")
+    local sv = sceneView()
+    if not (st and sv) then return false end
+    for _, npc in ipairs(sv:GetNpcs()) do
+        if npc.id == npcId then
+            st:TalkNpc(npc)
+            return true
+        end
+    end
+    return false
 end
 
 --- 推进当前等待句（STORY/EXPLORATION 共用，帧冷却对齐）
@@ -242,10 +281,11 @@ function HandleUpdate(eventType, eventData)
         return
     end
 
-    -- P4：选「推门下楼」→ STORY 楼道开场 → 探索楼道
+    -- P4：角色通过真实房门进入 STORY 楼道开场 → 探索楼道
     if phase_ == 15 then
-        selectChoice(1)
-        phase_ = 16
+        if triggerSceneExit("exit_to_corridor") then
+            phase_ = 16
+        end
         return
     end
     if phase_ == 16 then
@@ -525,93 +565,84 @@ function HandleUpdate(eventType, eventData)
         return
     end
     if phase_ == 68 then
-        if tryAdvance("第三块铁皮") then phase_ = 103 end
+        if tryAdvance("那边梯子通向屋顶夹层") then phase_ = 103 end
         return
     end
     if phase_ == 103 then
-        if tryAdvance("吱呀作响") then phase_ = 69 end
+        if explorationReady("ch01_abandoned_carport") then
+            check(triggerSceneExit("ladder_up"), "P8 从废车棚进入夹层")
+            phase_ = 69
+        end
         return
     end
-    -- ladder_choice：点第一块干扰（循环回选择）
     if phase_ == 69 then
-        local sr = story()
-        if sr:GetChoices() then
-            check(#sr:GetChoices() == 3, "P8 房梁寻物 3 铁皮选项")
-            selectChoice(1)
+        if tryAdvance("爬上夹层") then
             phase_ = 70
         end
         return
     end
     if phase_ == 70 then
-        if tryAdvance("灰老鼠") then phase_ = 71 end
+        if explorationReady("ch01_carport_loft") then
+            check(clickStoryItem("loft_middle"), "P8 调查中间铁盒")
+            phase_ = 71
+        end
         return
     end
     if phase_ == 71 then
-        local sr = story()
-        if sr:GetChoices() then
-            selectChoice(3) -- 第三块正确
+        if explorationReady("ch01_carport_loft") then
+            check(clickStoryItem("loft_right"), "P8 调查右边铁盒")
             phase_ = 72
+        else
+            tryAdvance(nil)
         end
         return
     end
     if phase_ == 72 then
-        if tryAdvance("空空如也") then phase_ = 73 end
-        return
-    end
-    if phase_ == 73 then
-        if tryAdvance("被别人拿走了") then phase_ = 74 end
-        return
-    end
-    if phase_ == 74 then
-        if tryAdvance("断成了两截") then phase_ = 75 end
-        return
-    end
-    if phase_ == 75 then
-        if active() == "EXPLORATION"
-            and session():GetFlagValue("current_scene") == "ch01_abandoned_carport" then
-            local sv = sceneView()
-            check(sv and sv:GetStoryItemCount() == 8, "P8 车棚 8 个调查物品可见")
-            check(session():GetFlagValue("ch01_talisman_used") == true,
-                "P8 黄符 flag ch01_talisman_used（不入背包不扣 SP）")
-            phase_ = 76
+        if explorationReady("ch01_carport_loft") then
+            check(clickStoryItem("loft_left"), "P8 调查左边正确铁盒")
+            phase_ = 73
+        else
+            tryAdvance(nil)
         end
         return
     end
-
-    -- P9：点击烧焦纸角 → 3 句 + 线索 → 待命
-    if phase_ == 76 then
-        clickStoryItem("shed_scrap")
-        phase_ = 77
+    if phase_ == 73 then
+        if explorationReady("ch01_carport_loft") and session():GetFlag("ch01_loft_box_open") then
+            check(clickStoryItem("shed_scrap"), "P9 调查夹层烧焦纸角")
+            phase_ = 74
+        else
+            tryAdvance(nil)
+        end
         return
     end
-    if phase_ == 77 then
-        if tryAdvance("蜷曲发黑") then phase_ = 78 end
-        return
-    end
-    if phase_ == 78 then
-        if tryAdvance("信被人烧了") then phase_ = 79 end
-        return
-    end
-    if phase_ == 79 then
-        local st = app_:GetStates():GetState("EXPLORATION")
-        if st and st.awaitingChoice_ then
+    if phase_ == 74 then
+        if explorationReady("ch01_carport_loft") and session():GetFlag("ch01_loft_scrap_taken") then
             check(session():GetFlagValue("clue_burnt_letter") == true,
                 "P9 获得线索 burnt_letter")
             local inv = app_:GetInventory()
             check(inv and inv:HasItem("burned_letter_fragment"),
-                "P9 烧焦纸角入背包（burned_letter_fragment 关键物品）")
-            phase_ = 80
+                "P9 烧焦纸角入背包")
+            check(triggerSceneExit("ladder_down"), "P9 取得纸角后下梯")
+            phase_ = 75
+        else
+            tryAdvance(nil)
         end
         return
     end
-
-    -- P10：选「向周大伟提问」→ STORY 五问 topic_menu（全部问完才解锁「结束提问」）
-    if phase_ == 80 then
-        selectChoice(2)
-        phase_ = 81
+    if phase_ == 75 then
+        if explorationReady("ch01_abandoned_carport") and session():GetFlag("ch01_ladder_broken") then
+            local sv = sceneView()
+            check(sv and sv:GetStoryItemCount() == 7, "P8 车棚 7 个调查物品可见")
+            check(session():GetFlagValue("ch01_talisman_used") == true,
+                "P8 黄符 flag ch01_talisman_used（不入背包不扣 SP）")
+            check(talkToNpc("npc_zhou_dawei"), "P10 与周大伟交谈进入五问")
+            phase_ = 76
+        else
+            tryAdvance(nil)
+        end
         return
     end
-    if phase_ == 81 then
+    if phase_ == 76 then
         if tryAdvance("点了点头") then phase_ = 82 end
         return
     end

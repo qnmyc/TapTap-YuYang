@@ -6,11 +6,11 @@
 --   （确定性相位机）；本测试验证第一幕关键交互点在「真实指针输入」下可用：
 --   R1  主菜单书脊「新游戏」真实点击 → 正式第一幕 STORY 开场（v0.21.1 新接线）
 --   R2  出租屋调查物品（沙发）真实点击 → 回待命出选项
---   R3  待命选项（推门下楼）真实点击 → 楼道
+--   R3  出租屋真实走入房门 → 楼道（去向选项不再传送）
 --   R4  楼道乘电梯→一楼邮箱区调查（邮箱）真实点击 → 线索 → 自动进 STORY 异象段
 --   R5  黄符选择真实点击「使用黄符」
---   R6  车棚调查（烧焦纸角）真实点击 → 线索+入包 → 待命
---   R7  待命选项（向周大伟提问）真实点击 → 五问 topic_menu
+--   R6  车棚走入梯子→夹层依次调查铁盒→烧焦纸角→下梯，验证空间路线
+--   R7  车棚周大伟 NPC 真实点击 → 五问 topic_menu
 --   R8  五问门控：未问完真实点击「结束提问」无效；逐问真实点击；全问完生效
 --   R9  安全屋「存档」真实点击 → SAVE_LOAD → 槽位真实点击 → 确认层确定真实点击
 --       → 返回按钮真实点击 → 退出确认确定真实点击 → 回安全屋菜单 + 槽 1 已写
@@ -204,6 +204,55 @@ local function clickStoryItem(itemId)
     return true
 end
 
+---@param sceneId string|nil
+---@return boolean
+local function explorationReady(sceneId)
+    local st = app_:GetStates():GetState("EXPLORATION")
+    local sv = sceneView()
+    return active() == "EXPLORATION" and st ~= nil and st:CanUseWorldInteraction()
+        and (sceneId == nil or (sv and sv.currentScene_ == sceneId))
+end
+
+--- 模拟角色走到自动出口并继续朝配置方向移动。
+---@param exitId string
+---@param moveX number
+---@param moveY number
+---@return boolean
+local function walkThroughAutoExit(exitId, moveX, moveY)
+    local sv = sceneView()
+    local exState = app_:GetStates():GetState("EXPLORATION")
+    if not (sv and exState and exState.controller_) then return false end
+    for _, exit in ipairs(sv:GetExits()) do
+        if exit.id == exitId then
+            exState.controller_:SetSpawn(exit.x, exit.y)
+            exState.controller_:SetJoystickVector(moveX, moveY)
+            exState:OnUpdate(0.016)
+            exState.controller_:ClearInput()
+            return true
+        end
+    end
+    return false
+end
+
+--- 靠近并真实点击场景 NPC。
+---@param npcId string
+---@return boolean
+local function clickNpc(npcId)
+    local sv = sceneView()
+    local exState = app_:GetStates():GetState("EXPLORATION")
+    if not (sv and exState and exState.controller_) then return false end
+    for _, npc in ipairs(sv:GetNpcs()) do
+        if npc.id == npcId then
+            exState.controller_:SetSpawn(npc.x, npc.y + 40)
+            local safe = app_:GetUI():GetSafeRect()
+            local camX, camY = sv:GetCameraOffset(safe)
+            clickScreen(safe.x + (npc.x - camX), safe.y + (npc.y - camY))
+            return true
+        end
+    end
+    return false
+end
+
 --- 指定状态内某 widget 的真实点击（CollectClickable 手动命中链路；
 --- 主菜单书脊 / 存读档确认层热区共用）
 ---@param stateId string
@@ -317,9 +366,11 @@ function HandleUpdate(eventType, eventData)
         return
     end
 
-    -- R3：待命选项1 真实点击 → 楼道
+    -- R3：待命选项保持同屏，角色真实走入房门 → 楼道
     if phase_ == 9 then
-        if choices() and clickChoice(1) then
+        if explorationReady("ch01_rental_room") then
+            check(walkThroughAutoExit("exit_to_corridor", 0, -1),
+                "R3 角色走入出租屋房门")
             phase_ = 10
         end
         return
@@ -416,47 +467,66 @@ function HandleUpdate(eventType, eventData)
         return
     end
     if phase_ == 21 then
-        if tryAdvance("第三块铁皮") then phase_ = 22 end
+        if tryAdvance("那边梯子通向屋顶夹层") then phase_ = 22 end
         return
     end
     if phase_ == 22 then
-        if tryAdvance("吱呀作响") then phase_ = 23 end
+        if explorationReady("ch01_abandoned_carport") then
+            check(sceneView().currentScene_ == "ch01_abandoned_carport",
+                "R6 初次交谈后落在废车棚探索")
+            check(walkThroughAutoExit("ladder_up", 0, -1),
+                "R6 走入梯子自动入口")
+            phase_ = 23
+        end
         return
     end
     if phase_ == 23 then
-        if choices() then
-            clickChoice(3) -- 第三块铁皮
+        if tryAdvance("爬上夹层") then
             phase_ = 24
         end
         return
     end
     if phase_ == 24 then
-        if tryAdvance("空空如也") then phase_ = 25 end
+        if explorationReady("ch01_carport_loft") then
+            check(clickStoryItem("loft_middle"), "R6 夹层中间铁盒真实点击")
+            phase_ = 25
+        end
         return
     end
     if phase_ == 25 then
-        if tryAdvance("被别人拿走了") then phase_ = 26 end
+        if explorationReady("ch01_carport_loft") then
+            check(clickStoryItem("loft_right"), "R6 夹层右边铁盒真实点击")
+            phase_ = 26
+        else
+            tryAdvance(nil)
+        end
         return
     end
     if phase_ == 26 then
-        if tryAdvance("断成了两截") then phase_ = 27 end
+        if explorationReady("ch01_carport_loft") then
+            check(clickStoryItem("loft_left"), "R6 夹层左边正确铁盒真实点击")
+            phase_ = 27
+        else
+            tryAdvance(nil)
+        end
         return
     end
-
-    -- R6：车棚烧焦纸角真实点击 → 线索+入包 → 待命
     if phase_ == 27 then
-        if active() == "EXPLORATION" then
-            check(clickStoryItem("shed_scrap"), "R6 车棚烧焦纸角真实点击")
+        if explorationReady("ch01_carport_loft") and session():GetFlag("ch01_loft_box_open") then
+            check(clickStoryItem("shed_scrap"), "R6 夹层烧焦纸角真实点击")
             phase_ = 28
+        else
+            tryAdvance(nil)
         end
         return
     end
     if phase_ == 28 then
-        local st = app_:GetStates():GetState("EXPLORATION")
-        if st and st.awaitingChoice_ then
+        if explorationReady("ch01_carport_loft") and session():GetFlag("ch01_loft_scrap_taken") then
             check(session():GetFlagValue("clue_burnt_letter") == true, "R6 纸角线索 flag")
             local inv = app_:GetInventory()
             check(inv and inv:HasItem("burned_letter_fragment"), "R6 纸角入背包")
+            check(walkThroughAutoExit("ladder_down", 0, 1),
+                "R6 取得纸角后走入下梯入口")
             phase_ = 29
         else
             tryAdvance(nil)
@@ -464,10 +534,14 @@ function HandleUpdate(eventType, eventData)
         return
     end
 
-    -- R7：待命选项「向周大伟提问」真实点击 → topic_menu
     if phase_ == 29 then
-        if choices() and clickChoiceById("opt_ask_zhou") then
+        if explorationReady("ch01_abandoned_carport") and session():GetFlag("ch01_ladder_broken") then
+            check(sceneView().currentScene_ == "ch01_abandoned_carport",
+                "R6 下梯后返回废车棚且梯子断裂")
+            check(clickNpc("npc_zhou_dawei"), "R7 周大伟 NPC 真实点击")
             phase_ = 30
+        else
+            tryAdvance(nil)
         end
         return
     end

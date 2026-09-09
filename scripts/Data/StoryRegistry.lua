@@ -519,8 +519,8 @@ M.investigate_items = {
     room_candle   = { scene = "ch01_rental_room", label = "蜡烛",   first_node = "ch01_room_candle_first",   repeat_node = "ch01_room_candle_repeat" },
     corr_door     = { scene = "ch01_apartment_corridor",    label = "邻居的门", first_node = "ch01_corr_door_first", repeat_node = "ch01_corr_door_repeat" },
     corr_ad       = { scene = "ch01_apartment_corridor",    label = "传单",     first_node = "ch01_corr_ad_first",   repeat_node = "ch01_corr_ad_repeat" },
-    -- 原始文案无重复调查内容：首次调查后再点击安全无操作，不虚构新台词。
-    corr_mailbox  = { scene = "ch01_mailbox_landing",      label = "邮箱",         first_node = "ch01_corr_mailbox_first" },
+    -- 原始文案无重复调查内容；空间适配层补一条状态反馈，避免留下无响应热点。
+    corr_mailbox  = { scene = "ch01_mailbox_landing",      label = "邮箱",         first_node = "ch01_corr_mailbox_first", repeat_node = "ch01_corr_mailbox_repeat" },
     shed_bike     = { scene = "ch01_abandoned_carport",   label = "自行车",     first_node = "ch01_shed_bike_first",   repeat_node = "ch01_shed_bike_repeat" },
     shed_tools    = { scene = "ch01_abandoned_carport",   label = "修理工具架", first_node = "ch01_shed_tools_first",  repeat_node = "ch01_shed_tools_repeat" },
     shed_box      = { scene = "ch01_abandoned_carport",   label = "发霉纸箱",   first_node = "ch01_shed_box_first",    repeat_node = "ch01_shed_box_repeat" },

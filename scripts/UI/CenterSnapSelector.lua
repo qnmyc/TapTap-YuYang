@@ -33,9 +33,16 @@ local Display = require("Core/Display")
 local HudLayout = require("UI/HudLayout")
 local InputDebug = require("Core/InputDebug")
 
+---@class CenterSnapSelector
+---@field kind_ string
+---@field centerYRatio_ number
+---@field modal_ boolean
+---@field title_ string|nil
+---@field cancelOnBackdrop_ boolean
+---@field onCancel fun()|nil
+---@field onConfirm fun(index:number, item:table)|nil
 local CenterSnapSelector = {}
 CenterSnapSelector.__index = CenterSnapSelector
----@class CenterSnapSelector
 
 local DESIGN_W = HudLayout.DESIGN_W
 local DESIGN_H = HudLayout.DESIGN_H
@@ -44,6 +51,14 @@ local CHOICE_FRAME = "image/Assets/HUD/HUD_0023_选择框.png"
 local CHOICE_RECT = HudLayout.CHOICE_SELECTED
 local CHOICE_SIDE_SCALE = 0.78
 local CHOICE_STRIDE_DESIGN = 455
+-- 仅文字贴合斜条：素材透明画布底部有留白，实心条的中心不在画布中心。
+-- 文字沿条带中轴顺时针倾斜；框体、吸附位置与点击范围保持不变。
+local CHOICE_TEXT = {
+    centerX = 0.5, centerY = 0.3475,
+    width = 0.82, height = 0.16,
+    rotate = 16.66,
+    centerFontSize = 13, sideFontSize = 10,
+}
 
 -- 统一配置（几何 = safe-local 基准像素；颜色 = RGBA）
 CenterSnapSelector.CONFIG = {
@@ -101,13 +116,13 @@ function CenterSnapSelector.New(opts)
     self.centerYRatio_ = opts.centerYRatio or CenterSnapSelector.CONFIG.centerYRatio
     ---@type Widget|nil
     self.root_ = nil
-    ---@type table[] { panel, label } 5 个复用槽
+    ---@type {panel: Widget, label: Label}[] 5 个复用槽
     self.itemWidgets_ = {}
     ---@type Widget|nil
     self.backdrop_ = nil
-    ---@type Widget|nil
+    ---@type Label|nil
     self.titleLabel_ = nil
-    ---@type Widget|nil
+    ---@type Label|nil
     self.hintLabel_ = nil
     self.enabled_ = false
     -- 宿主外部门控（OnPause/OnResume SetEnabled）：与 enabled_ 独立，
@@ -404,7 +419,7 @@ function CenterSnapSelector:Refresh()
 
     local slotOffsets = { -2, -1, 0, 1, 2 }  -- 相对中心项的索引偏移
     for s = 1, #self.itemWidgets_ do
-        local slot = self.itemWidgets_[s]
+        local slot = self.itemWidgets_[s] --[[@as {panel: Widget, label: Label}]]
         local off = slotOffsets[s]
         local dataIndex = self.selectedIndex_ + off
         local py = cy + off * stride
@@ -440,17 +455,32 @@ function CenterSnapSelector:Refresh()
                 panelStyle.opacity = 1
             end
             slot.panel:SetStyle(panelStyle)
-            slot.label:SetStyle({
+            local labelStyle = {
                 left = 0,
                 top = 0,
                 width = w,
                 height = h,
                 fontSize = isCenter and 17 or 14,
+                rotate = 0,
                 verticalAlign = "middle",
                 fontColor = enabled
                     and (isCenter and cfg.textColor or cfg.textColorDim)
                     or cfg.textColorDisabled,
-            })
+            }
+            if self.kind_ == "choice" then
+                labelStyle.left = w * (CHOICE_TEXT.centerX - CHOICE_TEXT.width * 0.5)
+                labelStyle.top = h * (CHOICE_TEXT.centerY - CHOICE_TEXT.height * 0.5)
+                labelStyle.width = w * CHOICE_TEXT.width
+                labelStyle.height = h * CHOICE_TEXT.height
+                labelStyle.rotate = CHOICE_TEXT.rotate
+                labelStyle.transformOrigin = "center"
+                labelStyle.fontSize = isCenter and CHOICE_TEXT.centerFontSize or CHOICE_TEXT.sideFontSize
+                labelStyle.minFontSize = 8
+                labelStyle.whiteSpace = "normal"
+                labelStyle.wordBreak = "break-word"
+                labelStyle.lineHeight = 1.15
+            end
+            slot.label:SetStyle(labelStyle)
             slot.label:SetText(item.text or "")
         end
     end

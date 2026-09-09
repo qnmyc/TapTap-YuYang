@@ -12,6 +12,7 @@ local StoryRunner = require("Core/StoryRunner")
 
 local StoryRegistry = require("Data/StoryRegistry")
 local ChapterOneRelease = require("Data/ChapterOneRelease")
+local Ch01ExplorationFlowIntegration = require("Data/Ch01ExplorationFlowIntegration")
 
 -- 章节 → 数据模块列表（新增：先跑转换工具生成数据，再把模块名加到这里）
 local CHAPTER_MODULES = {
@@ -61,9 +62,13 @@ for chapter, modules in pairs(CHAPTER_MODULES) do
         local path = "Data/" .. moduleName
         local ok, mod = pcall(require, path)
         if ok and type(mod) == "table" and type(mod.nodes) == "table" then
+            if moduleName == "Ch01RoomStoryData" then
+                Ch01ExplorationFlowIntegration.ApplyRoom(mod)
+            end
             if moduleName == "Ch01CorridorStoryData" then
                 require("Data/Ch01LoftIntegration").Apply(mod)
                 require("Data/Ch01MailboxIntegration").Apply(mod)
+                Ch01ExplorationFlowIntegration.Apply(mod)
             end
             if moduleName == "Ch01NextDayStoryData" then
                 ChapterOneRelease.Apply(mod)
@@ -105,14 +110,16 @@ function M.ResolveIdleNode(session)
     if not session then
         return nil
     end
-    local scene = StoryRegistry.ResolveScene(session:GetFlagValue("current_scene"))
+    -- GameSession 的运行时 flag 扩展由会话模块动态挂载，当前 EmmyLua 声明未收录。
+    local runtimeSession = session --[[@as any]]
+    local scene = StoryRegistry.ResolveScene(runtimeSession:GetFlagValue("current_scene"))
     if type(scene) ~= "string" then
         return nil
     end
-    if scene == "ch01_abandoned_carport" and not session:GetFlag("ch01_ladder_broken") then
+    if scene == "ch01_abandoned_carport" and not runtimeSession:GetFlag("ch01_ladder_broken") then
         return "ch01_shed_wait_ladder"
     end
-    if IDLE_NODES[scene] == "ch01_room_idle" and session:GetFlag("ch01_room_choice_done") then
+    if IDLE_NODES[scene] == "ch01_room_idle" and runtimeSession:GetFlag("ch01_room_choice_done") then
         return "ch01_room_quiet"
     end
     return IDLE_NODES[scene]

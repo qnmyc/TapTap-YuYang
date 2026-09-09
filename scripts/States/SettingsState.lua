@@ -225,7 +225,7 @@ end
 
 function SettingsState:BuildAboutPage(layer)
     local paragraphs = {
-        "《行疆》是一款融合中式恐怖、剧情探索与线索推理的悬疑游戏。",
+        "《余殃》是一款融合中式恐怖、剧情探索与线索推理的悬疑游戏。",
         "一场反复纠缠的噩梦，两封来历不同的信，让本想远离往事的赵叶再次踏入异常之中。熟悉的出租屋、昏暗的楼道、荒废的车棚，逐渐显露出另一副面貌。那些看似无关的痕迹，似乎都在指向被人刻意掩埋的过去。",
         "你将扮演拥有阴阳眼的赵叶，在现实与异象之间寻找线索，倾听亡魂未尽的话语，并在危机中作出选择。",
         "并非每个鬼魂都怀有恶意，也并非每一句求助都值得相信。",
@@ -260,7 +260,7 @@ function SettingsState:BuildAboutPage(layer)
                 backgroundColor = { 133, 91, 69, 180 }, pointerEvents = "none",
             },
             UI.Label {
-                text = "《行疆》", width = "100%", marginTop = 18,
+                text = "《余殃》", width = "100%", marginTop = 18,
                 marginBottom = 18, fontSize = 24, fontWeight = "bold",
                 fontColor = INK, textAlign = "center",
             },

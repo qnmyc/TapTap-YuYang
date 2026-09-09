@@ -5,27 +5,46 @@
     "id": "407306380"
   },
   "entry": "main.lua",
-  "version": "1.0.2",
+  "version": "1.0.5",
   "taptap_publish": {
-    "title": "迷雾档案",
-    "description": "<game description>",
+    "title": "余殃",
+    "description": "《余殃》是一款融合中式恐怖、剧情探索与线索推理的悬疑游戏。\n\n一场反复纠缠的噩梦，一条没有署名的消息，让赵叶熟悉的生活逐渐变了模样。出租屋外的楼道、深夜的院落、荒废的车棚里，似乎藏着一些只有他才能看见的东西。\n\n你将扮演拥有阴阳眼的赵叶，调查异常、收集物品，在零散的线索与亡魂的话语中寻找真相。开启阴阳眼，能看见更多，也意味着灵力不断消耗。\n\n并非每个鬼魂都怀有恶意，也并非每一句求助都值得相信。\n\n有些故事，只有看见之后，才真正开始。",
     "category": "adventure",
     "screen_orientation": "landscape",
     "collection_type": "sce",
-    "trial_note": "<developer's note>",
+    "trial_note": "《余殃》非正式版，仅上线运行测试",
     "app_platforms": "1,2",
     "developer_id": 446474,
     "app_id": 918641,
-    "miniapp_id": "tapmccmzlhilpi9sfh"
+    "miniapp_id": "tapmccmzlhilpi9sfh",
+    "gameplay_demo_video_source": "https://tapcode-sce.spark.xd.com/videos/m_2gb3/1788883028306-rec_c66bb466-18a4-4e4e-aa99-b186bf9089d0.mp4",
+    "release_phase": "public_test"
   },
   "assets": {
-    "icon": "./game_material/ICON_2026-08-26T08-34-15_01.png",
-    "screenshots": [],
-    "promotional_image": "",
-    "icon_url": "https://tapcode-sce.spark.xd.com/assets/game_material/迷雾档案/ICON_2026-08-26T08-34-15_01.png"
+    "icon": "./game_material/ICON_2026-09-08T16-11-06_01.png",
+    "screenshots": [
+      "./game_material/screenshot_1.png",
+      "./game_material/screenshot_1.png",
+      "./game_material/screenshot_1.png"
+    ],
+    "promotional_image": "./game_material/promotional.png",
+    "icon_url": "https://tapcode-sce.spark.xd.com/assets/game_material/行疆旅社/ICON_2026-09-08T16-11-06_01.png",
+    "promotional_image_url": "https://tapcode-sce.spark.xd.com/assets/game_material/m_2gb3/promotional.png",
+    "cover_horizontal": "./game_material/cover_horizontal.png",
+    "cover_horizontal_url": "https://tapcode-sce.spark.xd.com/assets/game_material/m_2gb3/cover_horizontal.png",
+    "cover_vertical": "./game_material/COVER_VERTICAL_2026-09-08T16-34-40_01.png",
+    "cover_vertical_url": "https://tapcode-sce.spark.xd.com/assets/game_material/余殃/COVER_VERTICAL_2026-09-08T16-34-40_01.png",
+    "square_promotional_image": "./game_material/SQUARE_PROMO_2026-09-08T16-07-47_01.jpg",
+    "square_promotional_image_url": "https://tapcode-sce.spark.xd.com/assets/game_material/行疆旅社/SQUARE_PROMO_2026-09-08T16-07-47_01.jpg",
+    "screenshot_urls": [
+      "https://tapcode-sce.spark.xd.com/assets/game_material/m_2gb3/screenshot_1.png",
+      "https://tapcode-sce.spark.xd.com/assets/game_material/m_2gb3/screenshot_1.png",
+      "https://tapcode-sce.spark.xd.com/assets/game_material/m_2gb3/screenshot_1.png"
+    ]
   },
   "metadata": {
-    "updated_at": "2026-08-26T08:45:44.271Z"
+    "updated_at": "2026-09-08T17:07:13.569Z",
+    "promo_dependent_hash": "27313a44cbfd6537fd594ecc258896f4"
   },
   "test_qrcode": {
     "url": "https://tapcode-sce.spark.xd.com/qrcode/m_2gb3_1787733944120.png",

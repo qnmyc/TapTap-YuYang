@@ -187,8 +187,8 @@ function HandleUpdate(eventType, eventData)
             "静态：全部调查物的首次节点有效（缺 " .. missingFirstNode .. "）")
         check(missingRepeatNode == 0,
             "静态：全部已配置的重复调查节点有效（缺 " .. missingRepeatNode .. "）")
-        check(Registry.investigate_items.corr_mailbox.repeat_node == nil,
-            "静态：邮箱遵循原始文案，无重复调查台词/节点")
+        check(Registry.investigate_items.corr_mailbox.repeat_node == "ch01_corr_mailbox_repeat",
+            "静态：邮箱重复调查有状态反馈，不留下无响应热点")
         check(badMode == 0, "静态：全部 interaction_mode 解析为合法阴阳眼显隐类型（非法 " .. badMode .. "）")
         -- 阴阳眼专属调查物按《阴阳眼对象与中轴滑动交互规格》标记
         check(Registry.GetInteractionMode("shed_blood") == "yinyang_only", "静态：shed_blood=yinyang_only")

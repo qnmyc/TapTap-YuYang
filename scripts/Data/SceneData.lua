@@ -116,7 +116,9 @@ M.scenes = {
         exits = {
             -- 房门 → 楼道（触发既有剧情节点：内含 set_scene，探索层不复制）
             { id = "exit_to_corridor", label = "房门（出去）", x = 975, y = 255,
-              node = "ch01_corr_enter", spawn_id = "room_door", radius = 150,
+              -- 唯一空间离开节点；待命选项只提示方向，不再切换场景。
+              -- 从实际房门离开时统一结算 ch01_room_choice_done。
+              node = "ch01_room_exit", spawn_id = "room_door", radius = 150,
               auto_enter = true, auto_direction = "up", auto_width = 90 },
         },
     },
@@ -211,6 +213,8 @@ M.scenes = {
         -- 从最左边继续向左移动，无按钮切换到楼外空地的最右侧。
         edge_exits = {
             { id = "edge_to_building_yard", edge = "left",
+              required_flag = "ch01_talisman_used",
+              locked_hint = "先检查一楼的邮箱。",
               to_scene = "ch01_building_yard", spawn_id = "from_mailbox" },
         },
     },
@@ -251,7 +255,6 @@ M.scenes = {
         -- 到最右边继续向右移动，原路回到场景3最左侧。
         edge_exits = {
             { id = "edge_back_to_mailbox", edge = "right",
-              blocked_if_flag = "ch01_yard_sealed_done",
               to_scene = "ch01_mailbox_landing", spawn_id = "from_yard" },
             { id = "edge_to_carport", edge = "left",
               required_flag = "ch01_yard_sealed_done",
@@ -339,7 +342,8 @@ M.scenes = {
             -- 周大伟鬼魂（进入车棚即在；对话入口 = 既有五问 intro 节点，
             -- 台词/topic_menu 门控全部由 StoryRunner 承载）
             { id = "npc_zhou_dawei", label = "周大伟", x = 380, y = 500,
-              node = "ch01_zhou_menu_intro", priority = 1 },
+              -- 适配节点会在取得纸角前给方向提示，取得后才开放五问。
+              node = "ch01_zhou_interact", priority = 1 },
         },
         -- 收束为剧情驱动（五问完成 topic_menu 自动汇合→匿名短信→回家）；
         -- 无自由出口（避免绕过五问门控产生第二收束路径）。

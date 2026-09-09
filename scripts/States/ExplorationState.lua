@@ -38,6 +38,12 @@ local INTERACT_BTN_H = 56
 local INTERACT_BTN_RIGHT = 16
 local INTERACT_BTN_BOTTOM = 166
 
+-- 只有真正的探索待命选择允许玩家一边保留选项一边操作场景。
+-- 事件选择（例如 NPC topic_menu）即使也使用 DialogueView，也不能被新交互覆盖。
+local FREE_EXPLORE_CHOICE_NODES = {
+    ch01_room_choice = true,
+}
+
 function ExplorationState:OnEnter(params)
     local ok, err = xpcall(function()
         self:EnterExploration(params)
@@ -80,6 +86,8 @@ function ExplorationState:EnterExploration(params)
     self.awaitingChoice_ = false
     ---@type string|nil 已触发边缘切换的来源场景；目标场景应用后自动清空
     self.edgeTransitionScene_ = nil
+    ---@type string|nil 当前正在提示的受阻边缘；离开边缘后清空
+    self.edgeBlockedId_ = nil
     -- 剧情分支选择器根（中轴滑动，与探索候选共用组件）
     local dialogueSelectorRoot = self.dialogue_:GetSelectorRoot()
 
@@ -211,6 +219,7 @@ end
 -- ---------------------------------------------------------------------------
 
 function ExplorationState:OnExit()
+    self.awaitingSystemMessage_ = false
     if self.interactPointerListenerId_ then
         UI.Input.Off("PointerDown", self.interactPointerListenerId_)
         self.interactPointerListenerId_ = nil
@@ -240,8 +249,27 @@ function ExplorationState:OnExit()
     self.storyActive_ = false
     self.awaitingChoice_ = false
     self.edgeTransitionScene_ = nil
+    self.edgeBlockedId_ = nil
     self.controller_ = nil
     self:UnmountLayer()
+end
+
+--- 当前剧情是否只是与自由探索同屏的待命选项。
+---@return boolean
+function ExplorationState:IsFreeExploreChoice()
+    if not (self.storyActive_ and self.awaitingChoice_) then
+        return false
+    end
+    local story = self.app:GetStory()
+    local nodeId = story and story:GetCurrentNodeId() or nil
+    return type(nodeId) == "string"
+        and (FREE_EXPLORE_CHOICE_NODES[nodeId] == true or nodeId:match("_idle$") ~= nil)
+end
+
+--- 场景交互仅在无剧情，或明确的探索待命选项期间开放。
+---@return boolean
+function ExplorationState:CanUseWorldInteraction()
+    return not self.storyActive_ or self:IsFreeExploreChoice()
 end
 
 function ExplorationState:OnPause()
@@ -317,12 +345,21 @@ function ExplorationState:OnUpdate(dt)
         return
     end
 
-    self:RefreshInteractCandidates()
+    if self:CanUseWorldInteraction() then
+        self:RefreshInteractCandidates()
+    else
+        self.interactCandidates_ = {}
+        self.interactSelected_ = nil
+        self:RefreshInteractUI({}, nil)
+    end
     if not self.controller_ then
         return
     end
     self:UpdateKeyboardInput()
     self.controller_:Update(dt)
+    if not self:CanUseWorldInteraction() then
+        return
+    end
     if not self:TryAutoExit(sceneView) then
         self:TryEdgeTransition(sceneView)
     end
@@ -349,7 +386,7 @@ function ExplorationState:TryAutoExit(sceneView)
 
     for _, exit in ipairs(sceneView:GetExits()) do
         local data = exit.data or {}
-        if data.auto_enter and not (data.wait_for_dialogue and self.storyActive_) then
+        if data.auto_enter then
             local direction = data.auto_direction
             local movingForward = (direction == "up" and moveY < -0.05)
                 or (direction == "down" and moveY > 0.05)
@@ -398,6 +435,7 @@ function ExplorationState:TryEdgeTransition(sceneView)
     end
     local moveX = controller:GetMoveVector()
     local epsilon = 1.0
+    local blockedId = nil
     for _, edgeExit in ipairs(cfg.edge_exits) do
         local reached = (edgeExit.edge == "left" and moveX < -0.05
                 and controller.x <= controller.bounds.minX + epsilon)
@@ -405,6 +443,14 @@ function ExplorationState:TryEdgeTransition(sceneView)
                 and controller.x >= controller.bounds.maxX - epsilon)
         local allowed = (not edgeExit.required_flag or session:GetFlag(edgeExit.required_flag))
             and (not edgeExit.blocked_if_flag or not session:GetFlag(edgeExit.blocked_if_flag))
+        if reached and not allowed then
+            blockedId = edgeExit.id
+            if self.edgeBlockedId_ ~= blockedId then
+                UI.Toast.Show(edgeExit.locked_hint or "现在还不能从这里离开。",
+                    { type = "info", duration = 1.8 })
+                self.edgeBlockedId_ = blockedId
+            end
+        end
         if reached and allowed and (edgeExit.to_scene or edgeExit.node) then
             self.edgeTransitionScene_ = sceneId
             if self.storyActive_ then
@@ -430,6 +476,9 @@ function ExplorationState:TryEdgeTransition(sceneView)
                 .. " → " .. tostring(edgeExit.to_scene))
             return true
         end
+    end
+    if blockedId == nil then
+        self.edgeBlockedId_ = nil
     end
     return false
 end
@@ -505,6 +554,17 @@ function ExplorationState:OnPointerDown(x, y, safeX, safeY)
     -- 模态选择器打开：其自身 UI.Input 监听（priority=30 + StopPropagation）已独占
     -- 手势；这里防御性消费，避免误推进对话/触发世界点击。
     if self:IsSelectorOpen() then
+        return true
+    end
+    -- 调查/事件/NPC 对话不能被新的场景交互覆盖。待命选项仍保持穿透，
+    -- 让玩家可以直接走向目标，不必先关闭提示。
+    if self.storyActive_ and not self:IsFreeExploreChoice() then
+        local safe = self.app:GetUI():GetSafeRect()
+        local rect = HudLayout.ResolveRect(safe, HudLayout.DIALOGUE)
+        if safeX >= rect.x and safeX <= rect.x + rect.w
+            and safeY >= rect.y and safeY <= rect.y + rect.h then
+            self:OnDialogueClick()
+        end
         return true
     end
     -- 剧情等待选择：EXPLORATION 待命选项是「穿透」选择器——落在选项上的点击已被
@@ -989,6 +1049,7 @@ end
 ---@param nodeId string
 ---@return boolean 是否成功开始
 function ExplorationState:BeginDialogue(nodeId)
+    self.awaitingSystemMessage_ = false
     local app = self.app
     local story = app:GetStory()
     local ok, err = xpcall(function()
@@ -1023,7 +1084,12 @@ function ExplorationState:OnDialogueClick()
     if self.dialogue_:AdvancePage() then
         return
     end
-    self:ApplyDialogueEvent(story:Advance())
+    if self.awaitingSystemMessage_ then
+        self.awaitingSystemMessage_ = false
+        self:ApplyDialogueEvent(story:ConfirmOverlay())
+    else
+        self:ApplyDialogueEvent(story:Advance())
+    end
 end
 
 ---@param index number
@@ -1048,6 +1114,12 @@ function ExplorationState:ApplyDialogueEvent(event)
     if event.type == "line" then
         self.awaitingChoice_ = false
         self.dialogue_:ShowLine(story:GetCurrentLine())
+    elseif event.type == "system_message" then
+        -- 探索也会播放开场教程。Runner 正等待 ConfirmOverlay，不能用 Advance。
+        -- 复用可分页对话框，读完最后一页后再确认，避免教程不可见导致永久等待。
+        self.awaitingChoice_ = false
+        self.awaitingSystemMessage_ = true
+        self.dialogue_:ShowLine({ type = "system", speaker = "系统提示", text = event.text or "" })
     elseif event.type == "choices" then
         self.awaitingChoice_ = self.dialogue_:ShowChoices(story:GetChoices())
         -- EXPLORATION 待命选项是「穿透」选择器（modal=false）：与自由探索同屏，
@@ -1081,6 +1153,7 @@ end
 
 --- 对话结束：收起对话盒，留在探索场景
 function ExplorationState:EndDialogue()
+    self.awaitingSystemMessage_ = false
     self.storyActive_ = false
     self.awaitingChoice_ = false
     if self.dialogue_ then

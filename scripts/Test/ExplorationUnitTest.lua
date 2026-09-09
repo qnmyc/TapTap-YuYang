@@ -113,11 +113,11 @@ function Start()
     local art = room and room.art
     check(art ~= nil and art.layers[10].depth_y > art.layers[9].depth_y,
         "笔记本/蜡烛/桌面摆件明确高于茶几层")
-    check(room and room.exits[1] and room.exits[1].node == "ch01_corr_enter"
+    check(room and room.exits[1] and room.exits[1].node == "ch01_room_exit"
             and room.exits[1].spawn_id == "room_door"
             and room.exits[1].auto_enter == true
             and room.exits[1].auto_direction == "up",
-        "出租屋房门朝上走入并落到楼道门口")
+        "出租屋房门使用唯一空间离开节点并落到楼道门口")
     check(corridor and corridor.exits[1]
             and corridor.exits[1].to_scene == "ch01_mailbox_landing"
             and corridor.exits[1].spawn_id == "elevator"
@@ -164,15 +164,17 @@ function Start()
         "邮箱区移动区域锁定为单一横向通道")
     check(mailboxLanding and mailboxLanding.edge_exits
             and mailboxLanding.edge_exits[1].edge == "left"
+            and mailboxLanding.edge_exits[1].required_flag == "ch01_talisman_used"
             and mailboxLanding.edge_exits[1].to_scene == "ch01_building_yard"
             and mailboxLanding.edge_exits[1].spawn_id == "from_mailbox",
-        "邮箱区最左端连续移动进入场景5右端")
+        "邮箱区完成黄符事件后才可由最左端进入场景5右端")
     local yard = SceneData.Get("ch01_building_yard")
     check(yard and yard.art and #yard.art.layers == 6
             and yard.art.layers[1].file == "1.png"
             and yard.art.layers[6].file == "6.png",
         "场景5运行时接入 1-6.png，不使用合成参考图")
     check(yard and yard.edge_exits and yard.edge_exits[1].edge == "right"
+            and yard.edge_exits[1].blocked_if_flag == nil
             and yard.edge_exits[1].to_scene == "ch01_mailbox_landing"
             and yard.edge_exits[1].spawn_id == "from_yard",
         "场景5最右端连续移动可原路返回场景3左端")
@@ -196,6 +198,9 @@ function Start()
     check(allShedMarkersReuseEye, "废车棚全部调查点复用统一缩小红色眼睛图标")
     check(shed and #SceneData.GetCollisionRects("ch01_abandoned_carport") == 5,
         "废车棚配置可行走边界与五组静态物件碰撞")
+    check(shed and shed.npcs and shed.npcs[1]
+            and shed.npcs[1].node == "ch01_zhou_interact",
+        "周大伟空间交互先经过纸角主线门控")
 
     -- ---- 4. GameSession HP/SP 钳制 ----
     local s = GameSession.New()

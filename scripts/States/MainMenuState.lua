@@ -186,7 +186,7 @@ function MainMenuState:OnEnter(params)
                 print("[MainMenu] 点击 退出游戏")
                 app:ExitGame()
             end),
-            CreateSpineButton("startMenuSettings", HOTSPOT.settings, TEXT_BOX.settings, ASSET.settings, "调整", function()
+            CreateSpineButton("startMenuSettings", HOTSPOT.settings, TEXT_BOX.settings, ASSET.settings, "设置", function()
                 print("[MainMenu] 点击 设置")
                 app:GetStates():PushState("SETTINGS")
             end),
